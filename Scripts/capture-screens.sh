@@ -43,7 +43,7 @@ reveal() {
 }
 # A raw drag in the lower half of the screen: a synthesized scroll can miss a list below a fixed header.
 top() { i=0; while [ $i -lt 6 ]; do "$AD" swipe 200 440 200 740 >/dev/null 2>&1 || true; i=$((i + 1)); done; settle; }
-shot() { n=$((n + 1)); name=$(printf '%02d-%s' "$n" "$1"); "$AD" screenshot "$OUT/$name.png" --pixel-density 2 >/dev/null 2>&1; echo "$name"; }
+shot() { n=$((n + 1)); name=$(printf '%02d-%s' "$n" "$1"); "$AD" screenshot "$OUT/$name.png" --pixel-density 2 >/dev/null 2>&1 || fail "screenshot $name"; echo "$name"; }
 
 "$AD" open "$APP" --relaunch >/dev/null 2>&1 || fail open
 "$AD" wait text "Explore Demo" 20000 >/dev/null 2>&1 || fail "welcome"
@@ -64,7 +64,7 @@ tap "All Parameters"
 shot all-parameters
 tap "Osc 1 Octave"
 shot parameter-detail
-"$AD" back >/dev/null 2>&1; settle
+"$AD" back >/dev/null 2>&1 || fail back; settle
 tap "Overview"
 
 reveal "All 16 slots"
@@ -74,11 +74,11 @@ tap "Pressure"
 shot modulation-route
 tap "Source"
 shot modulation-by-source
-"$AD" back >/dev/null 2>&1; settle
+"$AD" back >/dev/null 2>&1 || fail back; settle
 reveal "Expression inspector"
 tap "Expression inspector"
 shot expression
-"$AD" back >/dev/null 2>&1; settle
+"$AD" back >/dev/null 2>&1 || fail back; settle
 top
 
 tap "Export"
@@ -130,7 +130,7 @@ shot library
 tap "Synth Glass Pad"
 sleep 1
 shot stored-patch
-"$AD" back >/dev/null 2>&1; settle
+"$AD" back >/dev/null 2>&1 || fail back; settle
 tap "Compare"
 tap "Synth Saw Bass"
 tap "Synth Glass Pad"
@@ -140,7 +140,7 @@ sleep 1
 shot compare
 tap "Bytes"
 shot compare-bytes
-"$AD" back >/dev/null 2>&1; settle
+"$AD" back >/dev/null 2>&1 || fail back; settle
 tap "Done"
 
 tap "Settings"
