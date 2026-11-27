@@ -1,0 +1,151 @@
+#!/bin/sh
+# Walks every screen of Take 5 Inspector in demo mode and saves a screenshot of each, so two builds
+# (for example the SwiftUI and Expo versions) can be compared screen by screen.
+#
+#   Scripts/capture-screens.sh <agent-device command> <bundle id> <output dir>
+#
+# The agent-device command must already be bound to a simulator. Reinstall the app first so it starts on
+# the welcome screen with an empty library. Steps find elements by visible text or accessibility id, so
+# both builds must use the same labels.
+set -eu
+AD=$1 APP=$2 OUT=$3
+mkdir -p "$OUT"
+n=0
+
+fail() { echo "failed: $*" >&2; "$AD" snapshot -i 2>/dev/null | grep '@e' | head -40 >&2; exit 1; }
+settle() { "$AD" wait stable 400 6000 >/dev/null 2>&1 || true; }
+# Taps the first element whose text or label contains $1.
+# A row under the floating tab bar is found but covered; nudge the list up and try once more.
+tap() {
+  settle
+  "$AD" find text "$1" click --first >/dev/null 2>&1 || {
+    "$AD" swipe 200 620 200 420 >/dev/null 2>&1 || true; settle
+    "$AD" find text "$1" click --first >/dev/null 2>&1 || fail "tap $1"
+  }
+  settle
+}
+# Taps the first of several texts that is on screen, for elements the two builds label differently.
+tapany() { for t in "$@"; do if seen "$t"; then "$AD" find text "$t" click --first >/dev/null 2>&1 && { settle; return 0; }; fi; done; fail "tap any of $*"; }
+tapid() { "$AD" press "id=\"$1\"" >/dev/null 2>&1 || fail "tap id $1"; settle; }
+seen() { "$AD" find text "$1" exists --first >/dev/null 2>&1; }
+# Scrolls until text containing $1 is on screen, looking down first and then up.
+reveal() {
+  for dir in down up; do
+    i=0
+    while [ $i -lt 12 ]; do
+      settle
+      seen "$1" && return 0
+      if [ $dir = down ]; then "$AD" swipe 200 720 200 440 >/dev/null 2>&1 || true; else "$AD" swipe 200 440 200 720 >/dev/null 2>&1 || true; fi
+      i=$((i + 1))
+    done
+  done
+  seen "$1" || fail "reveal $1"
+}
+# A raw drag in the lower half of the screen: a synthesized scroll can miss a list below a fixed header.
+top() { i=0; while [ $i -lt 6 ]; do "$AD" swipe 200 440 200 740 >/dev/null 2>&1 || true; i=$((i + 1)); done; settle; }
+shot() { n=$((n + 1)); name=$(printf '%02d-%s' "$n" "$1"); "$AD" screenshot "$OUT/$name.png" --pixel-density 2 >/dev/null 2>&1; echo "$name"; }
+
+"$AD" open "$APP" --relaunch >/dev/null 2>&1 || fail open
+"$AD" wait text "Explore Demo" 20000 >/dev/null 2>&1 || fail "welcome"
+shot welcome
+
+tap "Explore Demo"
+"$AD" wait text "Synth Saw Bass" 20000 >/dev/null 2>&1 || fail "demo capture"
+sleep 1
+shot patch-overview
+for part in oscillators-mixer filter-envelopes lfo-modulation expression-effects arp-voice; do
+  "$AD" swipe 200 740 200 420 >/dev/null 2>&1 || true
+  settle
+  shot "overview-$part"
+done
+
+top
+tap "All Parameters"
+shot all-parameters
+tap "Osc 1 Octave"
+shot parameter-detail
+"$AD" back >/dev/null 2>&1; settle
+tap "Overview"
+
+reveal "All 16 slots"
+tap "All 16 slots"
+shot modulation
+tap "Pressure"
+shot modulation-route
+tap "Source"
+shot modulation-by-source
+"$AD" back >/dev/null 2>&1; settle
+reveal "Expression inspector"
+tap "Expression inspector"
+shot expression
+"$AD" back >/dev/null 2>&1; settle
+top
+
+tap "Export"
+shot export-menu
+tap "Copy Patch as Markdown"
+shot copied-alert
+tap "OK"
+
+tapid saveSnapshot
+shot saved
+
+tap "MIDI"
+shot midi
+reveal "Simulator"
+shot midi-simulator
+# The program picker. SwiftUI exposes it as its value and opens from anywhere in the row; @expo/ui exposes
+# "Program, <value>" and opens from the value at the trailing edge, so tap near the right end of its frame.
+midy() { "$AD" get attrs 'label="Program, Synth Saw Bass"' 2>/dev/null | python3 -c 'import json,sys; r=json.load(sys.stdin)["rect"]; print(int(r["y"] + r["height"] / 2))'; }
+if midy >/dev/null 2>&1; then
+  unused() { "$AD" get attrs 'label="Program, Synth Saw Bass"' 2>/dev/null | python3 -c 'import json,sys; r=json.load(sys.stdin)["rect"]; print(int(r["y"] + r["height"] / 2))'; }
+  y=$(midy || true)
+  i=0
+  # Off-screen elements have no frame: scroll until it has one.
+  while [ -z "$y" ] && [ $i -lt 10 ]; do "$AD" swipe 200 600 200 400 >/dev/null 2>&1; settle; y=$(midy || true); i=$((i + 1)); done
+  [ -n "$y" ] || fail "find program picker"
+  # Keep clear of the navigation bar and the floating tab bar.
+  i=0
+  while [ $i -lt 8 ] && { [ "$y" -gt 560 ] || [ "$y" -lt 200 ]; }; do
+    # A slow pan moves the list by the drag distance, with no fling momentum.
+    if [ "$y" -gt 560 ]; then "$AD" gesture pan 200 600 0 -250 900 >/dev/null 2>&1; else "$AD" gesture pan 200 400 0 250 900 >/dev/null 2>&1; fi
+    settle; y=$(midy); i=$((i + 1))
+  done
+  "$AD" press 340 "$y" >/dev/null 2>&1 || fail "open program picker"
+  settle
+else
+  tap "Synth Saw Bass"
+fi
+tap "Synth Glass Pad"
+reveal "Edit buffer dump"
+shot midi-log
+tap "Patch"
+top
+tapid capturePatch
+"$AD" wait text "Synth Glass Pad" 20000 >/dev/null 2>&1 || fail "second capture"
+tapid saveSnapshot
+
+tap "Library"
+shot library
+tap "Synth Glass Pad"
+sleep 1
+shot stored-patch
+"$AD" back >/dev/null 2>&1; settle
+tap "Compare"
+tap "Synth Saw Bass"
+tap "Synth Glass Pad"
+shot library-compare-select
+tapid compareSelected
+sleep 1
+shot compare
+tap "Bytes"
+shot compare-bytes
+"$AD" back >/dev/null 2>&1; settle
+tap "Done"
+
+tap "Settings"
+shot settings
+reveal "Mapping assistant"
+tap "Mapping assistant"
+shot mapping-assistant
+echo "saved $n screenshots to $OUT"
