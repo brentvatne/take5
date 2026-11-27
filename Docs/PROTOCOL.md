@@ -66,6 +66,8 @@ NRPN uses CC 99/98 for the parameter number and CC 6/38 for the value, MSB first
 
 ## Core MIDI
 
-`CoreMIDITransport` uses `MIDIInputPortCreateWithProtocol(._1_0)` and `MIDISendEventList`. Requests go out as SysEx7 UMP packets. Incoming SysEx7 start, continue, end and complete packets are reassembled per source and group by `UMPAssembler`, which also passes through real-time and channel-voice packets interleaved with SysEx. The read block copies exactly `wordCount` words from each packet (which may exceed the declared 64) and assembles them synchronously under a lock, so packets keep their arrival order.
+The `take5-midi` native module (`modules/take5-midi`) runs Core MIDI on its own thread with a run loop, so setup notifications arrive and a cold MIDIServer never blocks the UI. It uses `MIDIInputPortCreateWithProtocol(._1_0)` and `MIDISendEventList`, and its only send functions are the four read-only requests, built and rechecked in Swift; nothing accepts bytes from JavaScript. Requests go out as SysEx7 UMP packets.
+
+The read block copies exactly `wordCount` words from each packet (which may exceed the declared 64) and forwards them to JavaScript in arrival order. There, `UMPAssembler` (`src/midi/ump.ts`) reassembles SysEx7 start, continue, end and complete packets per source and group, and passes through real-time and channel-voice packets interleaved with SysEx. The simulator sends its replies through the same assembler.
 
 Each SysEx message records when its first packet arrived. A capture ignores malformed frames that started before its request, such as the remains of an interrupted transfer. Edit-buffer replies carry no request ID but arrive in request order, so the session queues unanswered requests and skips a reply that answers an earlier one, such as a cancelled capture. Requests older than the timeout count as lost.

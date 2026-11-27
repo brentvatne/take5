@@ -14,8 +14,8 @@ Run this when a Take 5 is available. The app only sends read-only requests, so n
 |---|---|---|---|
 | 1 | MIDI tab → Request identity | Reply starts `F0 7E <ch> 06 02 01 35` | Copy the hex; note the firmware shown in GLOBALS |
 | 2 | Patch → Capture Patch | Edit buffer arrives within 5 s | Share Original SysEx |
-| 3 | Run `fixture-analyzer summary capture.syx` | Frame 4,693 bytes, packed 4,688, no warnings | Paste the output |
-| 4 | Compare the capture with the same factory program from the fetched files | Program bytes identical, or differences listed | `fixture-analyzer diff capture.syx factory.syx 0 <index>` |
+| 3 | Run `bun analyze summary capture.syx` | Frame 4,693 bytes, packed 4,688, no warnings | Paste the output |
+| 4 | Compare the capture with the same factory program from the fetched files | Program bytes identical, or differences listed | `bun analyze diff capture.syx factory.syx 0 <index>` |
 | 5 | Turn Cutoff without saving, capture again, save both, compare | Only Cutoff (offsets 27–28) differs | Comparison export |
 | 6 | Turn knobs with the Patch tab open | Values update in blue; MIDI tab shows NRPN rows with the right names | Diagnostics export |
 | 7 | Unplug the cable during a capture, plug in, reconnect, capture | Capture fails with "connection lost"; reconnection works | Diagnostics export |
