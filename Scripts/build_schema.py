@@ -98,7 +98,7 @@ p("filter.keyAmount", "Key Tracking", "filter", [31], 33, 36, R127, R127, conf=D
 for n, base_n, base_c, col in ((1, 41, 45, 0), (2, 48, 52, 1)):
     s = f"envelope{n}"
     p(f"env{n}.delay", f"Env {n} Delay", s, None, base_n, base_c, R127, None, overview=True,
-      desc=f"No factory program uses envelope delay, so its byte cannot be told apart from padding. Offsets {101 + col} and {104 + col} are candidates.")
+      desc=f"No byte that varies across the factory programs fits this parameter. Offsets {101 + col} and {104 + col} are zero in every factory program and are candidates.")
     p(f"env{n}.attack", f"Env {n} Attack", s, [89 + col], base_n + 1, base_c + 1, R127, R127, conf=DC, overview=True)
     p(f"env{n}.decay", f"Env {n} Decay", s, [92 + col], base_n + 2, base_c + 2, R127, R127, conf=DC, overview=True)
     p(f"env{n}.sustain", f"Env {n} Sustain", s, [95 + col], base_n + 3, base_c + 3, R127, R127, conf=DC, overview=True)

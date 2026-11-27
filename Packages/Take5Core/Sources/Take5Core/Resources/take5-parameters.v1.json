@@ -995,7 +995,7 @@
    "sources": [
     "Take 5 MIDI Implementation V2"
    ],
-   "description": "No factory program uses envelope delay, so its byte cannot be told apart from padding. Offsets 101 and 104 are candidates."
+   "description": "No byte that varies across the factory programs fits this parameter. Offsets 101 and 104 are zero in every factory program and are candidates."
   },
   {
    "id": "env1.attack",
@@ -1216,7 +1216,7 @@
    "sources": [
     "Take 5 MIDI Implementation V2"
    ],
-   "description": "No factory program uses envelope delay, so its byte cannot be told apart from padding. Offsets 102 and 105 are candidates."
+   "description": "No byte that varies across the factory programs fits this parameter. Offsets 102 and 105 are zero in every factory program and are candidates."
   },
   {
    "id": "env2.attack",
