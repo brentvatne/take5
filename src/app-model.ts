@@ -1,4 +1,5 @@
 import { File } from 'expo-file-system';
+import { openDatabaseSync } from 'expo-sqlite';
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 import { importSummary, patchesInFile } from './core/importer';
@@ -12,15 +13,28 @@ export type Mode = 'none' | 'hardware' | 'demo';
 
 const STARTED_KEY = 'take5.hasChosenStart';
 
+/** The saved library, or an in-memory one with a message when it cannot be opened, so a damaged file never stops launch. */
+function openLibrary(): { library: PatchLibrary; problem: string | null } {
+  try {
+    return { library: new PatchLibrary(openDatabaseSync('library.db')), problem: null };
+  } catch (e) {
+    return {
+      library: new PatchLibrary(openDatabaseSync(':memory:')),
+      problem: `The patch library could not be opened, so changes will not be kept: ${e instanceof Error ? e.message : String(e)}`,
+    };
+  }
+}
+const opened = openLibrary();
+
 /** App-wide state: the capture session, the library and how the app was started. */
 class AppModel {
   readonly session = new PatchSession();
-  readonly library = new PatchLibrary();
+  readonly library = opened.library;
   mode: Mode = 'none';
   simulator: SimulatedTransport | null = null;
   hasChosenStart = Storage.getItemSync(STARTED_KEY) === '1';
   /** A message to show in an alert, cleared when dismissed. */
-  message: string | null = null;
+  message: string | null = opened.problem;
   private version = 0;
   private listeners = new Set<() => void>();
   private hardware: CoreMIDITransport | null = null;
@@ -67,8 +81,15 @@ class AppModel {
     this.simulator = null;
     this.mode = 'hardware';
     this.setHasChosenStart(true);
-    this.hardware ??= new CoreMIDITransport();
-    await this.session.attach(this.hardware);
+    try {
+      this.hardware ??= new CoreMIDITransport();
+      await this.session.attach(this.hardware);
+    } catch (e) {
+      // Core MIDI itself failed to start; say so rather than leave an empty MIDI tab.
+      this.setMessage(e instanceof Error ? e.message : String(e));
+      // The alert explains the problem; picking endpoints in the MIDI tab would not help.
+      return true;
+    }
     try {
       await this.session.connectAutomatically();
       return true;
