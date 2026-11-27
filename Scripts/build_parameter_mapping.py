@@ -4,7 +4,7 @@ import json, os
 from collections import Counter, OrderedDict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-s = json.load(open(os.path.join(ROOT, "Packages/Take5Core/Sources/Take5Core/Resources/take5-parameters.v1.json")))
+s = json.load(open(os.path.join(ROOT, "src/core/take5-parameters.v1.json")))
 P = s["parameters"]
 patch = [p for p in P if p["scope"] == "patch"]
 conf = Counter(p["confidence"] for p in patch)
@@ -24,7 +24,7 @@ out = ["# Parameter mapping", "",
        "Confidence levels: **fixtureSupported** means the factory programs agree with independent evidence, such as a patch named for the feature or an example the addendum names. **documentedCandidate** means the offset was matched to a documented parameter by its position among related parameters and by the value statistics of 384 factory programs, but nothing confirms the meaning. No mapping is hardware verified.", "",
        "## Method", "",
        "1. The V2 MIDI implementation says the program parameters follow the NRPN order. The factory data shows they do not use one byte per NRPN: paired parameters (Osc 1/Osc 2, Env 1/Env 2, LFO 1/LFO 2) are interleaved, and some values are stored at a different scale than their NRPN range.",
-       "2. `fixture-analyzer stats` gives the range and distribution of every byte across the factory programs (Set 1 user banks, Set 2 user and factory banks; the Set 2 user and factory copies are byte-identical).",
+       "2. `bun analyze stats` gives the range and distribution of every byte across the factory programs (Set 1 user banks, Set 2 user and factory banks; the Set 2 user and factory copies are byte-identical).",
        "3. Each candidate was checked against value ranges, boolean shape, enumeration size and programs whose names or the OS 2.0 addendum describe a feature (for example G06 Bubbly for envelope repeat, A02 White Room Hoover for Osc 2 filter bypass, A03 DigiBalalaika for LFO slew, 912 70s Optical for the Lo-Fi effect, 901 Dimension 5 for Vintage as a destination).",
        "4. Program names at offset 195 match Sequential's preset list and KnobKraft's adaptation (`name_position=195`, `name_len=20`).", ""]
 sections = OrderedDict()

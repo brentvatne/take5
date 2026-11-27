@@ -1,0 +1,39 @@
+import * as Clipboard from 'expo-clipboard';
+import { Directory, File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { Alert } from 'react-native';
+import { jsonPatch, markdownPatch } from '../core/export';
+import type { CapturedPatch, LiveState } from '../session/live';
+
+export const safeFileName = (s: string) => s.replace(/[^\p{L}\p{N}-]/gu, '_').replace(/^_+|_+$/g, '') || 'patch';
+
+/** Writes a file with the given name to a fresh cache folder and opens the share sheet for it. */
+export async function shareFile(name: string, content: string | number[], mimeType = 'application/octet-stream') {
+  const dir = new Directory(Paths.cache, `share-${Date.now().toString(36)}`);
+  dir.create();
+  const file = new File(dir, name);
+  file.write(typeof content === 'string' ? content : new Uint8Array(content));
+  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: name });
+}
+
+export async function copyMarkdown(captured: CapturedPatch, displayName: string | null = null, live: LiveState | null = null) {
+  await Clipboard.setStringAsync(markdownPatch(captured.patch, captured.exportContext(displayName)));
+  Alert.alert('Copied', live && live.changes.size > 0
+    ? 'Changes made on the Take 5 since capture are not in a plain patch export. Capture again for an exact copy.'
+    : 'Paste it into any document or assistant.');
+}
+
+export async function copyLiveMarkdown(live: LiveState) {
+  await Clipboard.setStringAsync(markdownPatch(live.inferredPatch, live.exportContext));
+  Alert.alert('Copied', 'Changes made on the Take 5 since capture are not in a plain patch export. Capture again for an exact copy.');
+}
+
+export function exportActions(captured: CapturedPatch, displayName: string | null = null) {
+  const base = safeFileName(displayName ?? captured.patch.name);
+  const context = captured.exportContext(displayName);
+  return {
+    shareMarkdown: () => shareFile(`${base}.md`, markdownPatch(captured.patch, context), 'text/markdown'),
+    shareJSON: () => shareFile(`${base}.json`, jsonPatch(captured.patch, context), 'application/json'),
+    shareSysEx: () => shareFile(`${base}${captured.patch.dump.origin.kind === 'editBuffer' ? '-editbuffer' : ''}.syx`, [...captured.patch.dump.message]),
+  };
+}

@@ -1,0 +1,149 @@
+import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
+import { base64Decode, base64Encode } from '../core/hex';
+import type { CaptureOrigin } from '../core/export';
+import { Patch } from '../core/patch';
+import { ProgramDump } from '../core/sysex';
+import { CapturedPatch } from '../session/live';
+
+/** One saved patch. `sysex` is the message exactly as captured or imported; the rest is derived or user metadata. */
+export type StoredPatch = {
+  id: string;
+  decodedName: string;
+  displayName: string | null;
+  notes: string;
+  tags: string[];
+  favorite: boolean;
+  origin: CaptureOrigin;
+  address: string;
+  createdAt: number;
+  capturedAt: number | null;
+  sourceFile: string | null;
+  firmware: string | null;
+  schemaVersion: string;
+  sysex: number[];
+};
+
+export const titleOf = (p: StoredPatch) => (p.displayName ? p.displayName : p.decodedName);
+
+/** Decodes with the current schema, so corrected mappings apply to saved patches. */
+export function capturedOf(p: StoredPatch): CapturedPatch | null {
+  try {
+    return new CapturedPatch(new Patch(ProgramDump.decode(p.sysex)), p.origin, p.capturedAt ?? p.createdAt, p.firmware, p.sourceFile);
+  } catch {
+    return null;
+  }
+}
+
+type Row = {
+  id: string; decoded_name: string; display_name: string | null; notes: string; tags: string; favorite: number; origin: string;
+  address: string; created_at: number; captured_at: number | null; source_file: string | null; firmware: string | null;
+  schema_version: string; sysex: string;
+};
+
+/**
+ * Schema migrations, in order; `PRAGMA user_version` records how many have run. Add a new entry for every change
+ * and never edit an old one.
+ */
+const MIGRATIONS = [
+  `CREATE TABLE patches (
+    id TEXT PRIMARY KEY NOT NULL, decoded_name TEXT NOT NULL, display_name TEXT, notes TEXT NOT NULL DEFAULT '',
+    tags TEXT NOT NULL DEFAULT '[]', favorite INTEGER NOT NULL DEFAULT 0, origin TEXT NOT NULL, address TEXT NOT NULL,
+    created_at REAL NOT NULL, captured_at REAL, source_file TEXT, firmware TEXT, schema_version TEXT NOT NULL,
+    sysex TEXT NOT NULL
+  )`,
+];
+
+let counter = 0;
+const newId = () => `${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+/** The patch library, in SQLite. Reads are synchronous so screens render saved data on their first frame. */
+export class PatchLibrary {
+  private db: SQLiteDatabase;
+  private listeners = new Set<() => void>();
+  private cache: StoredPatch[] | null = null;
+
+  /** `name` null opens an in-memory database. */
+  constructor(name: string | null = 'library.db') {
+    this.db = openDatabaseSync(name ?? ':memory:');
+    const version = this.db.getFirstSync<{ user_version: number }>('PRAGMA user_version')?.user_version ?? 0;
+    for (let v = version; v < MIGRATIONS.length; v++) {
+      this.db.withTransactionSync(() => {
+        this.db.execSync(MIGRATIONS[v]);
+        this.db.execSync(`PRAGMA user_version = ${v + 1}`);
+      });
+    }
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  };
+
+  private changed() {
+    this.cache = null;
+    for (const l of [...this.listeners]) l();
+  }
+
+  /** Newest first. The same array is returned until something changes, for useSyncExternalStore. */
+  all = (): StoredPatch[] => {
+    this.cache ??= this.db.getAllSync<Row>('SELECT * FROM patches ORDER BY created_at DESC').map(fromRow);
+    return this.cache;
+  };
+
+  get(id: string) { return this.all().find(p => p.id === id) ?? null; }
+
+  save(captured: CapturedPatch, displayName: string | null = null, tags: string[] = []): StoredPatch {
+    const p: StoredPatch = {
+      id: newId(), decodedName: captured.patch.name, displayName, notes: '', tags, favorite: false, origin: captured.origin,
+      address: captured.patch.dump.addressLabel, createdAt: Date.now(), capturedAt: captured.capturedAt, sourceFile: captured.sourceFile,
+      firmware: captured.firmware, schemaVersion: captured.patch.schemaVersion, sysex: [...captured.patch.dump.message],
+    };
+    this.insert([p]);
+    return p;
+  }
+
+  saveAll(patches: CapturedPatch[]) {
+    // One timestamp step per patch keeps a file's programs in their file order when sorted newest first.
+    const base = Date.now();
+    this.insert(patches.map((c, i) => ({
+      id: newId(), decodedName: c.patch.name, displayName: null, notes: '', tags: [], favorite: false, origin: c.origin,
+      address: c.patch.dump.addressLabel, createdAt: base - i, capturedAt: c.capturedAt, sourceFile: c.sourceFile,
+      firmware: c.firmware, schemaVersion: c.patch.schemaVersion, sysex: [...c.patch.dump.message],
+    })));
+  }
+
+  private insert(patches: StoredPatch[]) {
+    this.db.withTransactionSync(() => {
+      for (const p of patches) {
+        this.db.runSync(
+          `INSERT INTO patches (id, decoded_name, display_name, notes, tags, favorite, origin, address, created_at, captured_at,
+            source_file, firmware, schema_version, sysex) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          p.id, p.decodedName, p.displayName, p.notes, JSON.stringify(p.tags), p.favorite ? 1 : 0, p.origin, p.address, p.createdAt,
+          p.capturedAt, p.sourceFile, p.firmware, p.schemaVersion, base64Encode(p.sysex),
+        );
+      }
+    });
+    this.changed();
+  }
+
+  update(id: string, fields: Partial<Pick<StoredPatch, 'displayName' | 'notes' | 'tags' | 'favorite'>>) {
+    if ('displayName' in fields) this.db.runSync('UPDATE patches SET display_name = ? WHERE id = ?', fields.displayName ?? null, id);
+    if (fields.notes !== undefined) this.db.runSync('UPDATE patches SET notes = ? WHERE id = ?', fields.notes, id);
+    if (fields.tags !== undefined) this.db.runSync('UPDATE patches SET tags = ? WHERE id = ?', JSON.stringify(fields.tags), id);
+    if (fields.favorite !== undefined) this.db.runSync('UPDATE patches SET favorite = ? WHERE id = ?', fields.favorite ? 1 : 0, id);
+    this.changed();
+  }
+
+  delete(id: string) {
+    this.db.runSync('DELETE FROM patches WHERE id = ?', id);
+    this.changed();
+  }
+}
+
+function fromRow(r: Row): StoredPatch {
+  return {
+    id: r.id, decodedName: r.decoded_name, displayName: r.display_name, notes: r.notes, tags: JSON.parse(r.tags) as string[],
+    favorite: r.favorite !== 0, origin: r.origin as CaptureOrigin, address: r.address, createdAt: r.created_at, capturedAt: r.captured_at,
+    sourceFile: r.source_file, firmware: r.firmware, schemaVersion: r.schema_version, sysex: base64Decode(r.sysex),
+  };
+}

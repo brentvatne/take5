@@ -276,7 +276,7 @@ schema = {
 }
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-out = os.path.join(root, "Packages/Take5Core/Sources/Take5Core/Resources/take5-parameters.v1.json")
+out = os.path.join(root, "src/core/take5-parameters.v1.json")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w") as f:
     json.dump(schema, f, indent=1)

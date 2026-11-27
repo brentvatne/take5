@@ -1,0 +1,455 @@
+import type { CaptureOrigin } from '../core/export';
+import { hexString } from '../core/hex';
+import { Patch } from '../core/patch';
+import { bundledSchema, isMapped, sameRange, type ParameterSchema } from '../core/schema';
+import {
+  classificationLabel, IdentityReply, isMalformed, isProgramData, ProgramDump, requestBytes, requestLabel, Requests, sysExMessage,
+} from '../core/sysex';
+import { describeChannelMessage, looksLikeTake5, TransportError, type ChannelMessage, type MIDIEndpoint, type ReceivedMessage, type TransportEvent } from '../midi/messages';
+import { NRPNParser, type NRPNEvent } from '../midi/nrpn';
+import type { MIDITransport } from '../midi/transport';
+import { CapturedPatch, LiveChange, LiveState } from './live';
+
+export type LogDirection = 'In' | 'Out' | 'Info' | 'Error';
+export type LogKind = 'SysEx' | 'NRPN' | 'CC' | 'Note' | 'Pressure' | 'Bend' | 'Program' | 'System' | 'Status';
+export const LOG_KINDS: LogKind[] = ['SysEx', 'NRPN', 'CC', 'Note', 'Pressure', 'Bend', 'Program', 'System', 'Status'];
+
+export type LogEntry = {
+  id: number;
+  /** ms since the epoch */
+  timestamp: number;
+  direction: LogDirection;
+  kind: LogKind;
+  summary: string;
+  bytes: number[];
+  source: string | null;
+};
+
+export type ConnectionState =
+  | { kind: 'disconnected' }
+  | { kind: 'connected'; source: MIDIEndpoint; destination: MIDIEndpoint }
+  | { kind: 'lost'; reason: string };
+
+export const isConnected = (c: ConnectionState) => c.kind === 'connected';
+
+export type CaptureErrorKind = 'busy' | 'notConnected' | 'timedOut' | 'cancelled' | 'connectionLost' | 'malformed';
+
+export class CaptureError extends Error {
+  constructor(readonly kind: CaptureErrorKind, readonly detail?: string | number) {
+    super(CaptureError.describe(kind, detail));
+    this.name = 'CaptureError';
+  }
+
+  static describe(kind: CaptureErrorKind, detail?: string | number): string {
+    switch (kind) {
+      case 'busy': return 'A capture is already in progress.';
+      case 'notConnected': return 'Connect to a Take 5 first.';
+      case 'timedOut': return `No edit buffer arrived within ${Math.floor(Number(detail ?? 0) / 1000)} seconds. Check that MIDI SysEx is on and the SysEx cable is set to USB.`;
+      case 'cancelled': return 'Capture cancelled.';
+      case 'connectionLost': return 'The connection was lost during capture.';
+      case 'malformed': return `The Take 5 sent a malformed response: ${detail}.`;
+    }
+  }
+}
+
+type Pending = {
+  id: number;
+  resolve: (c: CapturedPatch) => void;
+  reject: (e: Error) => void;
+  /** Replies whose first packet arrived before this belong to an earlier request. */
+  requestedAt: number;
+  timer: ReturnType<typeof setTimeout>;
+};
+
+/**
+ * Connection, capture and live state for one Take 5. A plain class: React reads it with
+ * `useSyncExternalStore(session.subscribe, session.getVersion)` and re-renders when `version` changes.
+ * Fields are public for reading; only the session changes them.
+ */
+export class PatchSession {
+  transport: MIDITransport | null = null;
+  connection: ConnectionState = { kind: 'disconnected' };
+  sources: MIDIEndpoint[] = [];
+  destinations: MIDIEndpoint[] = [];
+  identity: IdentityReply | null = null;
+  isCapturing = false;
+  lastError: string | null = null;
+  current: CapturedPatch | null = null;
+  live: LiveState | null = null;
+  /** Why the current patch may no longer match the hardware. */
+  staleReason: string | null = null;
+  log: LogEntry[] = [];
+  unknownNRPNs = new Map<number, number>();
+  /** ms */
+  timeout = 5000;
+  /** Increments on every change, for useSyncExternalStore. */
+  version = 0;
+
+  private _logPaused = false;
+  private pending: Pending | null = null;
+  /**
+   * Send times of edit-buffer requests not yet answered. Replies carry no request ID but arrive in request order,
+   * so a reply that arrives while an earlier request is outstanding answers that earlier one (for example a
+   * capture that was cancelled). Requests older than `timeout` count as lost.
+   */
+  private unansweredRequests: number[] = [];
+  private unsubscribe: (() => void) | null = null;
+  private nrpn = new NRPNParser();
+  private nextLogID = 0;
+  private nextCaptureID = 0;
+  private readonly logLimit = 2000;
+  private listeners = new Set<() => void>();
+
+  constructor(readonly schema: ParameterSchema = bundledSchema) {}
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  };
+
+  getVersion = () => this.version;
+
+  private changed() {
+    this.version += 1;
+    for (const l of [...this.listeners]) l();
+  }
+
+  get isSimulated() { return this.transport?.kind === 'simulated'; }
+
+  get logPaused() { return this._logPaused; }
+  set logPaused(v: boolean) {
+    this._logPaused = v;
+    this.changed();
+  }
+
+  setTimeoutMs(ms: number) {
+    this.timeout = ms;
+    this.changed();
+  }
+
+  // Transport
+
+  async attach(transport: MIDITransport) {
+    await this.detach();
+    this.transport = transport;
+    this.unsubscribe = transport.subscribe(e => this.handle(e));
+    await this.refreshEndpoints();
+    this.record('Info', 'Status', `Using ${transport.kind === 'simulated' ? 'simulated Take 5' : 'Core MIDI'}`);
+  }
+
+  async detach() {
+    await this.disconnect();
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+    this.transport = null;
+    this.sources = [];
+    this.destinations = [];
+    this.changed();
+  }
+
+  async refreshEndpoints() {
+    const t = this.transport;
+    if (!t) return;
+    this.sources = await t.sources();
+    this.destinations = await t.destinations();
+    this.changed();
+  }
+
+  async connect(source: MIDIEndpoint, destination: MIDIEndpoint) {
+    const t = this.transport;
+    if (!t) throw new TransportError('notConnected');
+    try {
+      await t.connect(source.id, destination.id);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.lastError = message;
+      this.record('Error', 'Status', `Connect failed: ${message}`);
+      throw error;
+    }
+    this.connection = { kind: 'connected', source, destination };
+    this.lastError = null;
+    this.nrpn.reset();
+    this.record('Info', 'Status', `Connected: in ${source.name}, out ${destination.name}`);
+    // Identity is diagnostic only; failure must not block manual use.
+    void this.requestIdentity();
+  }
+
+  /** Picks the endpoints named Take 5 (or the simulator) when there is exactly one obvious choice. */
+  async connectAutomatically() {
+    await this.refreshEndpoints();
+    const src = this.sources.find(looksLikeTake5) ?? (this.sources.length === 1 ? this.sources[0] : undefined);
+    const dst = this.destinations.find(looksLikeTake5) ?? (this.destinations.length === 1 ? this.destinations[0] : undefined);
+    if (!src || !dst) throw new TransportError('endpointNotFound');
+    await this.connect(src, dst);
+  }
+
+  async disconnect() {
+    await this.transport?.disconnect();
+    if (isConnected(this.connection)) this.record('Info', 'Status', 'Disconnected');
+    this.connection = { kind: 'disconnected' };
+    this.identity = null;
+    this.unansweredRequests = [];
+    this.failPending(new CaptureError('connectionLost'));
+    this.invalidateLive('Disconnected from the Take 5.');
+    this.changed();
+  }
+
+  async requestIdentity() {
+    const t = this.transport;
+    if (!t || !isConnected(this.connection)) return;
+    try {
+      await t.send(Requests.identity);
+    } catch (error) {
+      this.record('Error', 'Status', `Identity request failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  // Capture
+
+  /** Requests the edit buffer and waits for the matching response from the connected source. */
+  captureEditBuffer(): Promise<CapturedPatch> {
+    const t = this.transport;
+    if (!t || !isConnected(this.connection)) return Promise.reject(new CaptureError('notConnected'));
+    if (this.pending) return Promise.reject(new CaptureError('busy'));
+    this.isCapturing = true;
+    this.changed();
+    const id = ++this.nextCaptureID;
+    const timeout = this.timeout;
+    const promise = new Promise<CapturedPatch>((resolve, reject) => {
+      // Registered before the request goes out, so a fast reply cannot be missed.
+      // The deadline runs from registration, not from when `send` returns.
+      const timer = setTimeout(() => this.fail(id, new CaptureError('timedOut', timeout)), timeout);
+      this.pending = { id, resolve, reject, requestedAt: Date.now(), timer };
+      void (async () => {
+        this.unansweredRequests.push(Date.now());
+        try {
+          await t.send(Requests.editBuffer);
+        } catch (error) {
+          this.unansweredRequests.pop();
+          this.fail(id, error instanceof Error ? error : new Error(String(error)));
+        }
+      })();
+    });
+    return promise.then(
+      result => {
+        this.setCurrent(result, true);
+        this.isCapturing = false;
+        this.changed();
+        return result;
+      },
+      (error: Error) => {
+        this.isCapturing = false;
+        this.changed();
+        throw error;
+      },
+    );
+  }
+
+  cancelCapture() { this.failPending(new CaptureError('cancelled')); }
+
+  private failPending(error: Error) {
+    if (this.pending) this.fail(this.pending.id, error);
+  }
+
+  private fail(id: number, error: Error) {
+    const p = this.pending;
+    if (!p || p.id !== id) return;
+    clearTimeout(p.timer);
+    this.pending = null;
+    this.lastError = error.message;
+    this.record('Error', 'Status', `Capture failed: ${error.message}`);
+    p.reject(error);
+  }
+
+  private resolvePending(p: Pending, captured: CapturedPatch) {
+    clearTimeout(p.timer);
+    this.pending = null;
+    p.resolve(captured);
+  }
+
+  /**
+   * Shows a patch that did not come from the connected hardware, such as an imported file. Sends nothing.
+   * Knob changes are not tracked for it, because the Take 5's edit buffer may hold something else.
+   */
+  show(captured: CapturedPatch) {
+    this.setCurrent(captured, false);
+    this.changed();
+  }
+
+  /**
+   * Live state exists only for a patch captured from the connected Take 5 and is dropped as soon as the
+   * edit buffer may no longer match it.
+   */
+  private setCurrent(captured: CapturedPatch, tracksLive: boolean) {
+    this.current = captured;
+    this.live = tracksLive ? new LiveState(captured) : null;
+    this.staleReason = null;
+  }
+
+  private invalidateLive(reason: string) {
+    if (!this.live) return;
+    this.live = null;
+    this.staleReason = reason;
+  }
+
+  // Incoming
+
+  private handle(event: TransportEvent) {
+    switch (event.kind) {
+      case 'received':
+        this.handleMessage(event.message);
+        break;
+      case 'sent':
+        this.record('Out', 'SysEx', requestLabel(event.request), requestBytes(event.request), null, event.at);
+        break;
+      case 'endpointsChanged':
+        void this.refreshEndpoints();
+        break;
+      case 'connectionLost':
+        this.connection = { kind: 'lost', reason: event.reason };
+        this.identity = null;
+        this.unansweredRequests = [];
+        this.record('Error', 'Status', event.reason);
+        this.failPending(new CaptureError('connectionLost'));
+        this.invalidateLive('Connection lost; the patch on the Take 5 may have changed.');
+        break;
+      case 'error':
+        this.record('Error', 'Status', event.message);
+        break;
+    }
+    this.changed();
+  }
+
+  private get selectedSource(): MIDIEndpoint | null {
+    return this.connection.kind === 'connected' ? this.connection.source : null;
+  }
+
+  private handleMessage(m: ReceivedMessage) {
+    const fromSelected = m.source === this.selectedSource?.id;
+    const sourceName = this.sources.find(s => s.id === m.source)?.name ?? `source ${m.source}`;
+    const e = m.event;
+    switch (e.kind) {
+      case 'sysex': {
+        const sysex = sysExMessage(e.bytes);
+        const c = sysex.classification;
+        this.record('In', 'SysEx', `${classificationLabel(c)}, ${e.bytes.length} bytes`, e.bytes, sourceName, m.timestamp);
+        if (!fromSelected) {
+          if (isProgramData(c)) this.record('Info', 'Status', `Ignored program data from ${sourceName}: not the selected input.`);
+          return;
+        }
+        if (c.kind === 'identityReply') {
+          this.identity = c.reply;
+        } else if (c.kind === 'editBuffer') {
+          this.unansweredRequests = this.unansweredRequests.filter(t => m.timestamp - t <= this.timeout);
+          const answersEarlierRequest = this.unansweredRequests.length > 1;
+          if (this.unansweredRequests.length) this.unansweredRequests.shift();
+          const p = this.pending;
+          if (!p || answersEarlierRequest) {
+            this.record('Info', 'Status', 'Ignored an edit buffer that answers an earlier or cancelled request, or none (late or duplicate).');
+            return;
+          }
+          try {
+            const dump = ProgramDump.decode(sysex);
+            for (const w of dump.warnings) this.record('Error', 'Status', `Decoder: ${w}`);
+            const origin: CaptureOrigin = this.transport?.kind === 'simulated' ? 'simulatedEditBuffer' : 'hardwareEditBuffer';
+            this.resolvePending(p, new CapturedPatch(new Patch(dump, this.schema), origin, m.timestamp, this.identity?.versionText ?? null));
+          } catch (error) {
+            this.fail(p.id, new CaptureError('malformed', String(error)));
+          }
+        } else if (isMalformed(c)) {
+          // Leftovers of an earlier, interrupted transfer must not fail the current request.
+          const p = this.pending;
+          if (p && m.startedAt >= p.requestedAt) this.fail(p.id, new CaptureError('malformed', classificationLabel(c)));
+        }
+        return;
+      }
+      case 'channel':
+        this.handleChannel(e.message, m, sourceName, fromSelected);
+        return;
+      case 'system':
+        // Timing clock and active sensing would flood the log.
+        if (e.status !== 0xf8 && e.status !== 0xfe) {
+          this.record('In', 'System', `System ${e.status.toString(16).toUpperCase().padStart(2, '0')}`, [e.status, ...e.data], sourceName, m.timestamp);
+        }
+        return;
+    }
+  }
+
+  private handleChannel(msg: ChannelMessage, m: ReceivedMessage, sourceName: string, fromSelected: boolean) {
+    const kind: LogKind = msg.kind === 'noteOn' || msg.kind === 'noteOff' ? 'Note'
+      : msg.kind === 'polyPressure' || msg.kind === 'channelPressure' ? 'Pressure'
+        : msg.kind === 'pitchBend' ? 'Bend'
+          : msg.kind === 'programChange' ? 'Program' : 'CC';
+    if (msg.kind === 'controlChange') {
+      const key = { source: m.source, group: m.group, channel: msg.channel };
+      if ([99, 98, 6, 38, 96, 97, 100, 101].includes(msg.controller)) {
+        const event = this.nrpn.consume(msg.controller, msg.value, key);
+        if (event) this.handleNRPN(event, sourceName, fromSelected, m.timestamp);
+        return;
+      }
+      this.nrpn.consume(msg.controller, msg.value, key);
+      if (msg.controller === 32 && fromSelected) this.invalidateLive('Bank select received; the Take 5 may have loaded another program.');
+    }
+    if (msg.kind === 'programChange' && fromSelected) this.invalidateLive('Program change received; capture again to see the new patch.');
+    this.record('In', kind, describeChannelMessage(msg), [], sourceName, m.timestamp);
+  }
+
+  private handleNRPN(e: NRPNEvent, sourceName: string, fromSelected: boolean, at: number) {
+    const definition = this.schema.parameters.find(p => p.nrpn === e.parameter) ?? null;
+    const name = definition?.name ?? 'Unknown';
+    // The Take 5 sends MSB then LSB; wait for the LSB before treating the value as complete.
+    if (e.kind === 'msbOnly') return;
+    if (!definition) {
+      this.unknownNRPNs.set(e.parameter, (this.unknownNRPNs.get(e.parameter) ?? 0) + 1);
+      this.record('In', 'NRPN', `NRPN ${e.parameter} (not in schema) = ${e.value ?? e.kind}`, [], sourceName, at);
+      return;
+    }
+    let value = e.value;
+    const live = this.live;
+    if (value === null && live) {
+      const current = live.changes.get(definition.id)?.nrpnValue
+        ?? (sameRange(definition.nrpnRange, definition.storedRange) ? live.base.patch.raw(definition.id) : null);
+      if (current !== null && current !== undefined) value = current + (e.kind === 'increment' ? 1 : -1);
+    }
+    this.record('In', 'NRPN', `NRPN ${e.parameter} ${name} = ${value ?? e.kind}`, [], sourceName, at);
+    if (!fromSelected || value === null || !live) return;
+    if (definition.scope === 'patch') {
+      const stored = definition.nrpnRange !== null && sameRange(definition.nrpnRange, definition.storedRange) && isMapped(definition) ? value : null;
+      live.apply(new LiveChange(definition, value, stored, at));
+      if (this.staleReason === null) this.staleReason = 'Changed on the Take 5 since capture.';
+    }
+  }
+
+  // Log
+
+  private record(direction: LogDirection, kind: LogKind, summary: string, bytes: number[] = [], source: string | null = null, at: number = Date.now()) {
+    if (this._logPaused && direction !== 'Error') return;
+    this.nextLogID += 1;
+    this.log.push({ id: this.nextLogID, timestamp: at, direction, kind, summary, bytes, source });
+    if (this.log.length > this.logLimit) this.log.splice(0, this.log.length - this.logLimit);
+    this.log = [...this.log];
+    this.changed();
+  }
+
+  clearLog() {
+    this.log = [];
+    this.changed();
+  }
+
+  diagnosticsText(): string {
+    const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const c = this.connection;
+    const connection = c.kind === 'connected' ? `connected (in ${c.source.name}, out ${c.destination.name})` : c.kind === 'lost' ? `lost: ${c.reason}` : 'disconnected';
+    const lines = [
+      'Take 5 Inspector diagnostics', `Generated: ${iso(Date.now())}`,
+      `Transport: ${this.transport?.kind ?? 'none'}`, `Connection: ${connection}`,
+      `Identity: ${this.identity ? hexString(this.identity.bytes) : 'none'}`, `Schema: ${this.schema.schemaVersion}`,
+      `Unknown NRPNs: ${[...this.unknownNRPNs.entries()].sort((a, b) => a[0] - b[0]).map(([k, v]) => `${k}×${v}`).join(', ')}`, '',
+    ];
+    for (const e of this.log) {
+      lines.push(`${iso(e.timestamp)}  ${e.direction}  ${e.kind}  ${e.summary}${e.source ? `  [${e.source}]` : ''}`);
+      if (e.bytes.length) lines.push('    ' + hexString(e.bytes.slice(0, 64)) + (e.bytes.length > 64 ? ` … (${e.bytes.length} bytes)` : ''));
+    }
+    return lines.join('\n');
+  }
+}

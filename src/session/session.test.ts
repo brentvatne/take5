@@ -1,0 +1,254 @@
+// Bun runs these tests; its test types are intentionally not part of the Expo app's TypeScript environment.
+// @ts-expect-error -- `bun:test` is available to the test runner, not the app.
+import { describe, expect, test } from 'bun:test';
+// @ts-expect-error -- node modules are available to the test runner, not the app.
+import { readFileSync } from 'node:fs';
+// @ts-expect-error -- node modules are available to the test runner, not the app.
+import { join } from 'node:path';
+
+import { PatchComparison } from '../core/comparison';
+import { jsonPatch, markdownComparison, markdownPatch } from '../core/export';
+import { patchesInFile } from '../core/importer';
+import { Patch } from '../core/patch';
+import { parameterById } from '../core/schema';
+import { ProgramDump, requestBytes, requestsEqual, Requests } from '../core/sysex';
+import { immediateBehaviour, SimulatedTake5, SimulatedTransport, type Behaviour } from '../midi/simulated';
+import { CapturedPatch, LiveChange, LiveState } from './live';
+import { CaptureError, isConnected, PatchSession } from './session';
+
+async function waitUntil(condition: () => boolean, timeoutMs = 2000): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > deadline) return false;
+    await new Promise(r => setTimeout(r, 2));
+  }
+  return true;
+}
+
+async function makeSession(behaviour: Behaviour = immediateBehaviour(), timeoutMs = 300) {
+  const transport = new SimulatedTransport(new SimulatedTake5(SimulatedTake5.syntheticPrograms()), behaviour);
+  const session = new PatchSession();
+  session.timeout = timeoutMs;
+  await session.attach(transport);
+  await session.connectAutomatically();
+  return { session, transport };
+}
+
+/** Resolves to the CaptureError kind a promise rejects with, or 'resolved'. */
+const outcome = (p: Promise<unknown>) => p.then(() => 'resolved', (e: unknown) => (e instanceof CaptureError ? e.kind : String(e)));
+const behaviour = (changes: Partial<Behaviour>): Behaviour => ({ ...immediateBehaviour(), ...changes });
+
+describe('Capture sessions', () => {
+  test('Connect, identify and capture the edit buffer', async () => {
+    const { session } = await makeSession();
+    expect(isConnected(session.connection)).toBe(true);
+    const captured = await session.captureEditBuffer();
+    expect(captured.origin).toBe('simulatedEditBuffer');
+    expect(captured.patch.name).toBe('Synth Saw Bass');
+    expect(captured.patch.dump.origin).toEqual({ kind: 'editBuffer' });
+    expect(session.current).toBe(captured);
+    expect(await waitUntil(() => session.identity?.isTake5 === true)).toBe(true);
+  });
+
+  test('Fragmented, delayed responses still capture', async () => {
+    const { session } = await makeSession(behaviour({ latencyMs: 20, packetsPerFragment: 3 }));
+    expect((await session.captureEditBuffer()).patch.name).toBe('Synth Saw Bass');
+  });
+
+  test('Timeout when no response arrives', async () => {
+    const { session } = await makeSession(behaviour({ dropResponses: true }), 100);
+    expect(await outcome(session.captureEditBuffer())).toBe('timedOut');
+    expect(session.current).toBeNull();
+    expect(session.isCapturing).toBe(false);
+  });
+
+  test('Responses from a different source are not accepted', async () => {
+    const { session } = await makeSession(behaviour({ respondFromOtherSource: true }), 100);
+    expect(await outcome(session.captureEditBuffer())).toBe('timedOut');
+    expect(session.log.some(e => e.summary.includes('not the selected input'))).toBe(true);
+  });
+
+  test('Duplicate responses are logged and ignored', async () => {
+    const { session } = await makeSession(behaviour({ duplicateResponses: true }));
+    const first = await session.captureEditBuffer();
+    expect(await waitUntil(() => session.log.some(e => e.summary.includes('late or duplicate')))).toBe(true);
+    expect(session.current?.id).toBe(first.id);
+  });
+
+  test('An interrupted transfer times out and does not break the next capture', async () => {
+    const { session, transport } = await makeSession(behaviour({ truncateResponses: true }), 200);
+    expect(await outcome(session.captureEditBuffer())).toBe('timedOut');
+    expect(session.current).toBeNull();
+    // The leftover partial dump is flushed as malformed when the next reply starts; it must not fail this capture.
+    transport.setBehaviour(immediateBehaviour());
+    expect((await session.captureEditBuffer()).patch.name).toBe('Synth Saw Bass');
+    expect(session.log.some(e => e.summary.startsWith('Missing terminator'))).toBe(true);
+  });
+
+  test('A late reply to a cancelled capture does not answer the next one', async () => {
+    const { session, transport } = await makeSession(behaviour({ latencyMs: 300 }), 3000);
+    const first = session.captureEditBuffer();
+    expect(session.isCapturing).toBe(true);
+    session.cancelCapture();
+    expect(await outcome(first)).toBe('cancelled');
+    transport.selectProgram(3);
+    expect((await session.captureEditBuffer()).patch.name).toBe('Synth Pluck Arp');
+  });
+
+  test('The timeout runs from the request, not from when sending returns', async () => {
+    const { session } = await makeSession(behaviour({ latencyMs: 600 }), 200);
+    expect(await outcome(session.captureEditBuffer())).toBe('timedOut');
+  });
+
+  test('Only one capture at a time; cancellation ends it', async () => {
+    const { session } = await makeSession(behaviour({ dropResponses: true }), 5000);
+    const first = session.captureEditBuffer();
+    expect(session.isCapturing).toBe(true);
+    expect(await outcome(session.captureEditBuffer())).toBe('busy');
+    session.cancelCapture();
+    expect(await outcome(first)).toBe('cancelled');
+    expect(session.isCapturing).toBe(false);
+  });
+
+  test('Disconnection during capture fails it; reconnection works', async () => {
+    const { session, transport } = await makeSession(behaviour({ dropResponses: true }), 5000);
+    const pending = session.captureEditBuffer();
+    transport.unplug();
+    expect(await outcome(pending)).toBe('connectionLost');
+    expect(session.connection.kind).toBe('lost');
+    transport.plugIn();
+    transport.setBehaviour(immediateBehaviour());
+    await session.connectAutomatically();
+    expect((await session.captureEditBuffer()).patch.name).toBe('Synth Saw Bass');
+  });
+
+  test('Captured state is required before claiming a capture', async () => {
+    expect(await outcome(new PatchSession().captureEditBuffer())).toBe('notConnected');
+  });
+});
+
+describe('Live parameter state', () => {
+  test('NRPN updates the inferred state, not the captured dump', async () => {
+    const { session, transport } = await makeSession();
+    const captured = await session.captureEditBuffer();
+    const original = [...captured.patch.dump.message];
+    transport.turn(parameterById('filter.cutoff')!, 640);
+    expect(await waitUntil(() => session.live?.changes.has('filter.cutoff') === true)).toBe(true);
+    expect(session.live?.currentRaw('filter.cutoff')).toBe(640);
+    expect(session.live?.inferredPatch.raw('filter.cutoff')).toBe(640);
+    expect(session.current?.patch.dump.message).toEqual(original);
+    expect(session.current?.patch.raw('filter.cutoff')).toBe(180);
+    expect(session.staleReason).not.toBeNull();
+    const context = session.live!.exportContext;
+    expect(context.origin).toBe('inferredLiveState');
+    expect(context.liveChanges?.some(c => c.id === 'filter.cutoff' && c.new === '640')).toBe(true);
+    expect(context.basedOn).toBe('simulatedEditBuffer');
+  });
+
+  test('Snapshots opened from the library do not take knob changes', async () => {
+    const { session, transport } = await makeSession();
+    await session.captureEditBuffer();
+    session.show(new CapturedPatch(new Patch(SimulatedTake5.syntheticPrograms()[4]), 'importedFile'));
+    expect(session.live).toBeNull();
+    transport.turn(parameterById('filter.cutoff')!, 10);
+    expect(await waitUntil(() => session.log.some(e => e.summary.includes('NRPN 29')))).toBe(true);
+    expect(session.live).toBeNull();
+    expect(session.current?.patch.raw('filter.cutoff')).toBe(900);
+  });
+
+  test('Live changes to bytes a short dump lacks are left out, not written', () => {
+    const short = [...ProgramDump.encode(Array(4096).fill(1), { kind: 'editBuffer' }).slice(0, 20), 0xf7];
+    const live = new LiveState(new CapturedPatch(new Patch(ProgramDump.decode(short)), 'hardwareEditBuffer'));
+    live.apply(new LiveChange(parameterById('filter.cutoff')!, 500, 500, Date.now()));
+    expect(live.inferredPatch.raw('filter.cutoff')).toBeNull();
+  });
+
+  test('Program change invalidates live state', async () => {
+    const { session, transport } = await makeSession();
+    await session.captureEditBuffer();
+    transport.turn(parameterById('filter.cutoff')!, 300);
+    expect(await waitUntil(() => (session.live?.changes.size ?? 0) > 0)).toBe(true);
+    transport.selectProgram(3);
+    expect(await waitUntil(() => session.live === null)).toBe(true);
+    expect(/Program change|Bank select/.test(session.staleReason ?? '')).toBe(true);
+    // Knob changes after the program change must not be applied to the old capture.
+    transport.turn(parameterById('filter.cutoff')!, 444);
+    expect(await waitUntil(() => session.log.some(e => e.summary.includes('= 444')))).toBe(true);
+    expect(session.live).toBeNull();
+  });
+
+  test('Unknown NRPNs appear in diagnostics', async () => {
+    const { session, transport } = await makeSession();
+    await session.captureEditBuffer();
+    transport.sendNRPN(3000, 5);
+    expect(await waitUntil(() => session.unknownNRPNs.get(3000) === 1)).toBe(true);
+  });
+
+  test('Notes are logged', async () => {
+    const { session, transport } = await makeSession();
+    transport.play(64, 90);
+    expect(await waitUntil(() => session.log.some(e => e.kind === 'Note' && e.summary.includes('Note On 64')))).toBe(true);
+  });
+});
+
+describe('Import and end-to-end', () => {
+  // @ts-expect-error -- Bun provides import.meta.dir.
+  const syntheticFile: string = join(import.meta.dir, '../../Fixtures/Synthetic/synthetic-bank.syx');
+
+  test('Importing a multi-program file keeps each program with its original bytes', () => {
+    const data = Array.from(readFileSync(syntheticFile) as Uint8Array);
+    const { patches, report } = patchesInFile(data, 'synthetic-bank.syx');
+    expect(report.added.length).toBe(8);
+    expect(patches.flatMap(p => p.patch.dump.message)).toEqual(data);
+    expect(patches.every(p => p.origin === 'importedFile' && p.patch.dump.addressLabel.startsWith('10'))).toBe(true);
+  });
+
+  test('Non-program messages are skipped and reported', () => {
+    const data = [...requestBytes(Requests.identity), 0xf0, 0x41, 0x10, 0xf7, ...SimulatedTake5.syntheticPrograms()[0].message, 0x00];
+    const { patches, report } = patchesInFile(data, 'mixed.syx');
+    expect(patches.length).toBe(1);
+    expect(report.skipped.length).toBe(2);
+    expect(report.strayBytes).toBe(1);
+  });
+
+  /** The offline end-to-end flow from the specification; an array stands in for the SQLite library. */
+  test('Capture, save, change, recapture, compare, export, disconnect, reconnect', async () => {
+    const { session, transport } = await makeSession();
+    const library: CapturedPatch[] = [];
+
+    const first = await session.captureEditBuffer();
+    library.push(first);
+
+    transport.turn(parameterById('filter.cutoff')!, 999);
+    // Osc 1 Shape's NRPN and stored scales differ, so its change is recorded but not applied to the bytes.
+    transport.sendNRPN(10, 64);
+    expect(await waitUntil(() => session.live?.changes.size === 2)).toBe(true);
+    expect(session.live?.changes.get('osc1.shape')?.storedRaw).toBeNull();
+    expect(session.live?.inferredPatch.raw('osc1.shape')).toBe(first.patch.raw('osc1.shape'));
+    expect(session.log.some(e => e.summary.includes('NRPN 29 Cutoff = 999'))).toBe(true);
+
+    const second = await session.captureEditBuffer();
+    library.push(second);
+    expect(second.patch.raw('filter.cutoff')).toBe(999);
+    expect(session.live?.changes.size).toBe(0);
+
+    expect(library.length).toBe(2);
+    const comparison = new PatchComparison(first.patch, second.patch);
+    expect(comparison.changes.map(c => c.id)).toEqual(['filter.cutoff']);
+    expect(comparison.unexplainedByteDifferences).toEqual([]);
+
+    expect(markdownPatch(second.patch, second.exportContext())).toContain('| Cutoff | 999 | 999 | 27,28 | 29 |');
+    expect(jsonPatch(second.patch, second.exportContext()).length).toBeGreaterThan(0);
+    expect(second.patch.dump.message.length).toBe(4693);
+    expect(markdownComparison(comparison, 'A', 'B')).toContain('+819');
+
+    transport.unplug();
+    expect(await waitUntil(() => !isConnected(session.connection))).toBe(true);
+    expect(await outcome(session.captureEditBuffer())).toBe('notConnected');
+    transport.plugIn();
+    await session.connectAutomatically();
+    expect((await session.captureEditBuffer()).patch.raw('filter.cutoff')).toBe(999);
+    // Only read-only requests ever reached the simulated hardware.
+    expect(transport.receivedRequests.every(r => requestsEqual(r, Requests.identity) || requestsEqual(r, Requests.editBuffer))).toBe(true);
+  });
+});
