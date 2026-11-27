@@ -34,6 +34,13 @@ public struct LiveChange: Sendable, Hashable, Identifiable {
     public let receivedAt: Date
     public var id: String { definition.id }
 
+    public init(definition: ParameterDefinition, nrpnValue: Int, storedRaw: Int?, receivedAt: Date) {
+        self.definition = definition
+        self.nrpnValue = nrpnValue
+        self.storedRaw = storedRaw
+        self.receivedAt = receivedAt
+    }
+
     public var formatted: String {
         if let storedRaw { return ValueFormatter.format(storedRaw, definition) }
         return "NRPN \(nrpnValue)"
@@ -47,7 +54,7 @@ public struct LiveState: Sendable {
 
     public init(base: CapturedPatch) { self.base = base }
 
-    mutating func apply(_ change: LiveChange) { changes[change.definition.id] = change }
+    public mutating func apply(_ change: LiveChange) { changes[change.definition.id] = change }
 
     public func currentRaw(_ id: String) -> Int? { changes[id]?.storedRaw ?? base.patch.raw(id) }
 
@@ -57,6 +64,8 @@ public struct LiveState: Sendable {
         for change in changes.values {
             guard let raw = change.storedRaw else { continue }
             let o = change.definition.storage.offsets
+            // A short dump can lack the bytes a change targets; leave those out rather than invent them.
+            guard o.allSatisfy(bytes.indices.contains) else { continue }
             switch change.definition.storage.encoding {
             case .u8: bytes[o[0]] = UInt8(clamping: raw)
             case .u16le:
@@ -79,7 +88,7 @@ public struct LiveState: Sendable {
                             oldRaw: base.patch.raw($0.id), newRaw: nil, delta: nil, confidence: $0.definition.confidence)
         }
         return ExportContext(origin: .inferredLiveState, capturedAt: base.capturedAt, firmware: base.firmware, sourceFile: base.sourceFile,
-                             liveChanges: comparison.changes + unapplied)
+                             liveChanges: comparison.changes + unapplied, basedOn: base.origin)
     }
 }
 
@@ -144,7 +153,12 @@ public final class PatchSession {
     public var timeout: Duration = .seconds(5)
     public let schema: ParameterSchema
 
-    private var pending: (id: UUID, continuation: CheckedContinuation<CapturedPatch, Error>)?
+    /// The capture being waited for. Replies whose first packet arrived before `requestedAt` belong to an earlier request.
+    private var pending: (id: UUID, continuation: CheckedContinuation<CapturedPatch, Error>, requestedAt: Date)?
+    /// Send times of edit-buffer requests not yet answered. Replies carry no request ID but arrive in request order,
+    /// so a reply that arrives while an earlier request is outstanding answers that earlier one (for example a
+    /// capture that was cancelled). Requests older than `timeout` count as lost.
+    private var unansweredRequests: [Date] = []
     private var eventTask: Task<Void, Never>?
     private var nrpn = NRPNParser()
     private var nextLogID = 0
@@ -215,6 +229,7 @@ public final class PatchSession {
         if connection.isConnected { record(.info, .status, "Disconnected") }
         connection = .disconnected
         identity = nil
+        unansweredRequests.removeAll()
         fail(.connectionLost)
         invalidateLive("Disconnected from the Take 5.")
     }
@@ -242,22 +257,26 @@ public final class PatchSession {
         let result = try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CapturedPatch, Error>) in
                 // Registered before the request goes out, so a fast reply cannot be missed.
-                pending = (id, continuation)
+                pending = (id, continuation, Date())
+                // The deadline runs from registration, not from when `send` returns.
                 Task {
-                    do {
-                        try await transport.send(.editBuffer)
-                    } catch {
-                        self.fail(id: id, error)
-                        return
-                    }
                     try? await Task.sleep(for: timeout)
                     self.fail(id: id, CaptureError.timedOut(timeout))
+                }
+                Task {
+                    do {
+                        self.unansweredRequests.append(Date())
+                        try await transport.send(.editBuffer)
+                    } catch {
+                        self.unansweredRequests.removeLast()
+                        self.fail(id: id, error)
+                    }
                 }
             }
         } onCancel: {
             Task { @MainActor in self.fail(id: id, CaptureError.cancelled) }
         }
-        setCurrent(result)
+        setCurrent(result, live: true)
         return result
     }
 
@@ -278,19 +297,22 @@ public final class PatchSession {
     }
 
     /// Shows a patch that did not come from the connected hardware, such as an imported file. Sends nothing.
+    /// Knob changes are not tracked for it, because the Take 5's edit buffer may hold something else.
     public func show(_ captured: CapturedPatch) {
-        setCurrent(captured)
+        setCurrent(captured, live: false)
     }
 
-    private func setCurrent(_ captured: CapturedPatch) {
+    /// Live state exists only for a patch captured from the connected Take 5 and is dropped as soon as the
+    /// edit buffer may no longer match it.
+    private func setCurrent(_ captured: CapturedPatch, live tracksLive: Bool) {
         current = captured
-        live = LiveState(base: captured)
+        live = tracksLive ? LiveState(base: captured) : nil
         staleReason = nil
     }
 
     private func invalidateLive(_ reason: String) {
-        guard current != nil, current?.origin != .importedFile else { return }
-        live = current.map(LiveState.init)
+        guard live != nil else { return }
+        live = nil
         staleReason = reason
     }
 
@@ -307,6 +329,7 @@ public final class PatchSession {
         case .connectionLost(let reason):
             connection = .lost(reason)
             identity = nil
+            unansweredRequests.removeAll()
             record(.error, .status, reason)
             fail(.connectionLost)
             invalidateLive("Connection lost; the patch on the Take 5 may have changed.")
@@ -334,8 +357,11 @@ public final class PatchSession {
             case .identityReply(let reply):
                 identity = reply
             case .editBuffer:
-                guard let p = pending else {
-                    record(.info, .status, "Ignored an edit buffer that no capture was waiting for (late or duplicate).")
+                unansweredRequests.removeAll { m.timestamp.timeIntervalSince($0) > timeout.seconds }
+                let answersEarlierRequest = unansweredRequests.count > 1
+                if !unansweredRequests.isEmpty { unansweredRequests.removeFirst() }
+                guard let p = pending, !answersEarlierRequest else {
+                    record(.info, .status, "Ignored an edit buffer that answers an earlier or cancelled request, or none (late or duplicate).")
                     return
                 }
                 pending = nil
@@ -349,7 +375,8 @@ public final class PatchSession {
                     p.continuation.resume(throwing: CaptureError.malformed("\(error)"))
                 }
             case .missingTerminator, .truncated, .invalidPayloadByte, .oversized:
-                if let p = pending {
+                // Leftovers of an earlier, interrupted transfer must not fail the current request.
+                if let p = pending, m.startedAt >= p.requestedAt {
                     pending = nil
                     p.continuation.resume(throwing: CaptureError.malformed(sysex.classification.label))
                 }
@@ -438,4 +465,8 @@ public final class PatchSession {
         }
         return lines.joined(separator: "\n")
     }
+}
+
+extension Duration {
+    var seconds: Double { Double(components.seconds) + Double(components.attoseconds) / 1e18 }
 }

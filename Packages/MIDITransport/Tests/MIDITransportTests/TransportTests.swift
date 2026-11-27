@@ -15,7 +15,34 @@ struct UMPTests {
         for start in stride(from: 0, to: packets.count, by: packetsPerCallback) {
             out += a.consume(packets[start..<min(start + packetsPerCallback, packets.count)].flatMap { $0 })
         }
-        #expect(out == [.init(group: 0, event: .sysex(edit))])
+        #expect(out.map(\.event) == [.sysex(edit)])
+    }
+
+    // Words worked out by hand from the UMP specification (type 3, status, byte count, data), not by the encoder.
+    @Test("Fixed SysEx7 vectors")
+    func fixedVectors() {
+        #expect(UMP.sysex7Packets(ReadOnlyRequest.identity.bytes) == [[0x3004_7E7F, 0x0601_0000]])
+        var a = UMPAssembler()
+        let words: [UInt32] = [0x3016_0135, 0x0300_0102, 0x3032_0304, 0x0000_0000]  // start (status 1) 6 bytes, end (status 3) 2 bytes
+        #expect(a.consume(words).map(\.event) == [.sysex([0xF0, 0x01, 0x35, 0x03, 0x00, 0x01, 0x02, 0x03, 0x04, 0xF7])])
+    }
+
+    @Test("A SysEx message reports when its first packet arrived")
+    func startedAt() {
+        var a = UMPAssembler()
+        let packets = UMP.sysex7Packets(edit)
+        let t0 = Date(timeIntervalSince1970: 100), t1 = Date(timeIntervalSince1970: 200)
+        #expect(a.consume(packets.prefix(5).flatMap { $0 }, at: t0).isEmpty)
+        #expect(a.consume(packets.dropFirst(5).flatMap { $0 }, at: t1).map(\.startedAt) == [t0])
+    }
+
+    @Test("A packet claiming more than six bytes abandons the message")
+    func invalidByteCount() {
+        var a = UMPAssembler()
+        let start = UMP.sysex7Packets(edit)[0]
+        let out = a.consume(start + [0x3027_0000, 0])  // continue with byte count 7
+        guard case .sysex(let partial) = out.first?.event else { Issue.record(); return }
+        #expect(SysExMessage(bytes: partial).classification == .missingTerminator)
     }
 
     @Test("Real-time and channel messages interleaved with SysEx")
@@ -199,7 +226,7 @@ struct SimulatorTests {
         #expect(Patch(dump: try ProgramDump(bytes: bytes)).raw("filter.cutoff") == 777)
     }
 
-    @Test("Hardware-bound sends are restricted to read-only requests")
+    @Test("The simulator records each read-only request it receives")
     func safety() async throws {
         let t = makeTransport()
         try await t.connect(source: SimulatedMIDITransport.source.id, destination: SimulatedMIDITransport.destination.id)

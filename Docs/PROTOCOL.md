@@ -66,4 +66,6 @@ NRPN uses CC 99/98 for the parameter number and CC 6/38 for the value, MSB first
 
 ## Core MIDI
 
-`CoreMIDITransport` uses `MIDIInputPortCreateWithProtocol(._1_0)` and `MIDISendEventList`. Requests go out as SysEx7 UMP packets. Incoming SysEx7 start, continue, end and complete packets are reassembled per source and group by `UMPAssembler`, which also passes through real-time and channel-voice packets interleaved with SysEx. Callbacks copy the words and hand them to an actor.
+`CoreMIDITransport` uses `MIDIInputPortCreateWithProtocol(._1_0)` and `MIDISendEventList`. Requests go out as SysEx7 UMP packets. Incoming SysEx7 start, continue, end and complete packets are reassembled per source and group by `UMPAssembler`, which also passes through real-time and channel-voice packets interleaved with SysEx. The read block copies exactly `wordCount` words from each packet (which may exceed the declared 64) and assembles them synchronously under a lock, so packets keep their arrival order.
+
+Each SysEx message records when its first packet arrived. A capture ignores malformed frames that started before its request, such as the remains of an interrupted transfer. Edit-buffer replies carry no request ID but arrive in request order, so the session queues unanswered requests and skips a reply that answers an earlier one, such as a cancelled capture. Requests older than the timeout count as lost.

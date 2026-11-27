@@ -28,15 +28,18 @@ public struct ExportContext: Sendable {
     public var sourceFile: String?
     /// For inferred live state: the changes applied on top of the captured dump.
     public var liveChanges: [ParameterChange]
+    /// For inferred live state: where the captured patch came from.
+    public var basedOn: CaptureOrigin?
 
     public init(displayName: String? = nil, origin: CaptureOrigin, capturedAt: Date? = nil, firmware: String? = nil,
-                sourceFile: String? = nil, liveChanges: [ParameterChange] = []) {
+                sourceFile: String? = nil, liveChanges: [ParameterChange] = [], basedOn: CaptureOrigin? = nil) {
         self.displayName = displayName
         self.origin = origin
         self.capturedAt = capturedAt
         self.firmware = firmware
         self.sourceFile = sourceFile
         self.liveChanges = liveChanges
+        self.basedOn = basedOn
     }
 }
 
@@ -61,6 +64,7 @@ public enum MarkdownExporter {
         md.append("| Device | \(schema.device.manufacturer) \(schema.device.model) |")
         md.append("| Firmware | \(context.firmware ?? "unknown") |")
         md.append("| Origin | \(context.origin.label) |")
+        if let basedOn = context.basedOn { md.append("| Based on | \(basedOn.label) |") }
         md.append("| Address | \(patch.dump.addressLabel) |")
         md.append("| Captured | \(timestamp(context.capturedAt)) |")
         if let f = context.sourceFile { md.append("| Source file | \(cell(f)) |") }
@@ -138,7 +142,9 @@ public enum MarkdownExporter {
         var lines: [String] = []
         let sources = [("Osc 1", "mixer.osc1"), ("Osc 2", "mixer.osc2"), ("Sub", "mixer.sub")].filter { (p.raw($0.1) ?? 0) > 0 }.map { "\($0.0) \(f($0.1))" }
         let noise = p.value("mixer.noise")
-        lines.append("Mixer: " + (sources + (noise?.isNeutral == false ? ["Noise \(f("mixer.noise"))"] : [])).joined(separator: ", ") + ".")
+        let mixer = sources + (noise?.isNeutral == false ? ["Noise \(f("mixer.noise"))"] : [])
+        let mixerKnown = ["mixer.osc1", "mixer.osc2", "mixer.sub", "mixer.noise"].allSatisfy { p.raw($0) != nil }
+        lines.append("Mixer: " + (mixer.isEmpty ? (mixerKnown ? "all sources off" : "unavailable") : mixer.joined(separator: ", ")) + ".")
         lines.append("Oscillators: Osc 1 octave \(f("osc1.octave")), shape \(f("osc1.shape")), fine \(f("osc1.fine")); Osc 2 octave \(f("osc2.octave")), shape \(f("osc2.shape")), fine \(f("osc2.fine")). Sync \(f("osc.sync")), FM \(f("osc.fm")).")
         lines.append("Filter: cutoff \(f("filter.cutoff")) of 1023, resonance \(f("filter.resonance")), drive \(f("filter.drive")), key tracking \(f("filter.keyAmount")).")
         lines.append("Envelope routing: \(f("env.routing")). Env 1 amount \(f("env1.amount")), Env 2 amount \(f("env2.amount")). Repeat \(f("env.repeat")).")
@@ -232,6 +238,7 @@ public enum JSONExporter {
             let displayName: String?
             let origin: CaptureOrigin
             let originLabel: String
+            let basedOn: CaptureOrigin?
             let address: String
             let capturedAt: Date?
             let sourceFile: String?
@@ -273,7 +280,7 @@ public enum JSONExporter {
             exportSchemaVersion: exportSchemaVersion,
             parameterSchemaVersion: schema.schemaVersion,
             device: .init(manufacturer: schema.device.manufacturer, model: schema.device.model, firmware: context.firmware),
-            patch: .init(name: p.name, displayName: context.displayName, origin: context.origin, originLabel: context.origin.label,
+            patch: .init(name: p.name, displayName: context.displayName, origin: context.origin, originLabel: context.origin.label, basedOn: context.basedOn,
                          address: p.dump.addressLabel, capturedAt: context.capturedAt, sourceFile: context.sourceFile),
             coverage: p.coverage,
             parameters: p.values.map { v in

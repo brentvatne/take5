@@ -77,13 +77,38 @@ struct SessionTests {
         #expect(session.current?.id == first.id)
     }
 
-    @Test("Truncated responses fail as malformed")
-    func malformed() async throws {
+    @Test("An interrupted transfer times out and does not break the next capture")
+    func interruptedTransfer() async throws {
         var b = SimulatedMIDITransport.Behaviour.immediate
         b.truncateResponses = true
-        let (session, _) = try await makeSession(b, timeout: .milliseconds(200))
-        await #expect(throws: PatchSession.CaptureError.self) { try await session.captureEditBuffer() }
+        let (session, transport) = try await makeSession(b, timeout: .milliseconds(200))
+        await #expect(throws: PatchSession.CaptureError.timedOut(.milliseconds(200))) { try await session.captureEditBuffer() }
         #expect(session.current == nil)
+        // The leftover partial dump is flushed as malformed when the next reply starts; it must not fail this capture.
+        await transport.setBehaviour(.immediate)
+        #expect(try await session.captureEditBuffer().patch.name == "Synth Saw Bass")
+        #expect(session.log.contains { $0.summary.hasPrefix("Missing terminator") })
+    }
+
+    @Test("A late reply to a cancelled capture does not answer the next one")
+    func lateReplyAfterCancel() async throws {
+        var b = SimulatedMIDITransport.Behaviour.immediate
+        b.latency = .milliseconds(300)
+        let (session, transport) = try await makeSession(b, timeout: .seconds(3))
+        let first = Task { try await session.captureEditBuffer() }
+        #expect(await waitUntil { session.isCapturing })
+        session.cancelCapture()
+        await #expect(throws: PatchSession.CaptureError.cancelled) { try await first.value }
+        await transport.selectProgram(3)
+        #expect(try await session.captureEditBuffer().patch.name == "Synth Pluck Arp")
+    }
+
+    @Test("The timeout runs from the request, not from when sending returns")
+    func timeoutIncludesLatency() async throws {
+        var b = SimulatedMIDITransport.Behaviour.immediate
+        b.latency = .milliseconds(600)
+        let (session, _) = try await makeSession(b, timeout: .milliseconds(200))
+        await #expect(throws: PatchSession.CaptureError.timedOut(.milliseconds(200))) { try await session.captureEditBuffer() }
     }
 
     @Test("Only one capture at a time; cancellation ends it")
@@ -140,6 +165,28 @@ struct LiveStateTests {
         let context = session.live!.exportContext
         #expect(context.origin == .inferredLiveState)
         #expect(context.liveChanges.contains { $0.id == "filter.cutoff" && $0.new == "640" })
+        #expect(context.basedOn == .simulatedEditBuffer)
+    }
+
+    @Test("Snapshots opened from the library do not take knob changes")
+    func shownSnapshotIsNotLive() async throws {
+        let (session, transport) = try await makeSession()
+        try await session.captureEditBuffer()
+        session.show(CapturedPatch(patch: Patch(dump: SimulatedTake5.syntheticPrograms()[4]), origin: .importedFile))
+        #expect(session.live == nil)
+        await transport.turn(ParameterSchema.bundled.parameter("filter.cutoff")!, to: 10)
+        #expect(await waitUntil { session.log.contains { $0.summary.contains("NRPN 29") } })
+        #expect(session.live == nil)
+        #expect(session.current?.patch.raw("filter.cutoff") == 900)
+    }
+
+    @Test("Live changes to bytes a short dump lacks are left out, not written")
+    func shortDumpLiveState() throws {
+        let short = Array(ProgramDump.encode(program: [UInt8](repeating: 1, count: 4096), origin: .editBuffer).prefix(20)) + [0xF7]
+        var live = LiveState(base: CapturedPatch(patch: Patch(dump: try ProgramDump(bytes: short)), origin: .hardwareEditBuffer))
+        let cutoff = ParameterSchema.bundled.parameter("filter.cutoff")!
+        live.apply(LiveChange(definition: cutoff, nrpnValue: 500, storedRaw: 500, receivedAt: Date()))
+        #expect(live.inferredPatch.raw("filter.cutoff") == nil)
     }
 
     @Test("Program change invalidates live state")
@@ -149,8 +196,12 @@ struct LiveStateTests {
         await transport.turn(ParameterSchema.bundled.parameter("filter.cutoff")!, to: 300)
         #expect(await waitUntil { session.live?.changes.isEmpty == false })
         await transport.selectProgram(3)
-        #expect(await waitUntil { session.live?.changes.isEmpty == true })
+        #expect(await waitUntil { session.live == nil })
         #expect(session.staleReason?.contains("Program change") == true || session.staleReason?.contains("Bank select") == true)
+        // Knob changes after the program change must not be applied to the old capture.
+        await transport.turn(ParameterSchema.bundled.parameter("filter.cutoff")!, to: 444)
+        #expect(await waitUntil { session.log.contains { $0.summary.contains("= 444") } })
+        #expect(session.live == nil)
     }
 
     @Test("Unknown NRPNs appear in diagnostics")
@@ -161,7 +212,7 @@ struct LiveStateTests {
         #expect(await waitUntil { session.unknownNRPNs[3000] == 1 })
     }
 
-    @Test("Notes, pressure and bends are logged")
+    @Test("Notes are logged")
     func performanceLogged() async throws {
         let (session, transport) = try await makeSession()
         await transport.play(note: 64, velocity: 90)

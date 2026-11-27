@@ -96,6 +96,7 @@ public actor SimulatedMIDITransport: MIDITransport {
     public private(set) var isPresent = true
     private var connected = false
     private var assembler = UMPAssembler()
+    private var lastReply: Task<Void, Never>?
     /// Every request received, for tests.
     public private(set) var receivedRequests: [ReadOnlyRequest] = []
 
@@ -129,9 +130,17 @@ public actor SimulatedMIDITransport: MIDITransport {
         continuation.yield(.sent(request, destination: Self.destination.id, at: Date()))
         guard !behaviour.dropResponses, var response = device.respond(to: request) else { return }
         if behaviour.truncateResponses { response = Array(response.prefix(response.count / 2)) }
-        if behaviour.latency > .zero { try? await Task.sleep(for: behaviour.latency) }
-        deliver(sysex: response)
-        if behaviour.duplicateResponses { deliver(sysex: response) }
+        // Like the hardware, answer requests one at a time in the order they arrived.
+        let previous = lastReply
+        let latency = behaviour.latency, duplicate = behaviour.duplicateResponses
+        let reply = Task {
+            await previous?.value
+            if latency > .zero { try? await Task.sleep(for: latency) }
+            await self.deliver(sysex: response)
+            if duplicate { await self.deliver(sysex: response) }
+        }
+        lastReply = reply
+        await reply.value
     }
 
     /// Emits one response in fragments. It has no suspension points, so responses to concurrent requests
@@ -154,8 +163,8 @@ public actor SimulatedMIDITransport: MIDITransport {
 
     private func emit(_ words: [UInt32], from source: Int32) {
         let now = Date()
-        for out in assembler.consume(words) {
-            continuation.yield(.received(ReceivedMessage(source: source, group: out.group, timestamp: now, event: out.event)))
+        for out in assembler.consume(words, at: now) {
+            continuation.yield(.received(ReceivedMessage(source: source, out, completedAt: now)))
         }
     }
 

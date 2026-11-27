@@ -4,7 +4,8 @@ import Foundation
 import Take5Core
 
 /// Core MIDI transport using the MIDI 1.0 UMP APIs (`MIDIInputPortCreateWithProtocol`, `MIDISendEventList`).
-/// Callbacks copy the words and hand them to an actor; nothing touches UI state from a Core MIDI thread.
+/// Callbacks copy the words and assemble them in order; events reach the session through an AsyncStream,
+/// so nothing touches UI state from a Core MIDI thread.
 public final class CoreMIDITransport: MIDITransport, @unchecked Sendable {
     public let kind = TransportKind.hardware
     public let events: AsyncStream<TransportEvent>
@@ -21,24 +22,27 @@ public final class CoreMIDITransport: MIDITransport, @unchecked Sendable {
     private var destinationID: Int32?
     private let lock = NSLock()
 
-    /// Serial context for incoming data: one UMP assembler per source.
-    actor Receiver {
+    /// Assembles incoming data in arrival order. Core MIDI calls the read block on its own thread; the work is done
+    /// synchronously there under a lock, so packets are never reordered and a reset cannot interleave with them.
+    final class Receiver: @unchecked Sendable {
         private var assemblers: [Int32: UMPAssembler] = [:]
+        private let lock = NSLock()
         private let continuation: AsyncStream<TransportEvent>.Continuation
 
         init(continuation: AsyncStream<TransportEvent>.Continuation) { self.continuation = continuation }
 
         func receive(_ words: [UInt32], source: Int32, at time: Date) {
-            var assembler = assemblers[source] ?? UMPAssembler()
-            for output in assembler.consume(words) {
-                continuation.yield(.received(ReceivedMessage(source: source, group: output.group, timestamp: time, event: output.event)))
+            lock.withLock {
+                var assembler = assemblers[source] ?? UMPAssembler()
+                for output in assembler.consume(words, at: time) {
+                    continuation.yield(.received(ReceivedMessage(source: source, output, completedAt: time)))
+                }
+                assemblers[source] = assembler
             }
-            assemblers[source] = assembler
         }
 
-        func reset(source: Int32) -> [[UInt8]] {
-            defer { assemblers[source] = nil }
-            return assemblers[source]?.reset() ?? []
+        func reset(source: Int32) {
+            lock.withLock { assemblers[source] = nil }
         }
     }
 
@@ -64,13 +68,15 @@ public final class CoreMIDITransport: MIDITransport, @unchecked Sendable {
             let sourceID = Int32(truncatingIfNeeded: Int(bitPattern: refCon) - 1)
             let now = Date()
             var words: [UInt32] = []
+            let wordsOffset = MemoryLayout<MIDIEventPacket>.offset(of: \MIDIEventPacket.words)!
             for packet in list.unsafeSequence() {
+                // Packets are variable-length and wordCount may exceed the declared 64 words, so read exactly
+                // wordCount words from the packet in place rather than copying the fixed-size struct.
                 let count = Int(packet.pointee.wordCount)
-                withUnsafeBytes(of: packet.pointee.words) { raw in
-                    words.append(contentsOf: raw.bindMemory(to: UInt32.self).prefix(count))
-                }
+                let first = (UnsafeRawPointer(packet) + wordsOffset).assumingMemoryBound(to: UInt32.self)
+                words.append(contentsOf: UnsafeBufferPointer(start: first, count: count))
             }
-            Task { await recv.receive(words, source: sourceID, at: now) }
+            recv.receive(words, source: sourceID, at: now)
         }
         guard status == noErr else { throw TransportError.coreMIDI("MIDIInputPortCreateWithProtocol", status) }
         status = MIDIOutputPortCreate(client, "Output" as CFString, &outputPort)
@@ -133,7 +139,7 @@ public final class CoreMIDITransport: MIDITransport, @unchecked Sendable {
             return (source, sourceID)
         }
         if let src { MIDIPortDisconnectSource(inputPort, src) }
-        if let id { _ = await receiver.reset(source: id) }
+        if let id { receiver.reset(source: id) }
     }
 
     private func handleRemoval() {

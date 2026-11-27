@@ -1,3 +1,5 @@
+import Foundation
+
 /// MIDI 1.0 messages carried in Universal MIDI Packets (MIDI 2.0 specification, message types 1, 2 and 3).
 public enum UMP {
     enum SysEx7Status: UInt32 { case complete = 0, start = 1, `continue` = 2, end = 3 }
@@ -45,15 +47,18 @@ public struct UMPAssembler: Sendable {
     public struct Output: Sendable, Hashable {
         public let group: UInt8
         public let event: MIDIEvent
+        /// When the message's first packet arrived. For SysEx split across callbacks this is earlier than delivery,
+        /// which lets a reader tell a reply to the current request from leftovers of an earlier transfer.
+        public let startedAt: Date
     }
 
-    private var pending: [UInt8: [UInt8]] = [:]
+    private var pending: [UInt8: (bytes: [UInt8], startedAt: Date)] = [:]
     /// Guards against a stream that starts SysEx and never ends it.
     public var maximumSysExLength = 65_536
 
     public init() {}
 
-    public mutating func consume(_ words: [UInt32]) -> [Output] {
+    public mutating func consume(_ words: [UInt32], at time: Date = Date()) -> [Output] {
         var out: [Output] = []
         var i = 0
         while i < words.count {
@@ -71,40 +76,49 @@ public struct UMPAssembler: Sendable {
                 case 0xF2: [d1, d2]
                 default: []
                 }
-                out.append(Output(group: group, event: .system(status: status, data: data)))
+                out.append(Output(group: group, event: .system(status: status, data: data), startedAt: time))
             case 0x2:
                 let status = UInt8((w0 >> 16) & 0xFF)
                 if let msg = ChannelMessage(status: status, data1: UInt8((w0 >> 8) & 0x7F), data2: UInt8(w0 & 0x7F)) {
-                    out.append(Output(group: group, event: .channel(msg)))
+                    out.append(Output(group: group, event: .channel(msg), startedAt: time))
                 }
             case 0x3:
                 let w1 = words[i + 1]
                 let status = (w0 >> 20) & 0xF
-                let count = min(Int((w0 >> 16) & 0xF), 6)
+                let count = Int((w0 >> 16) & 0xF)
                 let all = [UInt8((w0 >> 8) & 0xFF), UInt8(w0 & 0xFF), UInt8(w1 >> 24), UInt8((w1 >> 16) & 0xFF), UInt8((w1 >> 8) & 0xFF), UInt8(w1 & 0xFF)]
                 let bytes = Array(all.prefix(count))
+                func flush() {
+                    if let unfinished = pending.removeValue(forKey: group) {
+                        out.append(Output(group: group, event: .sysex(unfinished.bytes), startedAt: unfinished.startedAt))
+                    }
+                }
+                guard count <= 6 else {
+                    // A SysEx7 packet holds at most six bytes. Abandon the message so it surfaces as malformed.
+                    flush()
+                    i += n
+                    continue
+                }
                 switch UMP.SysEx7Status(rawValue: status) {
                 case .complete:
-                    if let unfinished = pending.removeValue(forKey: group) { out.append(Output(group: group, event: .sysex(unfinished))) }
-                    out.append(Output(group: group, event: .sysex([0xF0] + bytes + [0xF7])))
+                    flush()
+                    out.append(Output(group: group, event: .sysex([0xF0] + bytes + [0xF7]), startedAt: time))
                 case .start:
-                    if let unfinished = pending.removeValue(forKey: group) { out.append(Output(group: group, event: .sysex(unfinished))) }
-                    pending[group] = [0xF0] + bytes
+                    flush()
+                    pending[group] = ([0xF0] + bytes, time)
                 case .continue:
                     if pending[group] == nil {
                         // A continuation without a start: report what arrived so it is visible as malformed.
-                        out.append(Output(group: group, event: .sysex(bytes)))
+                        out.append(Output(group: group, event: .sysex(bytes), startedAt: time))
                     } else {
-                        pending[group]! += bytes
-                        if pending[group]!.count > maximumSysExLength {
-                            out.append(Output(group: group, event: .sysex(pending.removeValue(forKey: group)!)))
-                        }
+                        pending[group]!.bytes += bytes
+                        if pending[group]!.bytes.count > maximumSysExLength { flush() }
                     }
                 case .end:
                     if let started = pending.removeValue(forKey: group) {
-                        out.append(Output(group: group, event: .sysex(started + bytes + [0xF7])))
+                        out.append(Output(group: group, event: .sysex(started.bytes + bytes + [0xF7]), startedAt: started.startedAt))
                     } else {
-                        out.append(Output(group: group, event: .sysex(bytes + [0xF7])))
+                        out.append(Output(group: group, event: .sysex(bytes + [0xF7]), startedAt: time))
                     }
                 case nil:
                     break
@@ -120,6 +134,6 @@ public struct UMPAssembler: Sendable {
     /// Drops partial SysEx, for example after the source disconnects; returns what was dropped.
     public mutating func reset() -> [[UInt8]] {
         defer { pending.removeAll() }
-        return Array(pending.values)
+        return pending.values.map(\.bytes)
     }
 }

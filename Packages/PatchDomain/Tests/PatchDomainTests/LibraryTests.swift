@@ -55,9 +55,12 @@ struct LibraryTests {
         let first = try await session.captureEditBuffer()
         try library.save(first)
 
-        await transport.turn(ParameterSchema.bundled.parameter("filter.resonance")!, to: 0)
         await transport.turn(ParameterSchema.bundled.parameter("filter.cutoff")!, to: 999)
-        #expect(await waitUntil { session.live?.changes.count == 1 })  // resonance scales differ: not live-applied
+        // Osc 1 Shape's NRPN and stored scales differ, so its change is recorded but not applied to the bytes.
+        await transport.sendNRPN(parameter: 10, value: 64)
+        #expect(await waitUntil { session.live?.changes.count == 2 })
+        #expect(session.live?.changes["osc1.shape"]?.storedRaw == nil)
+        #expect(session.live?.inferredPatch.raw("osc1.shape") == first.patch.raw("osc1.shape"))
         #expect(session.log.contains { $0.summary.contains("NRPN 29 Cutoff = 999") })
 
         let second = try await session.captureEditBuffer()

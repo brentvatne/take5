@@ -73,8 +73,19 @@ public enum MIDIEvent: Sendable, Hashable {
 public struct ReceivedMessage: Sendable, Hashable {
     public let source: MIDIEndpoint.ID
     public let group: UInt8
+    /// When the message was complete.
     public let timestamp: Date
+    /// When its first packet arrived; earlier than `timestamp` for SysEx split across callbacks.
+    public let startedAt: Date
     public let event: MIDIEvent
+
+    init(source: MIDIEndpoint.ID, _ output: UMPAssembler.Output, completedAt: Date) {
+        self.source = source
+        group = output.group
+        timestamp = completedAt
+        startedAt = output.startedAt
+        event = output.event
+    }
 }
 
 public enum TransportEvent: Sendable {
