@@ -64,8 +64,10 @@ private final class MidiThread: Thread {
   }
 }
 
-struct MidiError: Error, CustomStringConvertible {
+/// LocalizedError, so the message reaches JavaScript instead of "The operation couldn't be completed".
+struct MidiError: LocalizedError, CustomStringConvertible {
   let description: String
+  var errorDescription: String? { description }
 }
 
 public class Take5MidiModule: Module {
@@ -218,7 +220,11 @@ public class Take5MidiModule: Module {
     AsyncFunction("requestEditBuffer") { try self.send(.editBuffer) }
     AsyncFunction("requestGlobals") { try self.send(.globals) }
     AsyncFunction("requestStoredProgram") { (bank: Int, program: Int) in
-      try self.send(.storedProgram(bank: UInt8(clamping: bank), program: UInt8(clamping: program)))
+      // Reject rather than clamp: a clamped value would request a different program than the one asked for.
+      guard (0...127).contains(bank), (0...127).contains(program) else {
+        throw MidiError(description: "Bank and program must be 0–127.")
+      }
+      try self.send(.storedProgram(bank: UInt8(bank), program: UInt8(program)))
     }
     OnDestroy {
       _ = try? self.thread.sync {
