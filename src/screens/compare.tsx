@@ -12,6 +12,9 @@ import { shareFile } from '../ui/exports';
 import { ConfidenceMark, EnvelopeGraph, mono, secondary } from '../ui/parts';
 import { colors } from '../ui/theme';
 
+/** Rows drawn in the byte list; a non-virtualized list slows down past a few hundred. */
+const BYTE_ROWS = 500;
+
 const hex = (v: number | null) => (v === null ? '–' : `${v.toString(16).toUpperCase().padStart(2, '0')} ${String(v).padStart(3, ' ')}`);
 
 export default function CompareScreen() {
@@ -84,7 +87,10 @@ export default function CompareScreen() {
             </>
           ) : (
             <Section title={`${c.unexplainedByteDifferences.length} not explained by a mapped parameter`}>
-              {c.byteDifferences.slice(0, 500).map(d => (
+              {c.byteDifferences.length > BYTE_ROWS ? (
+                <Text modifiers={[font({ textStyle: 'caption' }), secondary]}>{`Showing the first ${BYTE_ROWS} of ${c.byteDifferences.length}. Export the comparison for all of them.`}</Text>
+              ) : null}
+              {c.byteDifferences.slice(0, BYTE_ROWS).map(d => (
                 <HStack key={d.offset}>
                   <Text modifiers={mono}>{`@${d.offset}`}</Text>
                   <Spacer />

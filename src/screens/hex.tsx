@@ -3,13 +3,16 @@ import { ScrollView, Text } from '@expo/ui/swift-ui';
 import { font, padding, textSelection } from '@expo/ui/swift-ui/modifiers';
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useApp } from '../app-model';
+import { useState } from 'react';
+import { app } from '../app-model';
 import { hexDump, hexString } from '../core/hex';
 
 export default function HexSheet() {
   const { entry } = useLocalSearchParams<{ entry: string }>();
-  const { session } = useApp();
-  const e = session.log.find(l => String(l.id) === entry);
+  // Not subscribed: the sheet shows a fixed message, so MIDI traffic need not re-render it.
+  const session = app.session;
+  // Kept from when the sheet opened, so clearing the log or new traffic does not empty it.
+  const [e] = useState(() => session.log.find(l => String(l.id) === entry) ?? null);
   return (
     <>
       <Stack.Screen options={{ title: e?.summary ?? 'Message' }} />

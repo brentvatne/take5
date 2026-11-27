@@ -4,7 +4,7 @@ import {
   accessibilityLabel, buttonStyle, disabled, font, foregroundStyle, frame, listStyle, monospacedDigit, onTapGesture, pickerStyle, tag, textSelection, tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { app, useApp } from '../app-model';
 import { hexString } from '../core/hex';
 import { patchParameters, bundledSchema } from '../core/schema';
@@ -15,6 +15,9 @@ import { shareFile } from '../ui/exports';
 import { mono, SimulatedChip } from '../ui/parts';
 import { colors } from '../ui/theme';
 import { StatusText } from './patch';
+
+/** Rows drawn in the log; the list is not virtualized, and the session keeps up to 2,000 entries. */
+const LOG_ROWS = 200;
 
 const caption = [font({ textStyle: 'caption' }), foregroundStyle({ type: 'hierarchical', style: 'secondary' })];
 
@@ -97,7 +100,12 @@ export default function MIDIScreen() {
               <Button label="Clear" onPress={() => session.clearLog()} modifiers={[buttonStyle('borderless')]} />
               <Button systemImage="square.and.arrow.up" label="" onPress={() => { void shareFile('take5-diagnostics.txt', session.diagnosticsText(), 'text/plain'); }} modifiers={[buttonStyle('borderless')]} />
             </HStack>
-            {[...log].reverse().map(e => <LogRow key={e.id} entry={e} />)}
+            {log.length > LOG_ROWS ? (
+              <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle({ type: 'hierarchical', style: 'secondary' })]}>
+                {`Showing the latest ${LOG_ROWS} of ${log.length}. Export diagnostics for all of them.`}
+              </Text>
+            ) : null}
+            {log.slice(-LOG_ROWS).reverse().map(e => <LogRow key={e.id} entry={e} />)}
           </Section>
           {session.unknownNRPNs.size ? (
             <Section title="Unknown NRPNs">
@@ -119,7 +127,8 @@ const stamp = (ms: number) => {
   return `${h}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
 };
 
-function LogRow({ entry }: { entry: LogEntry }) {
+/** Entries never change once logged, so a row re-renders only when it first appears. */
+const LogRow = memo(function LogRow({ entry }: { entry: LogEntry }) {
   const color = entry.direction === 'Error' ? colors.error : entry.direction === 'Out' ? colors.accent : colors.secondary;
   return (
     <VStack alignment="leading" spacing={2} modifiers={entry.bytes.length ? [onTapGesture(() => router.push({ pathname: '/(tabs)/(midi)/hex', params: { entry: String(entry.id) } }))] : []}>
@@ -133,7 +142,7 @@ function LogRow({ entry }: { entry: LogEntry }) {
       <Text modifiers={[font({ textStyle: 'footnote' })]}>{entry.summary}</Text>
     </VStack>
   );
-}
+});
 
 /** Development controls for the simulated Take 5. */
 function SimulatorPanel({ simulator }: { simulator: SimulatedTransport }) {
@@ -142,6 +151,8 @@ function SimulatorPanel({ simulator }: { simulator: SimulatedTransport }) {
   const [program, setProgram] = useState(simulator.device.selected);
   const [parameterId, setParameterId] = useState('filter.cutoff');
   const [value, setValue] = useState(512);
+  // The slider reports its final value and the end of editing together; read the value from here, not the render.
+  const latest = useRef(512);
   const [behaviour, setBehaviourState] = useState<Behaviour>(simulator.behaviour);
   const [plugged, setPlugged] = useState(simulator.isPresent);
   const knob = knobs.find(p => p.id === parameterId);
@@ -159,8 +170,8 @@ function SimulatorPanel({ simulator }: { simulator: SimulatedTransport }) {
       </Picker>
       {knob?.storedRange ? (
         <HStack>
-          <Slider value={value} min={knob.storedRange[0]} max={knob.storedRange[1]} step={1} onValueChange={setValue}
-            onEditingChanged={editing => { if (!editing) simulator.turn(knob, Math.round(value)); }} />
+          <Slider value={value} min={knob.storedRange[0]} max={knob.storedRange[1]} step={1} onValueChange={v => { latest.current = v; setValue(v); }}
+            onEditingChanged={editing => { if (!editing) simulator.turn(knob, Math.round(latest.current)); }} />
           <Text modifiers={[...mono, monospacedDigit(), frame({ width: 44, alignment: 'trailing' })]}>{String(Math.round(value))}</Text>
         </HStack>
       ) : null}
