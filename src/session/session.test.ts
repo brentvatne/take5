@@ -11,8 +11,10 @@ import { jsonPatch, markdownComparison, markdownPatch } from '../core/export';
 import { patchesInFile } from '../core/importer';
 import { Patch } from '../core/patch';
 import { parameterById } from '../core/schema';
-import { ProgramDump, requestBytes, requestsEqual, Requests } from '../core/sysex';
+import { ProgramDump, requestBytes, requestsEqual, Requests, type ReadOnlyRequest } from '../core/sysex';
 import { immediateBehaviour, SimulatedTake5, SimulatedTransport, type Behaviour } from '../midi/simulated';
+import { parseChannelBytes, type MIDIEvent } from '../midi/messages';
+import { EventHub, type MIDITransport } from '../midi/transport';
 import { CapturedPatch, LiveChange, LiveState } from './live';
 import { CaptureError, isConnected, PatchSession } from './session';
 
@@ -188,6 +190,93 @@ describe('Live parameter state', () => {
     const { session, transport } = await makeSession();
     transport.play(64, 90);
     expect(await waitUntil(() => session.log.some(e => e.kind === 'Note' && e.summary.includes('Note On 64')))).toBe(true);
+  });
+});
+
+/**
+ * A transport whose incoming messages the test emits directly, with chosen first-packet times, to reach orderings
+ * the simulator does not produce on its own.
+ */
+class ScriptedTransport implements MIDITransport {
+  readonly kind = 'hardware' as const;
+  private hub = new EventHub();
+  readonly endpoint = { id: 1, name: 'Take 5', manufacturer: null, isSimulated: false };
+  subscribe(listener: Parameters<EventHub['subscribe']>[0]) { return this.hub.subscribe(listener); }
+  async sources() { return [this.endpoint]; }
+  async destinations() { return [this.endpoint]; }
+  async connect() {}
+  async disconnect() {}
+  async send(request: ReadOnlyRequest) { this.hub.emit({ kind: 'sent', request, destination: 1, at: Date.now() }); }
+  receive(bytes: number[], startedAt = Date.now()) {
+    const event: MIDIEvent = bytes[0] === 0xf0 ? { kind: 'sysex', bytes } : bytes[0] >= 0xf8 ? { kind: 'system', status: bytes[0], data: [] } : { kind: 'channel', message: parseChannelBytes(bytes)! };
+    this.hub.emit({ kind: 'received', message: { source: 1, group: 0, timestamp: Date.now(), startedAt, event } });
+  }
+}
+
+const editBuffer = (index: number) => SimulatedTake5.syntheticPrograms()[index].asEditBufferMessage;
+
+async function scriptedSession(timeoutMs = 100) {
+  const transport = new ScriptedTransport();
+  const session = new PatchSession();
+  session.timeout = timeoutMs;
+  await session.attach(transport);
+  await session.connectAutomatically();
+  return { session, transport };
+}
+
+describe('Reply ordering and render volume', () => {
+  test('A reply that began before a retry does not answer it, even after its own request aged out', async () => {
+    const { session, transport } = await scriptedSession(100);
+    expect(await outcome(session.captureEditBuffer())).toBe('timedOut');
+    await new Promise(r => setTimeout(r, 120));
+    const startedBeforeRetry = Date.now();
+    await new Promise(r => setTimeout(r, 5));
+    const retry = session.captureEditBuffer();
+    transport.receive(editBuffer(0), startedBeforeRetry);
+    expect(session.current).toBeNull();
+    expect(session.log.some(e => e.summary.includes('earlier or cancelled'))).toBe(true);
+    transport.receive(editBuffer(1));
+    expect((await retry).patch.name).toBe('Synth Glass Pad');
+  });
+
+  test('A program change in the same callback as the dump leaves the new capture stale', async () => {
+    const { session, transport } = await scriptedSession(1000);
+    const capture = session.captureEditBuffer();
+    transport.receive(editBuffer(0));
+    transport.receive([0xc0, 3]);
+    await capture;
+    expect(session.current?.patch.name).toBe('Synth Saw Bass');
+    expect(session.live).toBeNull();
+    expect(session.staleReason).toContain('Program change');
+  });
+
+  test('Connecting to other endpoints drops identity, live state and pending captures', async () => {
+    const { session, transport } = await scriptedSession(1000);
+    const capture = session.captureEditBuffer();
+    transport.receive(editBuffer(0));
+    await capture;
+    transport.receive([0xf0, 0x7e, 0x7f, 0x06, 0x02, 0x01, 0x35, 0x01, 0, 0, 0, 0, 0, 0xf7]);
+    expect(session.identity).not.toBeNull();
+    const pending = session.captureEditBuffer();
+    await session.connect(transport.endpoint, transport.endpoint);
+    expect(await outcome(pending)).toBe('connectionLost');
+    expect(session.identity).toBeNull();
+    expect(session.live).toBeNull();
+  });
+
+  test('Listeners are notified once per burst, and clock does not notify', async () => {
+    const { session, transport } = await scriptedSession();
+    await new Promise(r => setTimeout(r, 0));
+    let calls = 0;
+    session.subscribe(() => { calls += 1; });
+    const version = session.getVersion();
+    for (let i = 0; i < 24; i++) transport.receive([0xf8]);
+    await new Promise(r => setTimeout(r, 0));
+    expect(session.getVersion()).toBe(version);
+    expect(calls).toBe(0);
+    for (let i = 0; i < 10; i++) transport.receive([0x90, 60 + i, 100]);
+    await new Promise(r => setTimeout(r, 0));
+    expect(calls).toBe(1);
   });
 });
 

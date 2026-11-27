@@ -109,9 +109,17 @@ export class PatchSession {
 
   getVersion = () => this.version;
 
+  private notifyScheduled = false;
+
+  /** Bumps the version at once and notifies listeners once per task, so a burst of MIDI renders once. */
   private changed() {
     this.version += 1;
-    for (const l of [...this.listeners]) l();
+    if (this.notifyScheduled) return;
+    this.notifyScheduled = true;
+    queueMicrotask(() => {
+      this.notifyScheduled = false;
+      for (const l of [...this.listeners]) l();
+    });
   }
 
   get isSimulated() { return this.transport?.kind === 'simulated'; }
@@ -158,6 +166,9 @@ export class PatchSession {
   async connect(source: MIDIEndpoint, destination: MIDIEndpoint) {
     const t = this.transport;
     if (!t) throw new TransportError('notConnected');
+    // Drop everything tied to the previous endpoints first: identity, live state, unanswered requests and any
+    // pending capture. A failed connect then leaves the session disconnected, matching the native side.
+    await this.disconnect();
     try {
       await t.connect(source.id, destination.id);
     } catch (error) {
@@ -230,19 +241,7 @@ export class PatchSession {
         }
       })();
     });
-    return promise.then(
-      result => {
-        this.setCurrent(result, true);
-        this.isCapturing = false;
-        this.changed();
-        return result;
-      },
-      (error: Error) => {
-        this.isCapturing = false;
-        this.changed();
-        throw error;
-      },
-    );
+    return promise;
   }
 
   cancelCapture() { this.failPending(new CaptureError('cancelled')); }
@@ -256,14 +255,22 @@ export class PatchSession {
     if (!p || p.id !== id) return;
     clearTimeout(p.timer);
     this.pending = null;
+    this.isCapturing = false;
     this.lastError = error.message;
     this.record('Error', 'Status', `Capture failed: ${error.message}`);
     p.reject(error);
   }
 
+  /**
+   * Installs the capture before anything else is handled: a program change in the same Core MIDI callback must
+   * see the new patch as live, not have the old one reinstated after it.
+   */
   private resolvePending(p: Pending, captured: CapturedPatch) {
     clearTimeout(p.timer);
     this.pending = null;
+    this.setCurrent(captured, true);
+    this.isCapturing = false;
+    this.changed();
     p.resolve(captured);
   }
 
@@ -295,6 +302,8 @@ export class PatchSession {
   // Incoming
 
   private handle(event: TransportEvent) {
+    // Timing clock and active sensing arrive many times a second and change nothing the app shows.
+    if (event.kind === 'received' && event.message.event.kind === 'system' && (event.message.event.status === 0xf8 || event.message.event.status === 0xfe)) return;
     switch (event.kind) {
       case 'received':
         this.handleMessage(event.message);
@@ -341,9 +350,12 @@ export class PatchSession {
           this.identity = c.reply;
         } else if (c.kind === 'editBuffer') {
           this.unansweredRequests = this.unansweredRequests.filter(t => m.timestamp - t <= this.timeout);
-          const answersEarlierRequest = this.unansweredRequests.length > 1;
-          if (this.unansweredRequests.length) this.unansweredRequests.shift();
           const p = this.pending;
+          // A reply that began before the pending request was sent answers an earlier one, even when that request
+          // has already aged out of the queue (a capture that timed out just before this retry).
+          const beganBeforeRequest = p !== null && m.startedAt < p.requestedAt;
+          const answersEarlierRequest = beganBeforeRequest || this.unansweredRequests.length > 1;
+          if (this.unansweredRequests.length > (beganBeforeRequest ? 1 : 0)) this.unansweredRequests.shift();
           if (!p || answersEarlierRequest) {
             this.record('Info', 'Status', 'Ignored an edit buffer that answers an earlier or cancelled request, or none (late or duplicate).');
             return;
@@ -427,7 +439,6 @@ export class PatchSession {
     this.nextLogID += 1;
     this.log.push({ id: this.nextLogID, timestamp: at, direction, kind, summary, bytes, source });
     if (this.log.length > this.logLimit) this.log.splice(0, this.log.length - this.logLimit);
-    this.log = [...this.log];
     this.changed();
   }
 
