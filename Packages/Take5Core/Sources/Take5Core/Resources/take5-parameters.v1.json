@@ -1,0 +1,6026 @@
+{
+ "schemaVersion": "1.0.0",
+ "device": {
+  "manufacturer": "Sequential",
+  "model": "Take 5",
+  "manufacturerId": 1,
+  "modelId": 53
+ },
+ "layout": {
+  "programBytes": 4096,
+  "packedBytes": 4688,
+  "unpackedBytes": 4102,
+  "usedBytes": 954
+ },
+ "enums": {
+  "modSource": {
+   "labels": [
+    "No Source",
+    "Osc 2",
+    "Noise",
+    "LFO 1",
+    "LFO 2",
+    "Env 1",
+    "Env 2",
+    "Voice Spread",
+    "Pitch Bend",
+    "Mod Wheel",
+    "Pressure",
+    "Breath",
+    "Foot Pedal",
+    "Expression Pedal",
+    "Velocity",
+    "Note Number",
+    "Filter Out",
+    "Random",
+    "DC",
+    "Audio Out"
+   ],
+   "note": "Order of the guide's Appendix A; twenty entries match the documented 0-19. The factory default slots (Pressure, Mod Wheel, Note Number, Velocity) agree."
+  },
+  "modDestination": {
+   "labels": [
+    "No Dest",
+    "Osc 1 Octave",
+    "Osc 2 Octave",
+    "Osc 1 Fine Freq",
+    "Osc 2 Fine Freq",
+    "Osc All Fine Freq",
+    "Osc 1 Shape",
+    "Osc 2 Shape",
+    "Osc All Shape",
+    "Osc 1 Level",
+    "Osc 2 Level",
+    "Osc FM Level",
+    "Sub Level",
+    "Noise",
+    "Drive",
+    "Cutoff",
+    "Resonance",
+    "Overdrive",
+    "Panning",
+    "FX Mix",
+    "FX Time",
+    "FX Misc",
+    "Reverb Mix",
+    "Reverb Size",
+    "Reverb PreDelay",
+    "Reverb Decay",
+    "Reverb Tone",
+    "LFO 1 Freq",
+    "LFO 2 Freq",
+    "LFO 1 Amt",
+    "LFO 2 Amt",
+    "Env 1 Amt",
+    "Env 2 Amt",
+    "Env 1 Attack",
+    "Env 2 Attack",
+    "Env 1 Decay",
+    "Env 2 Decay",
+    "Env 1 Release",
+    "Env 2 Release",
+    "Mod 1 Amount",
+    "Mod 2 Amount",
+    "Mod 3 Amount",
+    "Mod 4 Amount",
+    "Mod 5 Amount",
+    "Mod 6 Amount",
+    "Mod 7 Amount",
+    "Mod 8 Amount",
+    "Mod 9 Amount",
+    "Mod 10 Amount",
+    "Mod 11 Amount",
+    "Mod 12 Amount",
+    "Mod 13 Amount",
+    "Mod 14 Amount",
+    "Mod 15 Amount",
+    "Mod 16 Amount",
+    "Vintage Amount"
+   ],
+   "uncertain": [
+    19,
+    54
+   ],
+   "note": "The guide's Appendix B prints 58 names but the firmware uses 56 values (0-55). Values 0-18 follow the printed order and 55 is Vintage: Dimension 5 routes Velocity to 55 and the addendum says it modulates Vintage. For 19-54 this list drops LFO All Freq and LFO All Amt, which makes the default Mod Wheel slot (29) LFO 1 Amt as the guide describes. Which two names are really absent is not verified."
+  },
+  "lfoShape": {
+   "labels": [
+    "Triangle",
+    "Sawtooth",
+    "Reverse Sawtooth",
+    "Square",
+    "S&H"
+   ],
+   "note": "Order of the guide."
+  },
+  "fxType": {
+   "labels": [
+    "None",
+    "Stereo Delay",
+    "BBD",
+    "Tape Delay 1",
+    "Tape Delay 2",
+    "Chorus",
+    "Flanger",
+    "Phaser",
+    "High-pass Filter",
+    "Distortion",
+    "Ring Mod",
+    "Rotating Speaker",
+    "Lo-Fi"
+   ],
+   "note": "Order of the guide's effect list, starting at 1. Value 0 does not occur in factory data."
+  },
+  "envRouting": {
+   "labels": [
+    "Env 1 Filter, Env 2 Amp",
+    "Env 1 Aux, Env 2 Filter+Amp",
+    "Env 1 Aux, Env 2 Filter+Gate"
+   ],
+   "uncertain": [
+    0,
+    2
+   ],
+   "note": "Inferred from the panel legend. Non-zero values go with a set Aux destination."
+  },
+  "envRepeat": {
+   "labels": [
+    "Off",
+    "Env 1",
+    "Env 2",
+    "Env 1+2"
+   ],
+   "note": "Order of the addendum."
+  },
+  "glideMode": {
+   "labels": [
+    "Fixed Rate",
+    "Fixed Rate A",
+    "Fixed Time",
+    "Fixed Time A"
+   ],
+   "uncertain": [
+    1,
+    3
+   ],
+   "note": "Order of the guide."
+  },
+  "keyMode": {
+   "labels": [
+    "Low",
+    "High",
+    "Last"
+   ],
+   "uncertain": [
+    0,
+    2
+   ],
+   "note": "Order of the guide."
+  },
+  "arpMode": {
+   "labels": [
+    "Up",
+    "Down",
+    "Up + Down",
+    "Random",
+    "Assign"
+   ],
+   "uncertain": [
+    0,
+    4
+   ],
+   "note": "Order of the guide."
+  },
+  "arpRange": {
+   "labels": [
+    "1 Octave",
+    "2 Octaves",
+    "3 Octaves"
+   ],
+   "note": "Order of the guide."
+  },
+  "clockDivide": {
+   "labels": [
+    "1/2",
+    "1/4",
+    "1/8",
+    "1/8 T",
+    "1/16",
+    "1/16 T",
+    "1/32",
+    "1/64"
+   ],
+   "note": "Order of the guide. The factory default of 4 matches the 1/16 shown in the guide's screenshots."
+  }
+ },
+ "regions": [
+  {
+   "id": "sequencer.noteAbsent",
+   "name": "Sequencer step flags A",
+   "range": [
+    233,
+    272
+   ],
+   "confidence": "documentedCandidate",
+   "note": "Five tracks of 64 bits, least significant bit first. A set bit goes with a step that holds no note on that track."
+  },
+  {
+   "id": "sequencer.stepFlags",
+   "name": "Sequencer step flags B",
+   "range": [
+    273,
+    312
+   ],
+   "confidence": "documentedCandidate",
+   "note": "64 bits repeated identically for all five tracks. Probably ties or rests."
+  },
+  {
+   "id": "sequencer.steps",
+   "name": "Sequencer notes and velocities",
+   "range": [
+    313,
+    952
+   ],
+   "confidence": "fixtureSupported",
+   "note": "Five tracks, each 64 note numbers then 64 velocities. Empty steps hold note 60 and velocity 100."
+  },
+  {
+   "id": "envelope3",
+   "name": "Constant third-envelope column",
+   "range": [
+    85,
+    100
+   ],
+   "confidence": "unknown",
+   "sparse": [
+    85,
+    88,
+    91,
+    94,
+    97,
+    100
+   ],
+   "note": "Every envelope field has a third byte that is the same in all factory programs (127, 0, 0, 29, 127, 16)."
+  },
+  {
+   "id": "uiState",
+   "name": "Possible editor state",
+   "range": [
+    215,
+    216
+   ],
+   "confidence": "unknown",
+   "note": "Offset 215 ranges 1-25 and 216 ranges 0-11. They may be the last Program menu item and mod slot shown."
+  },
+  {
+   "id": "padding",
+   "name": "Zero padding",
+   "range": [
+    954,
+    4095
+   ],
+   "confidence": "fixtureSupported",
+   "note": "Zero in all 384 factory programs."
+  }
+ ],
+ "parameters": [
+  {
+   "id": "osc1.octave",
+   "name": "Osc 1 Octave",
+   "section": "oscillators",
+   "scope": "patch",
+   "nrpn": 8,
+   "cc": 8,
+   "nrpnRange": [
+    0,
+    4
+   ],
+   "storedRange": [
+    0,
+    4
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     0
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Five octave positions. Which raw value is which octave is not established."
+  },
+  {
+   "id": "osc1.fine",
+   "name": "Osc 1 Fine Freq",
+   "section": "oscillators",
+   "scope": "patch",
+   "nrpn": 9,
+   "cc": 9,
+   "nrpnRange": [
+    -700,
+    700
+   ],
+   "storedRange": [
+    0,
+    1400
+   ],
+   "storage": {
+    "encoding": "u16le",
+    "offsets": [
+     2,
+     4
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 700
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Stored as 0-1400 across two bytes; 700 is centre. The guide gives the range as 7 semitones up or down."
+  },
+  {
+   "id": "osc1.shape",
+   "name": "Osc 1 Shape",
+   "section": "oscillators",
+   "scope": "patch",
+   "nrpn": 10,
+   "cc": 10,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     6
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Continuous sine, sawtooth, pulse. Stored at twice the NRPN resolution; factory data clusters at 0, 84, 127, 169 and 254."
+  },
+  {
+   "id": "osc1.glideRate",
+   "name": "Osc 1 Glide Rate",
+   "section": "glide",
+   "scope": "patch",
+   "nrpn": 2,
+   "cc": 65,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     8
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "osc1.keyFollow",
+   "name": "Osc 1 Key Follow",
+   "section": "oscillators",
+   "scope": "patch",
+   "nrpn": 7,
+   "cc": 87,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     10
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "osc2.octave",
+   "name": "Osc 2 Octave",
+   "section": "oscillators",
+   "scope": "patch",
+   "nrpn": 13,
+   "cc": 13,
+   "nrpnRange": [
+    0,
+    4
+   ],
+   "storedRange": [
+    0,
+    4
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     1
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Five octave positions. Which raw value is which octave is not established."
+  },
+  {
+   "id": "osc2.fine",
+   "name": "Osc 2 Fine Freq",
+   "section": "oscillators",
+   "scope": "patch",
+   "nrpn": 14,
+   "cc": 14,
+   "nrpnRange": [
+    -700,
+    700
+   ],
+   "storedRange": [
+    0,
+    1400
+   ],
+   "storage": {
+    "encoding": "u16le",
+    "offsets": [
+     3,
+     5
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 700
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Stored as 0-1400 across two bytes; 700 is centre. The guide gives the range as 7 semitones up or down."
+  },
+  {
+   "id": "osc2.shape",
+   "name": "Osc 2 Shape",
+   "section": "oscillators",
+   "scope": "patch",
+   "nrpn": 15,
+   "cc": 15,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     7
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Continuous sine, sawtooth, pulse. Stored at twice the NRPN resolution; factory data clusters at 0, 84, 127, 169 and 254."
+  },
+  {
+   "id": "osc2.glideRate",
+   "name": "Osc 2 Glide Rate",
+   "section": "glide",
+   "scope": "patch",
+   "nrpn": 3,
+   "cc": 66,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     9
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "osc2.keyFollow",
+   "name": "Osc 2 Key Follow",
+   "section": "oscillators",
+   "scope": "patch",
+   "nrpn": 12,
+   "cc": 88,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     11
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "osc.sync",
+   "name": "Osc Sync 2>1",
+   "section": "oscillators",
+   "scope": "patch",
+   "nrpn": 6,
+   "cc": 39,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     12
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Hard sync. On in every factory program with Sync in its name."
+  },
+  {
+   "id": "osc.fm",
+   "name": "FM 2>1",
+   "section": "oscillators",
+   "scope": "patch",
+   "nrpn": 11,
+   "cc": 44,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     177
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Frequency modulation of oscillator 1 by oscillator 2; the Osc 2 level sets the amount. On in three of the four factory programs with FM in their name."
+  },
+  {
+   "id": "osc2.filterBypass",
+   "name": "Osc 2 Filter Bypass",
+   "section": "oscillators",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     182
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "2.0+",
+   "sources": [
+    "Take 5 OS 2.0 Addendum",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Set in A02 White Room Hoover, which the addendum names as its example."
+  },
+  {
+   "id": "mixer.osc1",
+   "name": "Osc 1 Level",
+   "section": "mixer",
+   "scope": "patch",
+   "nrpn": 36,
+   "cc": 40,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     23
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mixer.osc2",
+   "name": "Osc 2 Level",
+   "section": "mixer",
+   "scope": "patch",
+   "nrpn": 37,
+   "cc": 41,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     24
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mixer.sub",
+   "name": "Sub Osc Level",
+   "section": "mixer",
+   "scope": "patch",
+   "nrpn": 38,
+   "cc": 42,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     25
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mixer.noise",
+   "name": "Noise",
+   "section": "mixer",
+   "scope": "patch",
+   "nrpn": 39,
+   "cc": 43,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     26
+    ]
+   },
+   "display": {
+    "kind": "noise"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Bipolar: off at centre (63 or 64). The guide says clockwise adds white noise and counter-clockwise pink; which side of centre is which is not verified."
+  },
+  {
+   "id": "filter.cutoff",
+   "name": "Cutoff",
+   "section": "filter",
+   "scope": "patch",
+   "nrpn": 29,
+   "cc": 33,
+   "nrpnRange": [
+    0,
+    1023
+   ],
+   "storedRange": [
+    0,
+    1023
+   ],
+   "storage": {
+    "encoding": "u16le",
+    "offsets": [
+     27,
+     28
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Ten-bit value across two bytes. NRPN 30 is listed as its MSB with no stated range."
+  },
+  {
+   "id": "filter.resonance",
+   "name": "Resonance",
+   "section": "filter",
+   "scope": "patch",
+   "nrpn": 31,
+   "cc": 34,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    255
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     29
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Stored 0-255. At 255 in self-oscillating factory programs such as Kix and Just Anotha 808."
+  },
+  {
+   "id": "filter.drive",
+   "name": "Drive",
+   "section": "filter",
+   "scope": "patch",
+   "nrpn": 32,
+   "cc": 35,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     30
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "filter.keyAmount",
+   "name": "Key Tracking",
+   "section": "filter",
+   "scope": "patch",
+   "nrpn": 33,
+   "cc": 36,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     31
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env1.delay",
+   "name": "Env 1 Delay",
+   "section": "envelope1",
+   "scope": "patch",
+   "nrpn": 41,
+   "cc": 45,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ],
+   "description": "No factory program uses envelope delay, so its byte cannot be told apart from padding. Offsets 101 and 104 are candidates."
+  },
+  {
+   "id": "env1.attack",
+   "name": "Env 1 Attack",
+   "section": "envelope1",
+   "scope": "patch",
+   "nrpn": 42,
+   "cc": 46,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     89
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env1.decay",
+   "name": "Env 1 Decay",
+   "section": "envelope1",
+   "scope": "patch",
+   "nrpn": 43,
+   "cc": 47,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     92
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env1.sustain",
+   "name": "Env 1 Sustain",
+   "section": "envelope1",
+   "scope": "patch",
+   "nrpn": 44,
+   "cc": 48,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     95
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env1.release",
+   "name": "Env 1 Release",
+   "section": "envelope1",
+   "scope": "patch",
+   "nrpn": 45,
+   "cc": 49,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     98
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env1.amount",
+   "name": "Env 1 Amount",
+   "section": "envelope1",
+   "scope": "patch",
+   "nrpn": 46,
+   "cc": 50,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     83
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Stored 0-254 with 127 as zero."
+  },
+  {
+   "id": "env1.velocity",
+   "name": "Env 1 Velocity",
+   "section": "envelope1",
+   "scope": "patch",
+   "nrpn": 47,
+   "cc": 51,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     86
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env2.delay",
+   "name": "Env 2 Delay",
+   "section": "envelope2",
+   "scope": "patch",
+   "nrpn": 48,
+   "cc": 52,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ],
+   "description": "No factory program uses envelope delay, so its byte cannot be told apart from padding. Offsets 102 and 105 are candidates."
+  },
+  {
+   "id": "env2.attack",
+   "name": "Env 2 Attack",
+   "section": "envelope2",
+   "scope": "patch",
+   "nrpn": 49,
+   "cc": 53,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     90
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env2.decay",
+   "name": "Env 2 Decay",
+   "section": "envelope2",
+   "scope": "patch",
+   "nrpn": 50,
+   "cc": 54,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     93
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env2.sustain",
+   "name": "Env 2 Sustain",
+   "section": "envelope2",
+   "scope": "patch",
+   "nrpn": 51,
+   "cc": 55,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     96
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env2.release",
+   "name": "Env 2 Release",
+   "section": "envelope2",
+   "scope": "patch",
+   "nrpn": 52,
+   "cc": 56,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     99
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env2.amount",
+   "name": "Env 2 Amount",
+   "section": "envelope2",
+   "scope": "patch",
+   "nrpn": 53,
+   "cc": 57,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     84
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Factory data stays within 0-127 although the NRPN range is 0-255. Whether 127 means full or zero is not established."
+  },
+  {
+   "id": "env2.velocity",
+   "name": "Env 2 Velocity",
+   "section": "envelope2",
+   "scope": "patch",
+   "nrpn": 54,
+   "cc": 58,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     87
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env.routing",
+   "name": "Env Routing",
+   "section": "envelopes",
+   "scope": "patch",
+   "nrpn": 55,
+   "cc": 69,
+   "nrpnRange": [
+    0,
+    2
+   ],
+   "storedRange": [
+    0,
+    2
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     107
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "envRouting"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "env1.auxDestination",
+   "name": "Env 1 Aux Destination",
+   "section": "envelopes",
+   "scope": "patch",
+   "nrpn": 40,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     108
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Used when Env Routing sends envelope 1 to Aux."
+  },
+  {
+   "id": "env.repeat",
+   "name": "Env Repeat",
+   "section": "envelopes",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    3
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     181
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "envRepeat"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "2.0+",
+   "sources": [
+    "Take 5 OS 2.0 Addendum",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Loops delay, attack and decay. G06 Bubbly, the addendum's example of envelope 2 repeating, stores 2."
+  },
+  {
+   "id": "env.retrigger",
+   "name": "Env Retrig",
+   "section": "envelopes",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 User's Guide v2.3"
+   ],
+   "description": "Program menu item listed in the guide. It has no NRPN and no byte has been matched to it."
+  },
+  {
+   "id": "lfo1.frequency",
+   "name": "LFO 1 Frequency",
+   "section": "lfo1",
+   "scope": "patch",
+   "nrpn": 61,
+   "cc": 75,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    255
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     63
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo1.amount",
+   "name": "LFO 1 Amount",
+   "section": "lfo1",
+   "scope": "patch",
+   "nrpn": 62,
+   "cc": 76,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     65
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo1.shape",
+   "name": "LFO 1 Shape",
+   "section": "lfo1",
+   "scope": "patch",
+   "nrpn": 63,
+   "cc": 77,
+   "nrpnRange": [
+    0,
+    4
+   ],
+   "storedRange": [
+    0,
+    4
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     67
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "lfoShape"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo1.destination",
+   "name": "LFO 1 Destination",
+   "section": "lfo1",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     71
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Not in the NRPN tables."
+  },
+  {
+   "id": "lfo1.sync",
+   "name": "LFO 1 Clock Sync",
+   "section": "lfo1",
+   "scope": "patch",
+   "nrpn": 64,
+   "cc": 78,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     69
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo1.syncRate",
+   "name": "LFO 1 Sync Rate",
+   "section": "lfo1",
+   "scope": "patch",
+   "nrpn": 65,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    15
+   ],
+   "storedRange": [
+    0,
+    15
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     73
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo1.noteReset",
+   "name": "LFO 1 Note Reset",
+   "section": "lfo1",
+   "scope": "patch",
+   "nrpn": 66,
+   "cc": 79,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     75
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo1.slew",
+   "name": "LFO 1 Slew",
+   "section": "lfo1",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     77
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "2.0+",
+   "sources": [
+    "Take 5 OS 2.0 Addendum",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Non-zero only in OS 2.0 programs, including A03 DigiBalalaika, the addendum's example."
+  },
+  {
+   "id": "lfo2.frequency",
+   "name": "LFO 2 Frequency",
+   "section": "lfo2",
+   "scope": "patch",
+   "nrpn": 68,
+   "cc": 80,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    255
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     64
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo2.amount",
+   "name": "LFO 2 Amount",
+   "section": "lfo2",
+   "scope": "patch",
+   "nrpn": 69,
+   "cc": 81,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     66
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo2.shape",
+   "name": "LFO 2 Shape",
+   "section": "lfo2",
+   "scope": "patch",
+   "nrpn": 70,
+   "cc": 82,
+   "nrpnRange": [
+    0,
+    4
+   ],
+   "storedRange": [
+    0,
+    4
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     68
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "lfoShape"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo2.destination",
+   "name": "LFO 2 Destination",
+   "section": "lfo2",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     72
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Not in the NRPN tables."
+  },
+  {
+   "id": "lfo2.sync",
+   "name": "LFO 2 Clock Sync",
+   "section": "lfo2",
+   "scope": "patch",
+   "nrpn": 71,
+   "cc": 83,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     70
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo2.syncRate",
+   "name": "LFO 2 Sync Rate",
+   "section": "lfo2",
+   "scope": "patch",
+   "nrpn": 72,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    15
+   ],
+   "storedRange": [
+    0,
+    15
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     74
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo2.noteReset",
+   "name": "LFO 2 Note Reset",
+   "section": "lfo2",
+   "scope": "patch",
+   "nrpn": 73,
+   "cc": 84,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     76
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "lfo2.slew",
+   "name": "LFO 2 Slew",
+   "section": "lfo2",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     78
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "2.0+",
+   "sources": [
+    "Take 5 OS 2.0 Addendum",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Non-zero only in OS 2.0 programs, including A03 DigiBalalaika, the addendum's example."
+  },
+  {
+   "id": "mod1.source",
+   "name": "Mod 1 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 77,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     109
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod1.amount",
+   "name": "Mod 1 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 93,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     125
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod1.destination",
+   "name": "Mod 1 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 109,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     157
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod2.source",
+   "name": "Mod 2 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 78,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     110
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod2.amount",
+   "name": "Mod 2 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 94,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     126
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod2.destination",
+   "name": "Mod 2 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 110,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     158
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod3.source",
+   "name": "Mod 3 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 79,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     111
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod3.amount",
+   "name": "Mod 3 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 95,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     127
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod3.destination",
+   "name": "Mod 3 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 111,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     159
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod4.source",
+   "name": "Mod 4 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 80,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     112
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod4.amount",
+   "name": "Mod 4 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 96,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     128
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod4.destination",
+   "name": "Mod 4 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 112,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     160
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod5.source",
+   "name": "Mod 5 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 81,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     113
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod5.amount",
+   "name": "Mod 5 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 97,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     129
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod5.destination",
+   "name": "Mod 5 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 113,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     161
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod6.source",
+   "name": "Mod 6 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 82,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     114
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod6.amount",
+   "name": "Mod 6 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 98,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     130
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod6.destination",
+   "name": "Mod 6 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 114,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     162
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod7.source",
+   "name": "Mod 7 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 83,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     115
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod7.amount",
+   "name": "Mod 7 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 99,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     131
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod7.destination",
+   "name": "Mod 7 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 115,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     163
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod8.source",
+   "name": "Mod 8 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 84,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     116
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod8.amount",
+   "name": "Mod 8 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 100,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     132
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod8.destination",
+   "name": "Mod 8 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 116,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     164
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod9.source",
+   "name": "Mod 9 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 85,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     117
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod9.amount",
+   "name": "Mod 9 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 101,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     133
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod9.destination",
+   "name": "Mod 9 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 117,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     165
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod10.source",
+   "name": "Mod 10 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 86,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     118
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod10.amount",
+   "name": "Mod 10 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 102,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     134
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod10.destination",
+   "name": "Mod 10 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 118,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     166
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod11.source",
+   "name": "Mod 11 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 87,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     119
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod11.amount",
+   "name": "Mod 11 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 103,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     135
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod11.destination",
+   "name": "Mod 11 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 119,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     167
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod12.source",
+   "name": "Mod 12 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 88,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     120
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod12.amount",
+   "name": "Mod 12 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 104,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     136
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod12.destination",
+   "name": "Mod 12 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 120,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     168
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod13.source",
+   "name": "Mod 13 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 89,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     121
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod13.amount",
+   "name": "Mod 13 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 105,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     137
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod13.destination",
+   "name": "Mod 13 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 121,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     169
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod14.source",
+   "name": "Mod 14 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 90,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     122
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod14.amount",
+   "name": "Mod 14 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 106,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     138
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod14.destination",
+   "name": "Mod 14 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 122,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     170
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod15.source",
+   "name": "Mod 15 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 91,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     123
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod15.amount",
+   "name": "Mod 15 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 107,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     139
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero."
+  },
+  {
+   "id": "mod15.destination",
+   "name": "Mod 15 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 123,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     171
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod16.source",
+   "name": "Mod 16 Source",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 92,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    19
+   ],
+   "storedRange": [
+    0,
+    19
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     124
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modSource"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "mod16.amount",
+   "name": "Mod 16 Amount",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 108,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    255
+   ],
+   "storedRange": [
+    0,
+    254
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     140
+    ]
+   },
+   "display": {
+    "kind": "centered",
+    "center": 127
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 is zero. The NRPN table prints 0-54 for slot 16, which is the destination range and a misprint."
+  },
+  {
+   "id": "mod16.destination",
+   "name": "Mod 16 Destination",
+   "section": "modulation",
+   "scope": "patch",
+   "nrpn": 124,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    54
+   ],
+   "storedRange": [
+    0,
+    55
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     172
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "modDestination"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "bend.up",
+   "name": "Pitch Bend Range Up",
+   "section": "expression",
+   "scope": "patch",
+   "nrpn": 75,
+   "cc": 85,
+   "nrpnRange": [
+    0,
+    12
+   ],
+   "storedRange": [
+    0,
+    12
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     21
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "bend.down",
+   "name": "Pitch Bend Range Down",
+   "section": "expression",
+   "scope": "patch",
+   "nrpn": 76,
+   "cc": 86,
+   "nrpnRange": [
+    0,
+    24
+   ],
+   "storedRange": [
+    0,
+    24
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     22
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "unison.on",
+   "name": "Unison",
+   "section": "unison",
+   "scope": "patch",
+   "nrpn": 56,
+   "cc": 31,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     35
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "unison.voices",
+   "name": "Unison Voice Count",
+   "section": "unison",
+   "scope": "patch",
+   "nrpn": 57,
+   "cc": 70,
+   "nrpnRange": [
+    0,
+    5
+   ],
+   "storedRange": [
+    0,
+    5
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     36
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Raw value; how it maps to the displayed voice count is not established."
+  },
+  {
+   "id": "unison.detune",
+   "name": "Unison Detune",
+   "section": "unison",
+   "scope": "patch",
+   "nrpn": 58,
+   "cc": 71,
+   "nrpnRange": [
+    0,
+    7
+   ],
+   "storedRange": [
+    0,
+    7
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     37
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "unison.chord1",
+   "name": "Chord Memory Note 1",
+   "section": "unison",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     38
+    ]
+   },
+   "display": {
+    "kind": "chordNote"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 User's Guide v2.3",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Semitones above the lowest chord note; 127 is empty."
+  },
+  {
+   "id": "unison.chord2",
+   "name": "Chord Memory Note 2",
+   "section": "unison",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     39
+    ]
+   },
+   "display": {
+    "kind": "chordNote"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 User's Guide v2.3",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Semitones above the lowest chord note; 127 is empty."
+  },
+  {
+   "id": "unison.chord3",
+   "name": "Chord Memory Note 3",
+   "section": "unison",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     40
+    ]
+   },
+   "display": {
+    "kind": "chordNote"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 User's Guide v2.3",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Semitones above the lowest chord note; 127 is empty."
+  },
+  {
+   "id": "unison.chord4",
+   "name": "Chord Memory Note 4",
+   "section": "unison",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     41
+    ]
+   },
+   "display": {
+    "kind": "chordNote"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 User's Guide v2.3",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Semitones above the lowest chord note; 127 is empty."
+  },
+  {
+   "id": "unison.chord5",
+   "name": "Chord Memory Note 5",
+   "section": "unison",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     42
+    ]
+   },
+   "display": {
+    "kind": "chordNote"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 User's Guide v2.3",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Semitones above the lowest chord note; 127 is empty."
+  },
+  {
+   "id": "unison.keyMode",
+   "name": "Unison Key Mode",
+   "section": "unison",
+   "scope": "patch",
+   "nrpn": 59,
+   "cc": 72,
+   "nrpnRange": [
+    0,
+    2
+   ],
+   "storedRange": [
+    0,
+    2
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     174
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "keyMode"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "unison.retrigger",
+   "name": "Unison Retrigger",
+   "section": "unison",
+   "scope": "patch",
+   "nrpn": 60,
+   "cc": 73,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     175
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "glide.on",
+   "name": "Glide",
+   "section": "glide",
+   "scope": "patch",
+   "nrpn": 4,
+   "cc": 68,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     20
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "glide.mode",
+   "name": "Glide Mode",
+   "section": "glide",
+   "scope": "patch",
+   "nrpn": 5,
+   "cc": 5,
+   "nrpnRange": [
+    0,
+    4
+   ],
+   "storedRange": [
+    0,
+    3
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     19
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "glideMode"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "character.vintage",
+   "name": "Vintage",
+   "section": "character",
+   "scope": "patch",
+   "nrpn": 34,
+   "cc": 37,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     43
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "character.overdrive",
+   "name": "Overdrive",
+   "section": "character",
+   "scope": "patch",
+   "nrpn": 35,
+   "cc": 67,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     44
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "127 in Distortomatic and Axe Kick."
+  },
+  {
+   "id": "fx.on",
+   "name": "Effect On",
+   "section": "effects",
+   "scope": "patch",
+   "nrpn": 16,
+   "cc": 16,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     45
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "fx.type",
+   "name": "Effect Type",
+   "section": "effects",
+   "scope": "patch",
+   "nrpn": 17,
+   "cc": 17,
+   "nrpnRange": [
+    0,
+    8
+   ],
+   "storedRange": [
+    0,
+    12
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     46
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "fxType"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Stored 1-12 in the order of the guide's effect list. 70s Optical, the addendum's Lo-Fi example, stores 12. The NRPN table still prints 0-8."
+  },
+  {
+   "id": "fx.mix",
+   "name": "Effect Depth/Mix",
+   "section": "effects",
+   "scope": "patch",
+   "nrpn": 18,
+   "cc": 18,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     47
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "fx.time",
+   "name": "Effect Time",
+   "section": "effects",
+   "scope": "patch",
+   "nrpn": 19,
+   "cc": 19,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    255
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     48
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "fx.misc",
+   "name": "Effect Feedback/Misc",
+   "section": "effects",
+   "scope": "patch",
+   "nrpn": 20,
+   "cc": 20,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    255
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     49
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "fx.sync",
+   "name": "Effect Clock Sync",
+   "section": "effects",
+   "scope": "patch",
+   "nrpn": 21,
+   "cc": 21,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     50
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "fx.syncRate",
+   "name": "Effect Sync Rate",
+   "section": "effects",
+   "scope": "patch",
+   "nrpn": 22,
+   "cc": 22,
+   "nrpnRange": [
+    0,
+    10
+   ],
+   "storedRange": [
+    0,
+    10
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     51
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "reverb.on",
+   "name": "Reverb On",
+   "section": "reverb",
+   "scope": "patch",
+   "nrpn": 23,
+   "cc": 23,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     54
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "reverb.mix",
+   "name": "Reverb Mix",
+   "section": "reverb",
+   "scope": "patch",
+   "nrpn": 24,
+   "cc": 24,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     56
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "reverb.size",
+   "name": "Reverb Size",
+   "section": "reverb",
+   "scope": "patch",
+   "nrpn": 25,
+   "cc": 25,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    255
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     57
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "reverb.predelay",
+   "name": "Reverb Pre-delay",
+   "section": "reverb",
+   "scope": "patch",
+   "nrpn": 26,
+   "cc": 26,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    255
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     58
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "reverb.decay",
+   "name": "Reverb Decay",
+   "section": "reverb",
+   "scope": "patch",
+   "nrpn": 27,
+   "cc": 27,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    255
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     59
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "reverb.tone",
+   "name": "Reverb Tone",
+   "section": "reverb",
+   "scope": "patch",
+   "nrpn": 28,
+   "cc": 28,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    255
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     60
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "clock.bpm",
+   "name": "BPM",
+   "section": "arpeggiator",
+   "scope": "patch",
+   "nrpn": 0,
+   "cc": 3,
+   "nrpnRange": [
+    30,
+    249
+   ],
+   "storedRange": [
+    30,
+    250
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     173
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "arp.on",
+   "name": "Arp On",
+   "section": "arpeggiator",
+   "scope": "patch",
+   "nrpn": 163,
+   "cc": 59,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     218
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "fixtureSupported",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "On in the factory programs with Arp in their name."
+  },
+  {
+   "id": "arp.mode",
+   "name": "Arp Mode",
+   "section": "arpeggiator",
+   "scope": "patch",
+   "nrpn": 164,
+   "cc": 60,
+   "nrpnRange": [
+    0,
+    2
+   ],
+   "storedRange": [
+    0,
+    4
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     219
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "arpMode"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "The guide lists five modes; the NRPN table prints 0-2."
+  },
+  {
+   "id": "arp.range",
+   "name": "Arp Octaves",
+   "section": "arpeggiator",
+   "scope": "patch",
+   "nrpn": 165,
+   "cc": 61,
+   "nrpnRange": [
+    0,
+    2
+   ],
+   "storedRange": [
+    0,
+    2
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     220
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "arpRange"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "arp.repeats",
+   "name": "Arp Repeats",
+   "section": "arpeggiator",
+   "scope": "patch",
+   "nrpn": 166,
+   "cc": 62,
+   "nrpnRange": [
+    0,
+    3
+   ],
+   "storedRange": [
+    0,
+    3
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     221
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "clock.divide",
+   "name": "Clock Divide",
+   "section": "arpeggiator",
+   "scope": "patch",
+   "nrpn": 167,
+   "cc": 63,
+   "nrpnRange": [
+    0,
+    7
+   ],
+   "storedRange": [
+    0,
+    7
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     222
+    ]
+   },
+   "display": {
+    "kind": "enum",
+    "enum": "clockDivide"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "arp.relatch",
+   "name": "Arp Relatch",
+   "section": "arpeggiator",
+   "scope": "patch",
+   "nrpn": 168,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     223
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "seq.length",
+   "name": "Sequence Length",
+   "section": "sequencer",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    1,
+    64
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     231
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "Matches the last recorded step in 376 of 384 factory programs."
+  },
+  {
+   "id": "program.name",
+   "name": "Program Name",
+   "section": "program",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": null,
+   "storage": {
+    "encoding": "ascii",
+    "offsets": [
+     195
+    ],
+    "length": 20
+   },
+   "display": {
+    "kind": "text"
+   },
+   "confidence": "fixtureSupported",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Factory preset analysis (384 programs)",
+    "KnobKraft Orm Sequential_Take_5.py",
+    "Take 5 Factory Presets List 2.0"
+   ],
+   "description": "Twenty ASCII characters padded with spaces."
+  },
+  {
+   "id": "program.volume",
+   "name": "Program Volume",
+   "section": "program",
+   "scope": "patch",
+   "nrpn": 1,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": [
+    0,
+    127
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     34
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": true,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "program.scale",
+   "name": "Scale (Alt Tuning)",
+   "section": "program",
+   "scope": "patch",
+   "nrpn": null,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": [
+    0,
+    65
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     176
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "2.0+",
+   "sources": [
+    "Take 5 OS 2.0 Addendum",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "0 uses the global scale. Non-zero only in the OS 2.0 programs whose names end in MT."
+  },
+  {
+   "id": "keyboard.lowSplit1",
+   "name": "Low Split -1 Oct",
+   "section": "keyboard",
+   "scope": "patch",
+   "nrpn": 169,
+   "cc": 29,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     228
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "keyboard.splitNote",
+   "name": "Key Split Note",
+   "section": "keyboard",
+   "scope": "patch",
+   "nrpn": 170,
+   "cc": 89,
+   "nrpnRange": [
+    0,
+    44
+   ],
+   "storedRange": [
+    0,
+    44
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     229
+    ]
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ],
+   "description": "19 in every factory program; the guide says the default split is middle C."
+  },
+  {
+   "id": "keyboard.lowSplit2",
+   "name": "Low Split -2 Oct",
+   "section": "keyboard",
+   "scope": "patch",
+   "nrpn": 171,
+   "cc": 30,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": [
+    0,
+    1
+   ],
+   "storage": {
+    "encoding": "u8",
+    "offsets": [
+     230
+    ]
+   },
+   "display": {
+    "kind": "bool"
+   },
+   "confidence": "documentedCandidate",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2",
+    "Factory preset analysis (384 programs)"
+   ]
+  },
+  {
+   "id": "seq.on",
+   "name": "Sequencer On",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": 4198,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "seq.recordArm",
+   "name": "Sequencer Record Arm",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": 4199,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "filter.cutoffMSB",
+   "name": "Filter Freq MSB",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": 30,
+   "cc": null,
+   "nrpnRange": null,
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "control.modWheel",
+   "name": "Mod Wheel",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": null,
+   "cc": 1,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "control.breath",
+   "name": "Breath",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": null,
+   "cc": 2,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "control.foot",
+   "name": "Foot Controller",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": null,
+   "cc": 4,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "control.masterVolume",
+   "name": "Master Volume",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": null,
+   "cc": 7,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "control.expression",
+   "name": "Expression Pedal",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": null,
+   "cc": 11,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "control.voiceVolume",
+   "name": "Voice Volume",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": null,
+   "cc": 12,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "control.bankSelect",
+   "name": "Bank Select LSB",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": null,
+   "cc": 32,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "control.sustain",
+   "name": "Sustain Pedal",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": null,
+   "cc": 64,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "control.brightness",
+   "name": "Brightness",
+   "section": "performance",
+   "scope": "transient",
+   "nrpn": null,
+   "cc": 74,
+   "nrpnRange": [
+    0,
+    127
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MasterCoarseTune",
+   "name": "Master Coarse Tune",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4096,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    24
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MasterFineTune",
+   "name": "Master Fine Tune",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4097,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    100
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MidiChannel",
+   "name": "MIDI Channel",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4098,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    16
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MidiClockMode",
+   "name": "MIDI Clock Mode",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4099,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    5
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.ClockCableIn",
+   "name": "Clock Cable In",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4100,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.ClockCableOut",
+   "name": "Clock Cable Out",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4101,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    2
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MidiParamSend",
+   "name": "MIDI Param Send",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4102,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    2
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MidiParamReceive",
+   "name": "MIDI Param Receive",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4103,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    2
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MidiControl",
+   "name": "MIDI Control",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4104,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MidiSysexOnOff",
+   "name": "MIDI Sysex On/Off",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4105,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MidiSysexCable",
+   "name": "MIDI Sysex Cable",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4106,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MidiOutSelect",
+   "name": "MIDI Out Select",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4107,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    3
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MidiProgramSend",
+   "name": "MIDI Program Send",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4108,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MidiProgramReceive",
+   "name": "MIDI Program Receive",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4109,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MidiArpNotes",
+   "name": "MIDI Arp Notes",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4110,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.LocalControl",
+   "name": "Local Control",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4111,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.MonoStereo",
+   "name": "Mono/Stereo",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4112,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.PotMode",
+   "name": "Pot Mode",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4113,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    2
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.PedalFunction",
+   "name": "Pedal Function",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4114,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    4
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.PedalPolarity",
+   "name": "Pedal Polarity",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4115,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.FootFunction",
+   "name": "Foot Function",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4116,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    2
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.ScaleAltTune",
+   "name": "Scale (Alt Tune)",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4117,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    63
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.AftertouchOnOff",
+   "name": "Aftertouch On/Off",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4118,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.AftertouchCurve",
+   "name": "Aftertouch Curve",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4119,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    7
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.VelocityCurve",
+   "name": "Velocity Curve",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4120,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    6
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.ScreenSaver",
+   "name": "Screen Saver",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4121,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  },
+  {
+   "id": "global.ArpBeatSync",
+   "name": "Arp Beat Sync",
+   "section": "global",
+   "scope": "global",
+   "nrpn": 4122,
+   "cc": null,
+   "nrpnRange": [
+    0,
+    1
+   ],
+   "storedRange": null,
+   "storage": {
+    "encoding": "none",
+    "offsets": []
+   },
+   "display": {
+    "kind": "integer"
+   },
+   "confidence": "unknown",
+   "overview": false,
+   "firmware": "1.0+",
+   "sources": [
+    "Take 5 MIDI Implementation V2"
+   ]
+  }
+ ]
+}
