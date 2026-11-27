@@ -1,10 +1,15 @@
-.build/
-.swiftpm/
-DerivedData/
-*.xcodeproj
-xcuserdata/
 .DS_Store
 # Sequential's factory presets and documents are downloaded by Scripts/fetch_fixtures.sh, not redistributed.
 Fixtures/Factory/
 Research/
 .claude/
+
+# Expo
+node_modules/
+.expo/
+dist/
+expo-env.d.ts
+*.tsbuildinfo
+# Generated native projects (Continuous Native Generation)
+/ios
+/android
