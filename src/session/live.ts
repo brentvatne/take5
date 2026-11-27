@@ -2,7 +2,8 @@ import { PatchComparison, type ParameterChange } from '../core/comparison';
 import type { CaptureOrigin, ExportContext } from '../core/export';
 import { formatValue, Patch } from '../core/patch';
 import type { ParameterDefinition } from '../core/schema';
-import { ProgramDump } from '../core/sysex';
+import { pack } from '../core/sevenBit';
+import { ProgramDump, Take5 } from '../core/sysex';
 
 let nextId = 0;
 const newId = () => `${Date.now().toString(36)}-${(nextId++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -71,7 +72,8 @@ export class LiveState {
         default: break;
       }
     }
-    return new Patch(ProgramDump.decode(ProgramDump.encode(bytes, { kind: 'editBuffer' })));
+    // Packed without padding: a short dump stays short, so bytes it never had stay unavailable.
+    return new Patch(ProgramDump.decode([0xf0, Take5.manufacturerID, Take5.modelID, 0x03, ...pack(bytes), 0xf7]));
   }
 
   get unappliedChanges(): LiveChange[] {

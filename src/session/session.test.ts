@@ -165,6 +165,14 @@ describe('Live parameter state', () => {
     expect(live.inferredPatch.raw('filter.cutoff')).toBeNull();
   });
 
+  test('The inferred patch of a short dump does not invent the bytes it lacks', () => {
+    const short = [0xf0, 0x01, 0x35, 0x03, 0x00, 0x02, 0xf7];  // one program byte: Osc 1 Octave = 2
+    const live = new LiveState(new CapturedPatch(new Patch(ProgramDump.decode(short)), 'hardwareEditBuffer'));
+    live.apply(new LiveChange(parameterById('osc1.octave')!, 3, 3, Date.now()));
+    expect(live.inferredPatch.raw('osc1.octave')).toBe(3);
+    expect(live.inferredPatch.raw('osc2.octave')).toBeNull();
+  });
+
   test('Program change invalidates live state', async () => {
     const { session, transport } = await makeSession();
     await session.captureEditBuffer();
