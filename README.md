@@ -18,7 +18,7 @@ bunx expo run:ios
 In the app, choose **Explore Demo** to use the simulated Take 5, **Connect Take 5** for hardware, or **Import SysEx File** for `.syx` files.
 
 ```sh
-# Decoder, transport, simulator and session tests
+# Decoder, transport, simulator, session and library tests (the Core MIDI module is not covered)
 bun test ./src
 # Download Sequential's factory banks so the factory-preset tests also run
 Scripts/fetch_fixtures.sh
