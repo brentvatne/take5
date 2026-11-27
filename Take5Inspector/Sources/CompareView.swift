@@ -68,11 +68,13 @@ struct CompareView: View {
             }
             .navigationTitle("Compare")
             .toolbar {
-                let md = MarkdownExporter.comparison(c, nameA: a.title, nameB: b.title)
+                // Names carry each snapshot's origin so a reader can tell simulated or imported data from hardware.
+                let nameA = "\(a.title) · \(a.address) · \(a.origin.label)", nameB = "\(b.title) · \(b.address) · \(b.origin.label)"
+                let md = MarkdownExporter.comparison(c, nameA: nameA, nameB: nameB)
                 Menu {
                     Button { UIPasteboard.general.string = md } label: { Label("Copy as Markdown", systemImage: "doc.on.doc") }
                     ShareLink(item: ExportFile(name: "comparison.md", data: Data(md.utf8)), preview: SharePreview("comparison.md")) { Label("Share Markdown", systemImage: "text.alignleft") }
-                    if let json = try? JSONExporter.comparison(c, nameA: a.title, nameB: b.title) {
+                    if let json = try? JSONExporter.comparison(c, nameA: nameA, nameB: nameB) {
                         ShareLink(item: ExportFile(name: "comparison.json", data: json), preview: SharePreview("comparison.json")) { Label("Share JSON", systemImage: "curlybraces") }
                     }
                 } label: {

@@ -2,7 +2,8 @@ import SwiftUI
 import Take5Core
 
 /// Relative envelope shapes. Segment widths are proportional to the raw 0-127 settings; the hardware's
-/// time curve is not documented, so no seconds are shown.
+/// time curve is not documented, so no seconds are shown. An envelope with an undecoded attack, decay, sustain
+/// or release is not drawn, and an undecoded delay is left out of the shape and named in the caption.
 struct EnvelopeGraph: View {
     let envelopes: [EnvelopeSettings]
     /// Optional second set drawn dashed, for comparisons.
@@ -13,12 +14,12 @@ struct EnvelopeGraph: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Canvas { context, size in
-                let all = envelopes + overlay
+                let all = (envelopes + overlay).filter(Self.isDrawable)
                 let longest = all.map(Self.totalLength).max() ?? 1
-                for (i, e) in envelopes.enumerated() {
+                for (i, e) in envelopes.enumerated() where Self.isDrawable(e) {
                     context.stroke(Self.path(e, in: size, longest: longest), with: .color(Self.colors[i % 2]), lineWidth: 2)
                 }
-                for (i, e) in overlay.enumerated() {
+                for (i, e) in overlay.enumerated() where Self.isDrawable(e) {
                     context.stroke(Self.path(e, in: size, longest: longest), with: .color(Self.colors[i % 2].opacity(0.6)),
                                    style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 }
@@ -33,6 +34,9 @@ struct EnvelopeGraph: View {
                 }
             }
             .foregroundStyle(.secondary)
+            if (envelopes + overlay).contains(where: { $0.delay == nil }) {
+                Text("Delay not decoded; shapes start at note on.").font(.caption2).foregroundStyle(.secondary)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenDescription)
@@ -46,30 +50,32 @@ struct EnvelopeGraph: View {
 
     private func n(_ v: Int?) -> String { v.map(String.init) ?? "?" }
 
-    /// Delay, attack, decay, a fixed sustain hold and release, in raw units.
+    static func isDrawable(_ e: EnvelopeSettings) -> Bool {
+        e.attack != nil && e.decay != nil && e.sustain != nil && e.release != nil
+    }
+
+    /// Known delay, attack, decay, a fixed sustain hold and release, in raw units. Only for drawable envelopes.
     static func totalLength(_ e: EnvelopeSettings) -> CGFloat {
         let delay: Int = e.delay ?? 0
-        let attack: Int = e.attack ?? 0
-        let decay: Int = e.decay ?? 0
-        let release: Int = e.release ?? 0
-        return CGFloat(delay + attack + decay + 40 + release + 1)
+        let stages: Int = e.attack! + e.decay! + e.release!
+        return CGFloat(delay + stages + 40 + 1)
     }
 
     static func path(_ e: EnvelopeSettings, in size: CGSize, longest: CGFloat) -> Path {
         let x = { (v: CGFloat) in v / longest * size.width }
         let y = { (level: CGFloat) in size.height - 2 - level * (size.height - 4) }
-        let sustain = CGFloat(e.sustain ?? 0) / 127
+        let sustain = CGFloat(e.sustain!) / 127
         var t: CGFloat = CGFloat(e.delay ?? 0)
         var p = Path()
         p.move(to: CGPoint(x: 0, y: y(0)))
         p.addLine(to: CGPoint(x: x(t), y: y(0)))
-        t += CGFloat(e.attack ?? 0)
+        t += CGFloat(e.attack!)
         p.addLine(to: CGPoint(x: x(t), y: y(1)))
-        t += CGFloat(e.decay ?? 0)
+        t += CGFloat(e.decay!)
         p.addLine(to: CGPoint(x: x(t), y: y(sustain)))
         t += 40
         p.addLine(to: CGPoint(x: x(t), y: y(sustain)))
-        t += CGFloat(e.release ?? 0)
+        t += CGFloat(e.release!)
         p.addLine(to: CGPoint(x: x(t), y: y(0)))
         return p
     }

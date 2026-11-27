@@ -62,7 +62,9 @@ struct MappingAssistantView: View {
         let nrpnMessages: [String]
         let baselineSysexBase64: String
         let afterSysexBase64: String
-        var matches: Bool { Set(changedOffsets) == Set(expectedOffsets) || (!expectedOffsets.isEmpty && Set(expectedOffsets).isSuperset(of: changedOffsets) && !changedOffsets.isEmpty) }
+        /// The change touched only the expected bytes. A small change to a two-byte value may touch only one of them.
+        /// Never true when no offset is expected or nothing changed.
+        var matches: Bool { !expectedOffsets.isEmpty && !changedOffsets.isEmpty && Set(expectedOffsets).isSuperset(of: changedOffsets) }
     }
 
     @Environment(AppModel.self) private var model

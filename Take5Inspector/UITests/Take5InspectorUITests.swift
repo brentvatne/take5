@@ -17,21 +17,32 @@ final class Take5InspectorUITests: XCTestCase {
         XCTAssertTrue(element(containing: "Simulated Take 5, not hardware").exists)
 
         app.buttons["saveSnapshot"].tap()
+
+        // Load another program on the simulated Take 5, capture it and save it.
+        app.buttons["MIDI"].tap()
+        let programPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Program")).firstMatch
+        XCTAssertTrue(scrollTo(programPicker))
+        programPicker.tap()
+        app.buttons["Synth Glass Pad"].firstMatch.tap()
+        app.buttons["Patch"].firstMatch.tap()
         app.buttons["capturePatch"].tap()
-        XCTAssertTrue(app.buttons["saveSnapshot"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Synth Glass Pad"].waitForExistence(timeout: 10))
         app.buttons["saveSnapshot"].tap()
 
         app.buttons["Library"].tap()
-        XCTAssertTrue(app.staticTexts["Synth Saw Bass"].firstMatch.waitForExistence(timeout: 5))
         app.buttons["Compare"].tap()
-        let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Synth Saw Bass"))
+        let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Synth "))
+        XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 5))
         XCTAssertEqual(rows.count, 2)
         rows.element(boundBy: 0).tap()
         rows.element(boundBy: 1).tap()
         XCTAssertTrue(app.buttons["compareSelected"].waitForExistence(timeout: 5))
         app.buttons["compareSelected"].tap()
         XCTAssertTrue(app.navigationBars["Compare"].waitForExistence(timeout: 5))
-        XCTAssertTrue(element(containing: "0 parameters, 0 routes, 0 bytes differ").waitForExistence(timeout: 5))
+        let summary = element(containing: "bytes differ")
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        XCTAssertFalse(summary.label.hasPrefix("0 parameters"), summary.label)
+        XCTAssertTrue(scrollTo(element(containing: "Cutoff")))
     }
 
     func testAllParametersAndSearch() {

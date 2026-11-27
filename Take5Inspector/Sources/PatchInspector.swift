@@ -53,7 +53,8 @@ struct PatchInspector: View {
         }
         Section("Mixer") { row("mixer.osc1"); row("mixer.osc2"); row("mixer.sub"); row("mixer.noise") }
         Section("Filter") {
-            CutoffBar(value: live?.currentRaw("filter.cutoff") ?? patch.raw("filter.cutoff"))
+            CutoffBar(value: live?.currentRaw("filter.cutoff") ?? patch.raw("filter.cutoff"),
+                      confidence: patch.value("filter.cutoff")?.definition.confidence ?? .unknown)
             row("filter.resonance"); row("filter.drive"); row("filter.keyAmount")
         }
         Section("Envelopes") {
@@ -233,23 +234,26 @@ struct ParameterDetail: View {
 
 struct CutoffBar: View {
     let value: Int?
+    let confidence: MappingConfidence
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                ConfidenceMark(confidence: .fixtureSupported)
+                ConfidenceMark(confidence: confidence)
                 Text("Cutoff")
                 Spacer()
                 Text(value.map { "\($0)" } ?? "unavailable").font(.title2.monospaced().weight(.semibold))
                 Text("/ 1023").mono().foregroundStyle(.secondary)
             }
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.secondary.opacity(0.15))
-                    Capsule().fill(Theme.accent).frame(width: g.size.width * CGFloat(value ?? 0) / 1023)
+            if let value {
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.secondary.opacity(0.15))
+                        Capsule().fill(Theme.accent).frame(width: g.size.width * CGFloat(value) / 1023)
+                    }
                 }
+                .frame(height: 6)
             }
-            .frame(height: 6)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .ignore)

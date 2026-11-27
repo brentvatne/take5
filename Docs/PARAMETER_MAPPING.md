@@ -16,7 +16,7 @@ Generated from schema 1.0.0 by `Scripts/build_parameter_mapping.py`. Do not edit
 | Global parameters (NRPN only, not in programs) | 27 |
 | Performance controls (not stored) | 12 |
 
-Confidence levels: **fixtureSupported** means the factory programs agree with independent evidence, such as a patch named for the feature or an example the addendum names. **documentedCandidate** means the offset follows the NRPN order and fits the value statistics of 384 factory programs, but nothing confirms the meaning. No mapping is hardware verified.
+Confidence levels: **fixtureSupported** means the factory programs agree with independent evidence, such as a patch named for the feature or an example the addendum names. **documentedCandidate** means the offset was matched to a documented parameter by its position among related parameters and by the value statistics of 384 factory programs, but nothing confirms the meaning. No mapping is hardware verified.
 
 ## Method
 
