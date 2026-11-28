@@ -10,7 +10,7 @@ export const stackOptions: NativeStackNavigationOptions = {
   contentStyle: { backgroundColor: colors.grouped },
 };
 
-/** The sheet that explains a panel control. */
+/** A sheet over the Patch screen: a control's explanation, or the sample patches. */
 export const helpSheetOptions: NativeStackNavigationOptions = {
   presentation: 'formSheet',
   headerShown: false,

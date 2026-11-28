@@ -14,8 +14,9 @@ import { colors, fonts, panel } from './theme';
  * Both pages share one height, so every state and page leaves the content below where it was. A phone held upright
  * gets a shorter screen, leaving more of its height to the panel.
  */
-const Metrics = createContext({ height: 120, bandPadding: 7, nameSize: 30, traceHeight: 48 });
-const COMPACT = { height: 96, bandPadding: 4, nameSize: 26, traceHeight: 36 };
+// `inset` is the glass above the top line and below the bottom one, so the text doesn't press against the edges.
+const Metrics = createContext({ height: 132, bandPadding: 7, inset: 6, nameSize: 30, traceHeight: 48 });
+const COMPACT = { height: 116, bandPadding: 5, inset: 8, nameSize: 26, traceHeight: 36 };
 
 type Field = { text: string; color?: string };
 
@@ -29,57 +30,46 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const clock = (ms: number) => { const d = new Date(ms); return `${d.getHours()}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 
 /**
- * The simulated OLED screen at the head of the Patch screen. Page 1 is the patch: where it came from, when it was read, its
- * name, live changes and Library state. Page 2 is the scope: the last knob turned and both envelopes. On a phone the
- * pages swipe or flip on tap; on wide screens they sit side by side.
+ * The simulated OLED screen, set into the panel module at the head of the Patch screen. Page 1 is the patch: where it
+ * came from, when it was read, its name, live changes and Library state. Page 2 is the scope: the last knob turned and
+ * both envelopes. On a phone the pages swipe or flip on tap; on wide screens they sit side by side. `width` is the
+ * space it fills, given rather than measured: measuring is unreliable inside a SwiftUI list row.
  */
-export function OledScreen() {
+export function OledScreen({ width: space }: { width: number }) {
   const { session } = useApp();
   useLibrary();
   const { width, height } = useWindowDimensions();
   const current = session.current;
-  const patchPage = <PatchPage page={0} paged={!!current} />;
   if (isWideLayout(width, height)) {
-    // Two equal screens; set from the window, as flex sizing inside the SwiftUI header split them unevenly.
-    const each = { width: Math.min(640, (width - 40 - 16) / 2), flexDirection: 'row' as const };
     return (
-      <View style={{ flexDirection: 'row', gap: 16, paddingHorizontal: 20 }}>
-        <View style={each}><Glass inset><PatchPage page={0} paged={false} /></Glass></View>
-        <View style={each}><Glass inset>{current ? <ScopePage captured={current} live={session.live} page={1} paged={false} /> : <View />}</Glass></View>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Glass width={(space - 12) / 2}><PatchPage page={0} paged={false} /></Glass>
+        <Glass width={(space - 12) / 2}>{current ? <ScopePage captured={current} live={session.live} page={1} paged={false} /> : <View />}</Glass>
       </View>
     );
   }
-  const pages = current ? <Pager captured={current} live={session.live} patchPage={<PatchPage page={0} paged />} /> : patchPage;
-  if (isPhoneLandscape(width, height)) {
-    // Beside the controls, in one row; the header sets its width.
-    return <View style={{ flexDirection: 'row' }}><Glass inset>{pages}</Glass></View>;
-  }
-  return (
-    <Metrics.Provider value={COMPACT}>
-      <Glass>{pages}</Glass>
-    </Metrics.Provider>
-  );
+  // The glass's 1 pt border on each side.
+  const pages = current ? <Pager width={space - 2} captured={current} live={session.live} patchPage={<PatchPage page={0} paged />} /> : <PatchPage page={0} paged={false} />;
+  if (isPhoneLandscape(width, height)) return <Glass width={space}>{pages}</Glass>;
+  return <Metrics.Provider value={COMPACT}><Glass width={space}>{pages}</Glass></Metrics.Provider>;
 }
 
-/** A phone on its side: the screen moves into the controls' row so the panel keeps the height. */
+/** A phone on its side: the screen and keys share a row so the panel keeps the height. */
 export const isPhoneLandscape = (width: number, height: number) => width > height && !isWideLayout(width, height);
 
-function Glass({ children, inset = false }: { children: ReactNode; inset?: boolean }) {
+/** The display set into the panel: rounded, with an edge where it meets the panel. */
+function Glass({ width, children }: { width: number; children: ReactNode }) {
   const { height } = useContext(Metrics);
   return (
-    <View style={[
-      { height, backgroundColor: panel.glass, borderColor: '#2A2B30', overflow: 'hidden' },
-      inset ? { flex: 1, maxWidth: 640, borderWidth: 1, borderRadius: 6 } : { borderTopWidth: 1, borderBottomWidth: 1 },
-    ]}>
+    <View style={{ width, height, backgroundColor: panel.glass, borderWidth: 1, borderColor: '#45464D', borderRadius: 8, overflow: 'hidden' }}>
       {children}
     </View>
   );
 }
 
 /** Two pages, swiped or flipped by a tap. Selection feedback on each change. */
-function Pager({ captured, live, patchPage }: { captured: CapturedPatch; live: LiveState | null; patchPage: ReactNode }) {
+function Pager({ width, captured, live, patchPage }: { width: number; captured: CapturedPatch; live: LiveState | null; patchPage: ReactNode }) {
   const metrics = useContext(Metrics);
-  const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const scroller = useRef<ScrollViewInstance>(null);
   const show = (next: number) => {
@@ -93,7 +83,7 @@ function Pager({ captured, live, patchPage }: { captured: CapturedPatch; live: L
     show(next);
   };
   return (
-    <View style={{ flex: 1 }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+    <View style={{ flex: 1 }}>
       {width > 0 ? (
         <ScrollView
           ref={scroller}
@@ -137,10 +127,10 @@ function Dots({ page }: { page: number }) {
 function Page({ top, middle, bottom, size, page, paged, label }: {
   top: [ReactNode, ReactNode]; middle: ReactNode; bottom: [ReactNode, ReactNode | null]; size: number; page: number; paged: boolean; label: string;
 }) {
-  const { bandPadding: p } = useContext(Metrics);
+  const { bandPadding: p, inset } = useContext(Metrics);
   const band = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: 12 };
   return (
-    <View accessible accessibilityLabel={label} style={{ flex: 1, paddingHorizontal: 20 }}>
+    <View accessible accessibilityLabel={label} style={{ flex: 1, paddingHorizontal: 20, paddingVertical: inset }}>
       <View style={[band, { paddingTop: p + 1, paddingBottom: p, borderBottomWidth: 1, borderBottomColor: panel.oledRule, minHeight: size + 3 + 2 * p + 1 }]}>{top[0]}{top[1]}</View>
       <View style={{ flex: 1, justifyContent: 'center' }}>{middle}</View>
       <View style={[band, { paddingTop: p, paddingBottom: p + 1, borderTopWidth: 1, borderTopColor: panel.oledRule, minHeight: size + 3 + 2 * p + 1 }]}>
@@ -164,7 +154,8 @@ function PatchPage({ page, paged }: { page: number; paged: boolean }) {
     : session.isSimulated ? { text: 'Simulated' }
       : c.kind === 'connected' ? { text: session.live ? 'Take 5 · Live' : 'Take 5 · USB' }
         : { text: 'Not connected' };
-  const time: Field | null = current ? { text: `Read ${clock(current.capturedAt)}` } : null;
+  // A bundled sample was never read from a synth, so it has no read time.
+  const time: Field | null = !current ? null : current.origin === 'sample' ? { text: 'Sample' } : { text: `Read ${clock(current.capturedAt)}` };
   // Both mean the Take 5 may have loaded another program; selecting a preset sends Bank Select, then Program Change.
   const stale = current && !session.live && (session.staleReason === StaleReason.programChange || session.staleReason === StaleReason.bankSelect)
     ? '! Program changed' : null;

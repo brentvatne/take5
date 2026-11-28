@@ -10,6 +10,8 @@ export type CaptureOrigin =
   | 'hardwareStoredProgram'
   | 'simulatedEditBuffer'
   | 'importedFile'
+  /** One of the synthetic patches bundled with the app, opened from the sample sheet. */
+  | 'sample'
   /** Captured patch with live NRPN changes applied. Not a dump the hardware sent. */
   | 'inferredLiveState';
 
@@ -18,6 +20,7 @@ export const originLabel: Record<CaptureOrigin, string> = {
   hardwareStoredProgram: 'Take 5 stored program (hardware)',
   simulatedEditBuffer: 'Simulated edit buffer (derived from a stored-program fixture)',
   importedFile: 'Imported SysEx file',
+  sample: 'Sample patch bundled with the app (synthetic, not from a Take 5)',
   inferredLiveState: 'Inferred live state (captured patch plus received NRPN changes; not a hardware dump)',
 };
 
@@ -27,6 +30,7 @@ export const shortOriginLabel: Record<CaptureOrigin, string> = {
   hardwareStoredProgram: 'Take 5',
   simulatedEditBuffer: 'Simulated',
   importedFile: 'Imported',
+  sample: 'Sample',
   inferredLiveState: 'Inferred',
 };
 
