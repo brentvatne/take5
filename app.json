@@ -2,6 +2,7 @@
   "expo": {
     "name": "Take 5 Inspector",
     "slug": "take5-inspector",
+    "owner": "brent-org",
     "version": "0.2.0",
     "orientation": "default",
     "scheme": "take5",
