@@ -83,7 +83,7 @@ export function markdownPatch(patch: Patch, context: ExportContext, schema: Para
   md.push(`| Mapping coverage | ${cov.decoded} of ${cov.documented} patch parameters decoded; ${coverageCount(cov, 'fixtureSupported')} fixture-supported, ${coverageCount(cov, 'documentedCandidate')} documented candidates, ${coverageCount(cov, 'unknown')} unmapped |`);
   md.push('');
   if (context.origin === 'inferredLiveState') {
-    md.push(`> **Inferred live state.** This is the last captured patch with ${liveChanges.length} parameter change(s) received over MIDI applied. Recapture from the Take 5 for an exact copy.`, '');
+    md.push(`> **Inferred live state.** This is the last captured patch with ${liveChanges.length} parameter change(s) received over MIDI applied. Read the sound from the Take 5 again for an exact copy.`, '');
     for (const c of liveChanges) md.push(`- ${c.name}: ${c.old} → ${c.new}`);
     if (liveChanges.length) md.push('');
   }

@@ -12,6 +12,18 @@ import { capturedOf, PatchLibrary, type StoredPatch } from './storage/library';
 export type Mode = 'none' | 'hardware' | 'demo';
 
 const STARTED_KEY = 'take5.hasChosenStart';
+const HIDDEN_SECTIONS_KEY = 'take5.hiddenPanelSections';
+/** Panel sections hidden until the user turns them on in Settings. */
+const DEFAULT_HIDDEN_SECTIONS = ['clock', 'arp'];
+
+function storedHiddenSections(): Set<string> {
+  try {
+    const stored = Storage.getItemSync(HIDDEN_SECTIONS_KEY);
+    return new Set(stored ? (JSON.parse(stored) as string[]) : DEFAULT_HIDDEN_SECTIONS);
+  } catch {
+    return new Set(DEFAULT_HIDDEN_SECTIONS);
+  }
+}
 
 /** The saved library, or an in-memory one with a message when it cannot be opened, so a damaged file never stops launch. */
 function openLibrary(): { library: PatchLibrary; problem: string | null } {
@@ -35,6 +47,10 @@ class AppModel {
   hasChosenStart = Storage.getItemSync(STARTED_KEY) === '1';
   /** A message to show in an alert, cleared when dismissed. */
   message: string | null = opened.problem;
+  /** Panel section ids not drawn in the Panel view. */
+  hiddenSections = storedHiddenSections();
+  /** The library entry saved from (or opened as) a patch, by `CapturedPatch.id`. */
+  private savedAs: { capturedId: string; storedId: string } | null = null;
   private version = 0;
   private listeners = new Set<() => void>();
   private hardware: CoreMIDITransport | null = null;
@@ -121,9 +137,20 @@ class AppModel {
     this.setMessage(reports.join('\n'));
   }
 
+  setSectionHidden(id: string, hidden: boolean) {
+    const next = new Set(this.hiddenSections);
+    if (hidden) next.add(id); else next.delete(id);
+    this.hiddenSections = next;
+    Storage.setItemSync(HIDDEN_SECTIONS_KEY, JSON.stringify([...next]));
+    this.changed();
+  }
+
   saveSnapshot(captured: CapturedPatch, name: string | null = null): StoredPatch | null {
     try {
-      return this.library.save(captured, name);
+      const stored = this.library.save(captured, name);
+      this.savedAs = { capturedId: captured.id, storedId: stored.id };
+      this.changed();
+      return stored;
     } catch (e) {
       this.setMessage(e instanceof Error ? e.message : String(e));
       return null;
@@ -138,7 +165,18 @@ class AppModel {
       return false;
     }
     this.session.show(captured);
+    this.savedAs = { capturedId: captured.id, storedId: stored.id };
+    this.changed();
     return true;
+  }
+
+  /**
+   * Whether this read is in the Library: saved from it, or opened from it, and not deleted since. Save stores the
+   * patch as read, so later live changes are not in the saved copy.
+   */
+  isSaved(captured: CapturedPatch): boolean {
+    const s = this.savedAs;
+    return s !== null && s.capturedId === captured.id && this.library.all().some(p => p.id === s.storedId);
   }
 }
 

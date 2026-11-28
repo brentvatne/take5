@@ -1,0 +1,368 @@
+[
+ {
+  "id": "osc1.octave",
+  "name": "Osc 1 Octave",
+  "section": "oscillators",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "osc1.fine",
+  "name": "Osc 1 Fine Freq",
+  "section": "oscillators",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "osc1.shape",
+  "name": "Osc 1 Shape",
+  "section": "oscillators",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "osc2.octave",
+  "name": "Osc 2 Octave",
+  "section": "oscillators",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "osc2.fine",
+  "name": "Osc 2 Fine Freq",
+  "section": "oscillators",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "osc2.shape",
+  "name": "Osc 2 Shape",
+  "section": "oscillators",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "osc.sync",
+  "name": "Osc Sync 2>1",
+  "section": "oscillators",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "mixer.osc1",
+  "name": "Osc 1 Level",
+  "section": "mixer",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "mixer.sub",
+  "name": "Sub Osc Level",
+  "section": "mixer",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "mixer.osc2",
+  "name": "Osc 2 Level",
+  "section": "mixer",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "mixer.noise",
+  "name": "Noise",
+  "section": "mixer",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "osc.fm",
+  "name": "FM 2>1",
+  "section": "oscillators",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "filter.resonance",
+  "name": "Resonance",
+  "section": "filter",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "filter.drive",
+  "name": "Drive",
+  "section": "filter",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "filter.cutoff",
+  "name": "Cutoff",
+  "section": "filter",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "env.routing",
+  "name": "Env Routing",
+  "section": "envelopes",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env1.attack",
+  "name": "Env 1 Attack",
+  "section": "envelope1",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env1.decay",
+  "name": "Env 1 Decay",
+  "section": "envelope1",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env1.sustain",
+  "name": "Env 1 Sustain",
+  "section": "envelope1",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env1.release",
+  "name": "Env 1 Release",
+  "section": "envelope1",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env1.amount",
+  "name": "Env 1 Amount",
+  "section": "envelope1",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env1.velocity",
+  "name": "Env 1 Velocity",
+  "section": "envelope1",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env2.attack",
+  "name": "Env 2 Attack",
+  "section": "envelope2",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env2.decay",
+  "name": "Env 2 Decay",
+  "section": "envelope2",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env2.sustain",
+  "name": "Env 2 Sustain",
+  "section": "envelope2",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env2.release",
+  "name": "Env 2 Release",
+  "section": "envelope2",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env2.amount",
+  "name": "Env 2 Amount",
+  "section": "envelope2",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "env2.velocity",
+  "name": "Env 2 Velocity",
+  "section": "envelope2",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "lfo1.shape",
+  "name": "LFO 1 Shape",
+  "section": "lfo1",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "lfo1.frequency",
+  "name": "LFO 1 Frequency",
+  "section": "lfo1",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "lfo1.amount",
+  "name": "LFO 1 Amount",
+  "section": "lfo1",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "lfo1.sync",
+  "name": "LFO 1 Clock Sync",
+  "section": "lfo1",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "lfo2.shape",
+  "name": "LFO 2 Shape",
+  "section": "lfo2",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "lfo2.frequency",
+  "name": "LFO 2 Frequency",
+  "section": "lfo2",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "lfo2.amount",
+  "name": "LFO 2 Amount",
+  "section": "lfo2",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "lfo2.sync",
+  "name": "LFO 2 Clock Sync",
+  "section": "lfo2",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "clock.bpm",
+  "name": "BPM",
+  "section": "arpeggiator",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "clock.divide",
+  "name": "Clock Divide",
+  "section": "arpeggiator",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "arp.on",
+  "name": "Arp On",
+  "section": "arpeggiator",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "arp.range",
+  "name": "Arp Octaves",
+  "section": "arpeggiator",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "arp.mode",
+  "name": "Arp Mode",
+  "section": "arpeggiator",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "arp.repeats",
+  "name": "Arp Repeats",
+  "section": "arpeggiator",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "fx.on",
+  "name": "Effect On",
+  "section": "effects",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "fx.type",
+  "name": "Effect Type",
+  "section": "effects",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "fx.sync",
+  "name": "Effect Clock Sync",
+  "section": "effects",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "fx.time",
+  "name": "Effect Time",
+  "section": "effects",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "fx.mix",
+  "name": "Effect Depth/Mix",
+  "section": "effects",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "fx.misc",
+  "name": "Effect Feedback/Misc",
+  "section": "effects",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "reverb.on",
+  "name": "Reverb On",
+  "section": "reverb",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "reverb.mix",
+  "name": "Reverb Mix",
+  "section": "reverb",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "reverb.size",
+  "name": "Reverb Size",
+  "section": "reverb",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "reverb.predelay",
+  "name": "Reverb Pre-delay",
+  "section": "reverb",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "reverb.decay",
+  "name": "Reverb Decay",
+  "section": "reverb",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "reverb.tone",
+  "name": "Reverb Tone",
+  "section": "reverb",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "character.overdrive",
+  "name": "Overdrive",
+  "section": "character",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "character.vintage",
+  "name": "Vintage",
+  "section": "character",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "osc1.glideRate",
+  "name": "Osc 1 Glide Rate",
+  "section": "glide",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "glide.on",
+  "name": "Glide",
+  "section": "glide",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "mod1.source",
+  "name": "Mod 1 Source",
+  "section": "modulation",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "mod1.destination",
+  "name": "Mod 1 Destination",
+  "section": "modulation",
+  "confidence": "fixtureSupported"
+ },
+ {
+  "id": "mod1.amount",
+  "name": "Mod 1 Amount",
+  "section": "modulation",
+  "confidence": "fixtureSupported"
+ }
+]

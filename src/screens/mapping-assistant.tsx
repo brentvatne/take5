@@ -1,6 +1,6 @@
 import { Host } from '@expo/ui';
 import { Button, HStack, Image, LabeledContent, List, Picker, Section, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { disabled, font, foregroundStyle, listStyle, pickerStyle, tag, tint } from '@expo/ui/swift-ui/modifiers';
+import { disabled, font, foregroundStyle, pickerStyle, tag, tint } from '@expo/ui/swift-ui/modifiers';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useApp } from '../app-model';
@@ -9,7 +9,7 @@ import { bundledSchema, patchParameters } from '../core/schema';
 import type { CapturedPatch } from '../session/live';
 import { isConnected } from '../session/session';
 import { shareFile } from '../ui/exports';
-import { secondary } from '../ui/parts';
+import { appList, secondary } from '../ui/parts';
 import { colors } from '../ui/theme';
 
 type Record = {
@@ -69,10 +69,10 @@ export default function MappingAssistant() {
     <>
       <Stack.Screen options={{ title: 'Mapping assistant' }} />
       <Host style={{ flex: 1 }}>
-        <List modifiers={[listStyle('insetGrouped')]}>
+        <List modifiers={appList}>
           <Section>
             <Text modifiers={[font({ textStyle: 'callout' })]}>
-              1. Load an initialized patch on the Take 5. 2. Pick a parameter. 3. Capture a baseline. 4. Change only that parameter on the Take 5. 5. Capture again. Repeat at minimum, middle and maximum.
+              1. Load an initialized patch on the Take 5. 2. Pick a parameter. 3. Read a baseline. 4. Change only that parameter on the Take 5. 5. Read again. Repeat at minimum, middle and maximum.
             </Text>
             {session.isSimulated ? <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle(colors.candidate)]}>Connected to the simulator: results are not hardware evidence.</Text> : null}
           </Section>
@@ -88,8 +88,8 @@ export default function MappingAssistant() {
             ) : null}
           </Section>
           <Section title="Steps">
-            <Button label={baseline ? 'Recapture baseline' : 'Capture baseline'} onPress={() => { void captureBaseline(); }} modifiers={[disabled(!connected)]} />
-            <Button label="Capture after change" onPress={() => { void captureAfter(); }} modifiers={[disabled(!baseline || !connected)]} />
+            <Button label={baseline ? 'Read baseline again' : 'Read baseline'} onPress={() => { void captureBaseline(); }} modifiers={[disabled(!connected)]} />
+            <Button label="Read after change" onPress={() => { void captureAfter(); }} modifiers={[disabled(!baseline || !connected)]} />
             {error ? <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle(colors.error)]}>{error}</Text> : null}
           </Section>
           <Section title="Results">

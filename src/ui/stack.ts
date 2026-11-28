@@ -9,3 +9,13 @@ export const stackOptions: NativeStackNavigationOptions = {
   headerLargeTitleShadowVisible: false,
   contentStyle: { backgroundColor: colors.grouped },
 };
+
+/** The sheet that explains a panel control. */
+export const helpSheetOptions: NativeStackNavigationOptions = {
+  presentation: 'formSheet',
+  headerShown: false,
+  sheetAllowedDetents: [0.65, 1],
+  sheetGrabberVisible: true,
+  sheetCornerRadius: 34,
+  contentStyle: { backgroundColor: '#1C1C1F' },
+};

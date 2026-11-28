@@ -36,6 +36,8 @@ export type ParameterDefinition = {
   firmware: string;
   sources: string[];
   description?: string;
+  /** For front-panel controls: what it does in plain words, and the User's Guide sentence it rests on with its printed page. */
+  help?: { text: string; quote: string | null; page: number | null };
 };
 
 export const isMapped = (p: ParameterDefinition) => p.storage.encoding !== 'none';

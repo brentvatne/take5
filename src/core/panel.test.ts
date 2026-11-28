@@ -52,3 +52,7 @@ test('the octave scale is marked as inferred', () => {
   expect(formatValue(0, octave)).toBe('-2 ?');
   expect(formatValue(4, octave)).toBe('+2 ?');
 });
+
+test('every panel control has help text', () => {
+  for (const id of panelParameterIds) expect(parameterById(id)?.help?.text).toBeTruthy();
+});

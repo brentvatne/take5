@@ -7,5 +7,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "Research"]
+  "exclude": ["node_modules", "Research", "Docs/take5-redesign-handoff"]
 }

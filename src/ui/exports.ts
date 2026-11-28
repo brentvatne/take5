@@ -19,13 +19,13 @@ export async function shareFile(name: string, content: string | number[], mimeTy
 export async function copyMarkdown(captured: CapturedPatch, displayName: string | null = null, live: LiveState | null = null) {
   await Clipboard.setStringAsync(markdownPatch(captured.patch, captured.exportContext(displayName)));
   Alert.alert('Copied', live && live.changes.size > 0
-    ? 'Changes made on the Take 5 since capture are not in a plain patch export. Capture again for an exact copy.'
+    ? 'Changes made on the Take 5 since the read are not in a plain patch export. Read Sound again for an exact copy.'
     : 'Paste it into any document or assistant.');
 }
 
 export async function copyLiveMarkdown(live: LiveState) {
   await Clipboard.setStringAsync(markdownPatch(live.inferredPatch, live.exportContext));
-  Alert.alert('Copied', 'This is the captured patch with the changes received since, labelled as inferred. Capture again for an exact copy.');
+  Alert.alert('Copied', 'This is the patch as read with the changes received since, labelled as inferred. Read Sound again for an exact copy.');
 }
 
 export function exportActions(captured: CapturedPatch, displayName: string | null = null) {

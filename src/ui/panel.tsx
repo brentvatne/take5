@@ -1,199 +1,537 @@
-import { HStack, Image, RNHostView, Section, Text } from '@expo/ui/swift-ui';
-import { font } from '@expo/ui/swift-ui/modifiers';
-import { Pressable, Text as RNText, useWindowDimensions, View } from 'react-native';
-import {
-  isNeutralRaw, knobPosition, movedControlCount, offPanelParameters, panelCards, panelSection, type PanelControl, type PanelSection,
-} from '../core/panel';
-import type { Patch } from '../core/patch';
-import { bundledSchema, parameterById, type ParameterDefinition } from '../core/schema';
+import { RNHostView, Section, VStack } from '@expo/ui/swift-ui';
+import { listRowBackground, listRowInsets, listRowSeparator } from '@expo/ui/swift-ui/modifiers';
+import { createContext, useContext, type ReactNode } from 'react';
+import { Animated, Pressable, Text as RNText, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { useApp } from '../app-model';
+import { effectRoles, isNeutralRaw, knobPosition, movedControlCount, panelCards, panelSection, type PanelControl } from '../core/panel';
+import { formatValue, type Patch } from '../core/patch';
+import { bundledSchema, parameterById } from '../core/schema';
 import type { LiveState } from '../session/live';
-import { Knob } from './knob';
-import { ConfidenceMark, NavRow, ParameterRow, secondary } from './parts';
+import { Encoder, Knob } from './knob';
+import { tapHaptic, useBreath } from './motion';
 import { useTabRouter, type PatchSourceId } from './patch-source';
-import { colors, useInk } from './theme';
+import { colors, fonts, panel } from './theme';
 
 type Props = { patch: Patch; live: LiveState | null; source: PatchSourceId; changesOnly: boolean };
 
-/** Screens at least this wide get the wide card arrangement (iPad). */
-const WIDE = 700;
+/** Screens at least this wide and tall (iPad) show both screen pages side by side. */
+export const isWideLayout = (width: number, height: number) => width >= 700 && height >= 600;
+
+const Panel = createContext<Props & { open: (id: string) => void }>(null!);
 
 /**
- * The patch drawn as the Take 5's front panel, one list section per card. With `changesOnly`, controls at 0, off or
- * centre are dimmed. Parameters the panel does not show follow as ordinary rows.
+ * The patch drawn as the Take 5's front panel: one card per hardware section, laid out like the panel. With
+ * `changesOnly`, controls at 0, off or centre are dimmed. Sections hidden in Settings are left out.
  */
-export function PanelView(props: Props) {
-  const { patch, live, source, changesOnly } = props;
-  const wide = useWindowDimensions().width >= WIDE;
-  const raw = (id: string) => (live ? live.currentRaw(id) : patch.raw(id));
+export function PanelCards(props: Props) {
+  const { width } = useWindowDimensions();
+  const { hiddenSections } = useApp();
   const router = useTabRouter();
+  const raw = (id: string) => (props.live ? props.live.currentRaw(id) : props.patch.raw(id));
+  // Wide rows wherever they fit, a phone on its side included.
+  const rows = (width >= 700 ? panelCards.wide : panelCards.narrow)
+    .map(row => row.filter(id => !hiddenSections.has(id)))
+    .filter(row => row.length > 0);
+  const open = (id: string) => { tapHaptic(); router.push('help', { src: props.source, id }); };
   return (
-    <>
-      {changesOnly ? (
-        <Section footer={<Text modifiers={[font({ textStyle: 'footnote' }), secondary]}>Dimmed: at 0, off or centre. Not compared with the Basic Program.</Text>}>
-          <Text modifiers={[font({ textStyle: 'headline' })]}>{`${movedControlCount(patch, raw)} controls set`}</Text>
-        </Section>
-      ) : null}
-      {(wide ? panelCards.wide : panelCards.narrow).map(card => (
-        <Section key={card.join()}>
-          <RNHostView matchContents={{ vertical: true }}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 28, rowGap: 18, paddingVertical: 6 }}>
-              {card.map(id => <SectionBlock key={id} section={panelSection(id)} {...props} />)}
-            </View>
-          </RNHostView>
-        </Section>
-      ))}
-      <Section>
-        <HStack spacing={14}>
-          <HStack spacing={5}><ConfidenceMark confidence="documentedCandidate" /><Text modifiers={[font({ textStyle: 'caption' }), secondary]}>Candidate</Text></HStack>
-          <HStack spacing={5}><ConfidenceMark confidence="unknown" /><Text modifiers={[font({ textStyle: 'caption' }), secondary]}>Unmapped</Text></HStack>
-          <HStack spacing={5}><Image systemName="circle.dashed" color={colors.unknown} modifiers={[font({ size: 9 })]} /><Text modifiers={[font({ textStyle: 'caption' }), secondary]}>Unknown or out of range</Text></HStack>
-        </HStack>
-      </Section>
-      <Section title="Not on the panel">
-        {offPanelParameters().map(d => {
-          const v = patch.value(d.id);
-          return v ? <ParameterRow key={d.id} value={v} live={live?.changes.get(d.id)} onPress={() => router.push('parameter', { src: source, id: d.id })} /> : null;
-        })}
-        <NavRow label="Expression inspector" onPress={() => router.push('expression', { src: source })} />
-      </Section>
-    </>
-  );
-}
-
-function SectionBlock({ section, ...props }: Props & { section: PanelSection }) {
-  const ink = useInk();
-  const router = useTabRouter();
-  const caption = section.caption ? props.patch.value(section.caption) : null;
-  return (
-    <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <RNText style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.6, color: ink.secondary }}>{section.title.toUpperCase()}</RNText>
-        {caption ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${caption.definition.name}, ${display(caption.definition, props).text}`}
-            onPress={() => router.push('parameter', { src: props.source, id: caption.id })}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}
-          >
-            <RNText style={{ fontSize: 12, color: ink.secondary }} numberOfLines={1}>{display(caption.definition, props).text}</RNText>
-            <CandidateDot definition={caption.definition} />
-          </Pressable>
+    <Panel.Provider value={{ ...props, open }}>
+      <View style={{ gap: 8 }}>
+        {props.changesOnly ? (
+          <RNText style={{ fontSize: 15, color: colors.secondary, paddingHorizontal: 4 }}>
+            {`${movedControlCount(props.patch, raw)} controls away from 0, off or centre`}
+          </RNText>
         ) : null}
+        {rows.map(row => (
+          <View key={row.join()} style={{ flexDirection: 'row', gap: 8 }}>
+            {row.map(id => <View key={id} style={{ flexGrow: 1 }}><SectionCard id={id} /></View>)}
+          </View>
+        ))}
       </View>
-      {section.rows.map((row, i) => (
-        <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 8, rowGap: 10 }}>
-          {row.label ? <RNText style={{ width: 12, paddingTop: 12, fontSize: 12, fontFamily: 'Menlo', color: ink.secondary }}>{row.label}</RNText> : null}
-          {row.controls.map(c => <Control key={c.id} control={c} {...props} />)}
-        </View>
-      ))}
-    </View>
+    </Panel.Provider>
   );
 }
 
-/** The value to draw: the live value when one arrived after capture, else the captured one. */
-function display(d: ParameterDefinition, { patch, live }: Props) {
-  const change = live?.changes.get(d.id);
-  if (change) return { raw: live!.currentRaw(d.id), text: change.formatted, isLive: true };
-  const v = patch.value(d.id);
-  return { raw: v?.raw ?? null, text: v?.formatted ?? 'unavailable', isLive: false };
+/** The panel cards as one row of a SwiftUI List, for screens that show them among other list sections. */
+export function PanelView(props: Props) {
+  return (
+    <Section>
+      <VStack modifiers={[listRowBackground('#00000000'), listRowSeparator('hidden'), listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 })]}>
+        <RNHostView matchContents={{ vertical: true }}><PanelCards {...props} /></RNHostView>
+      </VStack>
+    </Section>
+  );
 }
 
-function Control({ control, ...props }: Props & { control: PanelControl }) {
-  const ink = useInk();
-  const router = useTabRouter();
-  const d = parameterById(control.id);
-  if (!d) return null;
-  const { raw, text, isLive } = display(d, props);
-  const dimmed = props.changesOnly && raw !== null && isNeutralRaw(d.id, raw);
-  // Only the artwork fades, so labels and values stay readable.
-  const fade = dimmed ? { opacity: 0.3 } : null;
-  const valueStyle = { fontSize: 12, fontFamily: 'Menlo', color: isLive ? ink.accent : raw === null ? ink.secondary : ink.text };
-  const labelStyle = { fontSize: 11, color: ink.secondary };
-  const open = () => router.push('parameter', { src: props.source, id: d.id });
-  const a11y = { accessibilityRole: 'button' as const, accessibilityLabel: `${d.name}, ${text}${d.confidence === 'documentedCandidate' ? ', candidate mapping' : ''}`, onPress: open };
-
-  switch (control.kind) {
-    case 'knob': {
-      const size = control.large ? 64 : 40;
-      const pos = knobPosition(d, raw);
+function SectionCard({ id }: { id: string }) {
+  switch (id) {
+    case 'oscillators': return <Oscillators />;
+    case 'mixer': return <Mixer />;
+    case 'filter': return <Filter />;
+    case 'envelopes': return <Envelopes />;
+    case 'lfo': return <LFO />;
+    case 'modulation': return <Modulation />;
+    case 'clock': return <DarkCard title="Clock"><Row>{controls('clock').map(c => <Control key={c.id} control={c} width={90} />)}</Row></DarkCard>;
+    case 'arp':
       return (
-        <Pressable {...a11y} style={{ alignItems: 'center', width: control.large ? 72 : 54}}>
-          <View>
-            <View style={fade}><Knob size={size} position={pos?.value ?? null} origin={pos?.origin} /></View>
-            <View style={{ position: 'absolute', top: 0, right: -4 }}><CandidateDot definition={d} /></View>
-          </View>
-          <RNText style={[labelStyle, { marginTop: 4 }, control.large && { fontSize: 12, fontWeight: '600', color: ink.text }]}>{control.label}</RNText>
-          <RNText style={[valueStyle, { textAlign: 'center' }, control.large && { fontSize: 14 }]} numberOfLines={2}>{text}</RNText>
-        </Pressable>
+        <DarkCard title="Arpeggiator" left={<HeaderButton id="arp.on" text="On" align="left" />}>
+          <Row>{controls('arp').filter(c => c.kind !== 'toggle').map(c => <Control key={c.id} control={c} width={96} />)}</Row>
+        </DarkCard>
       );
-    }
-    case 'steps': {
-      const [min, max] = d.storedRange ?? [0, 0];
+    case 'effect': return <Effect />;
+    case 'reverb':
       return (
-        <Pressable {...a11y} style={{ alignItems: 'center', minWidth: 64, paddingTop: 8}}>
-          <View style={[{ flexDirection: 'row', gap: 5, height: 24, alignItems: 'center' }, fade]}>
-            {Array.from({ length: max - min + 1 }, (_, i) => <Dot key={i} on={raw === min + i} />)}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-            <RNText style={labelStyle}>{control.label}</RNText>
-            <CandidateDot definition={d} />
-          </View>
-          <RNText style={valueStyle}>{text}</RNText>
-        </Pressable>
+        <DarkCard title="Reverb" left={<HeaderButton id="reverb.on" text="On" align="left" />}>
+          <Row>{panelSection('reverb').rows[1].controls.map(c => <Control key={c.id} control={c} size={38} width={68} />)}</Row>
+        </DarkCard>
       );
-    }
-    case 'toggle':
-      return (
-        <Pressable {...a11y} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center'}}>
-          {/* Only 1 is On; any other value is shown as unknown, as the formatter does not call it On or Off. */}
-          <View style={fade}><Dot on={raw === 1} unknown={raw !== 0 && raw !== 1} /></View>
-          <RNText style={{ fontSize: 12, color: raw === 1 ? ink.text : ink.secondary }}>{control.label}</RNText>
-          <CandidateDot definition={d} />
-        </Pressable>
-      );
-    case 'choice': {
-      const labels = bundledSchema.enums[d.display.enum ?? '']?.labels ?? [];
-      return (
-        <Pressable {...a11y} style={{ gap: 3, minWidth: 64}}>
-          {labels.map((label, i) => (
-            <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <View style={fade}><Dot on={raw === i} small /></View>
-              <RNText style={{ fontSize: 11, color: raw === i ? (isLive ? ink.accent : ink.text) : ink.secondary }}>{label}</RNText>
-              {i === 0 ? <CandidateDot definition={d} /> : null}
-            </View>
-          ))}
-          {raw === null || raw >= labels.length ? <RNText style={valueStyle}>{text}</RNText> : null}
-        </Pressable>
-      );
-    }
-    case 'text':
-      return (
-        <Pressable {...a11y} style={{ alignSelf: 'center'}}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <RNText style={labelStyle}>{control.label}</RNText>
-            <CandidateDot definition={d} />
-          </View>
-          <RNText style={{ fontSize: 13, color: isLive ? ink.accent : ink.text }}>{text}</RNText>
-        </Pressable>
-      );
+    case 'character': return <DarkCard title="Character"><Row>{controls('character').map(c => <Control key={c.id} control={c} width={80} />)}</Row></DarkCard>;
+    default: return null;
   }
 }
 
-function Dot({ on, unknown = false, small = false }: { on: boolean; unknown?: boolean; small?: boolean }) {
-  const ink = useInk();
-  const size = small ? 7 : 8;
+const controls = (section: string) => panelSection(section).rows.flatMap(r => r.controls);
+const find = (section: string, id: string) => controls(section).find(c => c.id === id)!;
+
+// Values
+
+/** The value to draw and, after a live change, the value as read. */
+function useValue(id: string) {
+  const { patch, live, changesOnly } = useContext(Panel);
+  const d = parameterById(id)!;
+  const oldRaw = patch.raw(id);
+  const change = live?.changes.get(id);
+  const raw = change ? live!.currentRaw(id) : oldRaw;
+  const text = change ? change.formatted : oldRaw === null ? '—' : formatValue(oldRaw, d);
+  const oldText = oldRaw === null ? '—' : formatValue(oldRaw, d);
+  const dimmed = changesOnly && raw !== null && isNeutralRaw(id, raw);
+  return { d, raw, oldRaw, text, oldText, isLive: !!change, dimmed, candidate: d.confidence === 'documentedCandidate' };
+}
+
+const silk = (size = 12) => ({ fontFamily: fonts.silkscreen, fontSize: size, lineHeight: size + 2, color: panel.silkscreen });
+const mono = { fontFamily: fonts.mono, fontSize: 12, lineHeight: 14, color: panel.value };
+
+function Silk({ text, size = 12 }: { text: string; size?: number }) {
+  return <RNText style={silk(size)} numberOfLines={1}>{text.toUpperCase()}</RNText>;
+}
+
+/** A fine dotted underline marks a candidate (documented, unconfirmed) mapping. */
+function Unconfirmed({ candidate, children }: { candidate: boolean; children: ReactNode }) {
+  if (!candidate) return children;
   return (
-    <View style={{
-      width: size, height: size, borderRadius: size / 2,
-      backgroundColor: on ? ink.accent : 'transparent',
-      borderWidth: on ? 0 : 1, borderColor: unknown ? ink.unknown : ink.secondary, borderStyle: unknown ? 'dashed' : 'solid',
+    <View style={{ paddingBottom: 2 }}>
+      {children}
+      {/* Absolute, so the dots take the label's width and never widen it. */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, flexDirection: 'row', gap: 2, overflow: 'hidden' }}>
+        {DOTS.map(i => <View key={i} style={{ width: 1, height: 1, backgroundColor: panel.candidateUnderline }} />)}
+      </View>
+    </View>
+  );
+}
+const DOTS = Array.from({ length: 60 }, (_, i) => i);
+
+/** One line: the value, or after a live change old→new with the old value grey, in the same slot so rows never grow. */
+function Value({ id }: { id: string }) {
+  const v = useValue(id);
+  const pair = `${v.oldText}→${v.text}`;
+  return (
+    <Unconfirmed candidate={v.candidate}>
+      {v.isLive && pair.length <= 9 ? (
+        <RNText style={mono} numberOfLines={1}><RNText style={{ color: panel.muted }}>{v.oldText}</RNText><RNText style={{ color: colors.live }}>{`→${v.text}`}</RNText></RNText>
+      ) : (
+        <RNText style={[mono, v.isLive && { color: colors.live }]} numberOfLines={1}>{v.text}</RNText>
+      )}
+    </Unconfirmed>
+  );
+}
+
+function spoken(id: string, v: ReturnType<typeof useValue>, label: string) {
+  return `${label}, ${v.text}${v.isLive ? `, was ${v.oldText}` : ''}${v.candidate ? ', candidate mapping' : ''}`;
+}
+
+// Controls
+
+function Control({ control, size = 40, width = 58 }: { control: PanelControl; size?: number; width?: number }) {
+  switch (control.kind) {
+    case 'knob': return <KnobControl control={control} size={control.large ? 96 : size} width={width} />;
+    case 'steps': return <OctaveControl control={control} width={width + 12} />;
+    case 'toggle': return <ToggleControl control={control} box={size} width={width} />;
+    case 'choice': return <ShapeChoice control={control} />;
+    case 'text': return <TypeReadout control={control} box={size} />;
+  }
+}
+
+function Pressed({ id, label, style, children }: { id: string; label: string; style?: ViewStyle; children: ReactNode }) {
+  const { open } = useContext(Panel);
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => open(id)} style={style}>{children}</Pressable>;
+}
+
+const WAVE_GLYPHS = { sine: 'M1 5C3 0 5 0 7 4.5S11 9 13 4', saw: 'M1 8L6 1V8L11 1V8', widePulse: 'M1 8V1H7V8H13V1', narrowPulse: 'M1 8V1H3V8H13V1' };
+const Glyph = ({ d, style }: { d: string; style: ViewStyle }) => (
+  <Svg width={14} height={9} viewBox="0 0 14 9" style={[{ position: 'absolute' }, style]}>
+    <Path d={d} fill="none" stroke={panel.silkscreen} strokeWidth={1.2} strokeLinejoin="round" strokeLinecap="round" />
+  </Svg>
+);
+
+function KnobControl({ control, size, width }: { control: Extract<PanelControl, { kind: 'knob' }>; size: number; width: number }) {
+  const v = useValue(control.id);
+  const pos = knobPosition(v.d, v.raw);
+  const ghost = v.isLive ? knobPosition(v.d, v.oldRaw)?.value ?? null : undefined;
+  // Oscillator Shape knobs carry the waveforms they morph through, as printed on the panel: sine at the start,
+  // sawtooth upper left, wide pulse upper right, narrow pulse at the end.
+  const isShape = /^osc\d\.shape$/.test(control.id);
+  const role = effectRole(control.id);
+  const knob = <Knob size={size} position={pos?.value ?? null} ghost={ghost} ring={!!control.large} />;
+  return (
+    <Pressed id={control.id} label={spoken(control.id, v, control.label)} style={{ width: control.large ? 110 : Math.max(width, isShape ? size + 34 : 0), alignItems: 'center', gap: 3 }}>
+      <View style={v.dimmed ? { opacity: 0.3 } : null}>
+        {isShape ? (
+          <View style={{ width: size + 32, height: size, alignItems: 'center' }}>
+            {knob}
+            <Glyph d={WAVE_GLYPHS.sine} style={{ left: 0, top: size - 8 }} />
+            <Glyph d={WAVE_GLYPHS.saw} style={{ left: 0, top: -1 }} />
+            <Glyph d={WAVE_GLYPHS.widePulse} style={{ left: size + 18, top: -1 }} />
+            <Glyph d={WAVE_GLYPHS.narrowPulse} style={{ left: size + 18, top: size - 8 }} />
+          </View>
+        ) : knob}
+      </View>
+      <Silk text={control.label} size={control.large ? 13 : 12} />
+      {role !== undefined ? <RNText style={oledSmall} numberOfLines={1}>{role?.toUpperCase() ?? ' '}</RNText> : null}
+      <Value id={control.id} />
+    </Pressed>
+  );
+}
+
+/** The knob's job for the selected effect, in the screen's type; blank for None. Undefined for other knobs. */
+function useEffectRole(id: string): string | null | undefined {
+  const { patch, live } = useContext(Panel);
+  const i = ['fx.time', 'fx.mix', 'fx.misc'].indexOf(id);
+  if (i < 0) return undefined;
+  const raw = live ? live.currentRaw('fx.type') : patch.raw('fx.type');
+  const type = raw === null ? null : bundledSchema.enums.fxType.labels[raw];
+  return (type && effectRoles[type]?.[i]) ?? null;
+}
+const effectRole = useEffectRole;
+
+const oledSmall = {
+  height: 13, fontFamily: fonts.oled, fontSize: 11, lineHeight: 13, color: panel.oledField,
+  textShadowColor: '#6FA8FF99', textShadowRadius: 5, textShadowOffset: { width: 0, height: 0 },
+};
+
+function OctaveControl({ control, width }: { control: PanelControl; width: number }) {
+  const v = useValue(control.id);
+  const range = v.d.storedRange;
+  const index = v.raw !== null && range ? v.raw - range[0] : null;
+  return (
+    <Pressed id={control.id} label={spoken(control.id, v, `${v.d.name}`)} style={{ width, alignItems: 'center', gap: 2 }}>
+      <View style={v.dimmed ? { opacity: 0.3 } : null}><Encoder index={index} /></View>
+      <Silk text={control.label} />
+      <Value id={control.id} />
+    </Pressed>
+  );
+}
+
+/** A panel button: lit red when on, breathing; dark when off. */
+export function LitButton({ lit, width = 30, height = 22 }: { lit: boolean; width?: number; height?: number }) {
+  const breath = useBreath();
+  if (!lit) {
+    return (
+      <View style={{ width, height, borderRadius: 4, backgroundColor: panel.unlitButton, borderWidth: 1, borderColor: panel.unlitButtonEdge, borderBottomWidth: 3, borderBottomColor: '#141416' }} />
+    );
+  }
+  return (
+    <Animated.View style={{
+      width, height, borderRadius: 4, backgroundColor: panel.litButton, borderWidth: 1, borderColor: panel.litButtonEdge, opacity: breath,
+      shadowColor: '#E0302A', shadowOpacity: 0.6, shadowRadius: 5, shadowOffset: { width: 0, height: 0 },
+    }}>
+      <View style={{ flex: 1, margin: 2, borderRadius: 3, backgroundColor: panel.litButtonGlow, opacity: 0.25 }} />
+    </Animated.View>
+  );
+}
+
+function LED({ lit, color = panel.led }: { lit: boolean; color?: string }) {
+  const breath = useBreath();
+  if (!lit) return <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: panel.ledOff }} />;
+  return (
+    <Animated.View style={{
+      width: 6, height: 6, borderRadius: 3, backgroundColor: color, opacity: breath,
+      shadowColor: color, shadowOpacity: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 0 },
     }} />
   );
 }
 
-/** Marks a value whose byte mapping is a documented candidate, not yet confirmed by fixtures. */
-function CandidateDot({ definition }: { definition: ParameterDefinition }) {
-  const ink = useInk();
-  if (definition.confidence !== 'documentedCandidate') return null;
-  return <View accessibilityLabel="Candidate mapping" style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: ink.candidate }} />;
+function ToggleControl({ control, box, width }: { control: PanelControl; box: number; width: number }) {
+  const v = useValue(control.id);
+  // Only 1 is On; any other value is unknown and draws neither lit nor plainly off.
+  const unknown = v.raw !== 0 && v.raw !== 1;
+  return (
+    <Pressed id={control.id} label={spoken(control.id, v, control.label)} style={{ width, alignItems: 'center', gap: 3 }}>
+      <View style={[{ height: box, justifyContent: 'center' }, (v.dimmed || unknown) && { opacity: 0.3 }]}><LitButton lit={v.raw === 1} /></View>
+      <Unconfirmed candidate={v.candidate}><Silk text={control.label} /></Unconfirmed>
+      <View style={{ height: 14 }} />
+    </Pressed>
+  );
+}
+
+/** A button in a card's header, such as On or Clk sync, with its label beside it. */
+function HeaderButton({ id, text, align }: { id: string; text: string; align: 'left' | 'right' }) {
+  const v = useValue(id);
+  const label = <Unconfirmed candidate={v.candidate}><Silk text={text} /></Unconfirmed>;
+  const key = <View style={v.raw !== 0 && v.raw !== 1 ? { opacity: 0.3 } : null}><LitButton lit={v.raw === 1} width={26} height={18} /></View>;
+  return (
+    <Pressed id={id} label={spoken(id, v, text)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: align === 'left' ? 'flex-start' : 'flex-end' }}>
+      {align === 'left' ? <>{key}{label}</> : <>{label}{key}</>}
+    </Pressed>
+  );
+}
+
+const LFO_GLYPHS: Record<string, string> = {
+  Triangle: 'M1 9L5 2L9 9L13 2', Sawtooth: 'M1 9L7 2V9L13 2V9', 'Reverse Sawtooth': 'M1 2L7 9V2L13 9V2', Square: 'M1 9V2H7V9H13V2', 'S&H': 'M1 6H4V2H7V8H10V4H13',
+};
+
+function ShapeChoice({ control }: { control: PanelControl }) {
+  const v = useValue(control.id);
+  const labels = bundledSchema.enums[v.d.display.enum ?? '']?.labels ?? [];
+  return (
+    <Pressed id={control.id} label={spoken(control.id, v, `${v.d.name}`)}>
+      <Unconfirmed candidate={v.candidate}>
+        <View style={[{ gap: 3, paddingRight: 6, paddingBottom: 2 }, v.dimmed && { opacity: 0.3 }]}>
+          {labels.map((l, i) => (
+            <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 14 }}>
+              <LED lit={i === v.raw} />
+              {LFO_GLYPHS[l] ? (
+                <Svg width={14} height={11} viewBox="0 0 14 11"><Path d={LFO_GLYPHS[l]} fill="none" stroke={panel.silkscreen} strokeWidth={1.3} strokeLinejoin="round" strokeLinecap="round" /></Svg>
+              ) : <RNText style={{ fontFamily: fonts.silkscreenSemibold, fontSize: 11, color: panel.silkscreen }}>{l}</RNText>}
+            </View>
+          ))}
+        </View>
+      </Unconfirmed>
+    </Pressed>
+  );
+}
+
+/** The effect type on a small screen; fixed width, sized for "Rotating Speaker", so switching type moves nothing. */
+function TypeReadout({ control, box }: { control: PanelControl; box: number }) {
+  const v = useValue(control.id);
+  return (
+    <Pressed id={control.id} label={spoken(control.id, v, 'Effect type')} style={{ width: 136, flexShrink: 0, alignItems: 'center', gap: 3 }}>
+      <View style={{ height: box, justifyContent: 'center' }}>
+        <View style={{ width: 128, paddingVertical: 3, borderRadius: 2, backgroundColor: panel.glass }}>
+          <RNText numberOfLines={1} style={{
+            textAlign: 'center', fontFamily: fonts.oled, fontSize: 14, lineHeight: 17, color: v.isLive ? colors.live : panel.oledName,
+            textShadowColor: panel.oledNameGlow, textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 },
+          }}>{v.text}</RNText>
+        </View>
+      </View>
+      <Unconfirmed candidate={v.candidate}><Silk text={control.label} /></Unconfirmed>
+      {/* The role line and value slot of the knobs beside it, so the labels share a baseline. */}
+      <View style={{ height: 13 + 3 + 14 }} />
+    </Pressed>
+  );
+}
+
+// Cards
+
+/** A voice section (Oscillators, Mixer, Filter, Envelopes): blue-grey, title at the bottom. */
+function VoiceCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={{ flexGrow: 1, gap: 4, paddingTop: 12, paddingHorizontal: 10, paddingBottom: 8, borderRadius: 10, backgroundColor: panel.voiceCard }}>
+      <View style={{ flexGrow: 1, justifyContent: 'center' }}>{children}</View>
+      <View style={{ alignItems: 'center', paddingTop: 12 }}><Silk text={title} size={19} /></View>
+    </View>
+  );
+}
+
+/** The other sections: dark, title at the top with the section's own buttons either side of it. */
+function DarkCard({ title, left, right, children }: { title: string; left?: ReactNode; right?: ReactNode; children: ReactNode }) {
+  return (
+    <View style={{ flexGrow: 1, gap: 24, paddingTop: 12, paddingHorizontal: 12, paddingBottom: 14, borderRadius: 10, backgroundColor: panel.darkCard }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ width: 96 }}>{left}</View>
+        <Silk text={title} size={15} />
+        <View style={{ width: 96, alignItems: 'flex-end' }}>{right}</View>
+      </View>
+      <View style={{ flexGrow: 1, justifyContent: 'center' }}>{children}</View>
+    </View>
+  );
+}
+
+const Row = ({ children }: { children: ReactNode }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around' }}>{children}</View>
+);
+const Column = ({ children }: { children: ReactNode }) => <View style={{ alignItems: 'center', gap: 10 }}>{children}</View>;
+
+function Oscillators() {
+  // Every control sits in a cell of the same height, bottom-aligned, so Octave, Pitch and Shape line up across each
+  // row; Sync sits in its own column, centred between the two rows, as on the panel.
+  const cell = (child: ReactNode) => <View style={{ height: 100, justifyContent: 'flex-end' }}>{child}</View>;
+  const row = (n: number) => (
+    <View key={n} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+      <View style={{ width: 18, height: 80, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ transform: [{ rotate: '-90deg' }], width: 60, alignItems: 'center' }}><Silk text={`Osc ${n}`} size={13} /></View>
+      </View>
+      {cell(<Control control={find('oscillators', `osc${n}.octave`)} />)}
+      {cell(<Control control={find('oscillators', `osc${n}.fine`)} width={70} />)}
+    </View>
+  );
+  return (
+    <VoiceCard title="Oscillators">
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ gap: 10 }}>{row(1)}{row(2)}</View>
+        <Control control={find('oscillators', 'osc.sync')} width={70} />
+        <View style={{ gap: 10 }}>
+          {cell(<Control control={find('oscillators', 'osc1.shape')} width={74} />)}
+          {cell(<Control control={find('oscillators', 'osc2.shape')} width={74} />)}
+        </View>
+      </View>
+    </VoiceCard>
+  );
+}
+
+function Mixer() {
+  return (
+    <VoiceCard title="Mixer">
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+        <Column><Control control={find('mixer', 'mixer.osc1')} /><Control control={find('mixer', 'mixer.osc2')} /></Column>
+        <Control control={find('mixer', 'osc.fm')} width={64} />
+        <Column><Control control={find('mixer', 'mixer.sub')} /><Control control={find('mixer', 'mixer.noise')} /></Column>
+      </View>
+    </VoiceCard>
+  );
+}
+
+function Filter() {
+  return (
+    <VoiceCard title="Filter">
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 }}>
+        <Column><Control control={find('filter', 'filter.resonance')} width={84} /><Control control={find('filter', 'filter.drive')} width={84} /></Column>
+        <Control control={find('filter', 'filter.cutoff')} />
+      </View>
+    </VoiceCard>
+  );
+}
+
+/** Routing as the panel shows it: destination LEDs beside each envelope, stepped by the Env Routing button. */
+const ENV_DESTINATIONS: Record<number, string[]> = { 1: ['Filter', 'Aux'], 2: ['Amp', 'Filter+Amp', 'Filter+Gate'] };
+const litDestination = (n: number, routing: number | null) => (routing === null ? -1 : n === 1 ? (routing === 0 ? 0 : 1) : routing);
+
+function Envelopes() {
+  const routing = useValue('env.routing');
+  const head = (n: number) => (
+    <Pressed id="env.routing" label={`Env ${n} routing, ${ENV_DESTINATIONS[n][litDestination(n, routing.raw)] ?? 'unknown'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 4 }}>
+      <Silk text={`Env ${n}`} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {ENV_DESTINATIONS[n].map((dest, i) => {
+          const lit = i === litDestination(n, routing.raw);
+          const text = <RNText style={{ fontFamily: fonts.silkscreenSemibold, fontSize: 11, lineHeight: 13, color: routing.isLive && lit ? colors.live : panel.silkscreen }}>{dest}</RNText>;
+          return (
+            <View key={dest} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <LED lit={lit} />
+              {lit ? <Unconfirmed candidate={routing.candidate}>{text}</Unconfirmed> : text}
+            </View>
+          );
+        })}
+      </View>
+    </Pressed>
+  );
+  return (
+    <VoiceCard title="Envelopes">
+      <View style={{ gap: 12 }}>
+        {[1, 2].map(n => (
+          <View key={n} style={{ gap: 12 }}>
+            {head(n)}
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 2 }}>
+              {panelSection('envelopes').rows[n - 1].controls.map(c => <Control key={c.id} control={c} size={36} width={58} />)}
+            </View>
+          </View>
+        ))}
+        <Pressed id="env.routing" label="Env routing" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 }}>
+          <LitButton lit={false} />
+          <Silk text="Env routing" />
+        </Pressed>
+      </View>
+    </VoiceCard>
+  );
+}
+
+function LFO() {
+  const half = (n: number) => {
+    const row = panelSection('lfo').rows[n - 1].controls;
+    const sync = row.find(c => c.kind === 'toggle')!;
+    return (
+      <View style={{ flexGrow: 1, gap: 22 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Silk text={n === 1 ? 'LFO 1: Global' : 'LFO 2: Per voice'} />
+          <HeaderButton id={sync.id} text="Sync" align="right" />
+        </View>
+        <View style={{ flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' }}>
+          {row.filter(c => c.kind !== 'toggle').map(c => <Control key={c.id} control={c} size={38} width={62} />)}
+        </View>
+      </View>
+    );
+  };
+  return (
+    <View style={{ flexGrow: 1, flexDirection: 'row', gap: 10, padding: 12, borderRadius: 10, backgroundColor: panel.darkCard }}>
+      {half(1)}
+      <View style={{ width: 1, backgroundColor: '#FFFFFF33' }} />
+      {half(2)}
+    </View>
+  );
+}
+
+/** Active routes as source → destination with a bipolar amount bar, like a patch cable. */
+function Modulation() {
+  const { patch, source } = useContext(Panel);
+  const router = useTabRouter();
+  const routes = patch.modulationRoutes.filter(r => r.isActive);
+  const total = patch.modulationRoutes.length;
+  const right = <RNText style={{ fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{`${routes.length} of ${total}`}</RNText>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Modulation, ${routes.length} of ${total} slots active`} onPress={() => { tapHaptic(); router.push('modulation', { src: source }); }} style={{ flexGrow: 1 }}>
+      <DarkCard title="Modulation" right={right}>
+        <View>
+          {routes.map(r => (
+            <View key={r.slot} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 36, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: '#FFFFFF12' }}>
+              <RNText style={{ width: 16, fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{String(r.slot)}</RNText>
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <View style={{ flexShrink: 1 }}><Silk text={r.sourceName()} /></View>
+                <Svg width={18} height={8} viewBox="0 0 18 8"><Path d="M0 4H16M12 1L16 4L12 7" fill="none" stroke="#C5C6CF" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" /></Svg>
+                <View style={{ flexShrink: 1 }}><Silk text={r.destinationName()} /></View>
+              </View>
+              <AmountBar amount={r.amount} />
+              <RNText style={{ width: 34, textAlign: 'right', fontFamily: fonts.mono, fontSize: 12, color: panel.value }}>
+                {r.amount === null ? '?' : r.amount > 0 ? `+${r.amount}` : String(r.amount)}
+              </RNText>
+            </View>
+          ))}
+          <RNText style={{ paddingTop: 10, paddingHorizontal: 4, fontSize: 12, color: panel.muted }}>
+            {routes.length === total ? 'No empty slots' : `${total - routes.length} empty slots`}
+          </RNText>
+        </View>
+      </DarkCard>
+    </Pressable>
+  );
+}
+
+function AmountBar({ amount }: { amount: number | null }) {
+  if (amount === null) return <View style={{ width: 90, height: 6, borderRadius: 3, borderWidth: 1, borderStyle: 'dashed', borderColor: panel.muted }} />;
+  const w = Math.min(1, Math.abs(amount) / 127) * 45;
+  return (
+    <View style={{ width: 90, height: 6, borderRadius: 3, backgroundColor: '#1A1A1D', borderWidth: 1, borderColor: '#3A3B40' }}>
+      <View style={{ position: 'absolute', left: 43.5, top: -4, width: 1, height: 12, backgroundColor: panel.muted }} />
+      <View style={{
+        position: 'absolute', top: -1, height: 6, borderRadius: 3, backgroundColor: colors.cutoff, width: w, left: amount >= 0 ? 44 : 44 - w,
+        shadowColor: colors.cutoff, shadowOpacity: 0.55, shadowRadius: 3, shadowOffset: { width: 0, height: 0 },
+      }} />
+    </View>
+  );
+}
+
+function Effect() {
+  const [onRow, knobs] = panelSection('effect').rows;
+  return (
+    <DarkCard title="Effect" left={<HeaderButton id="fx.on" text="On" align="left" />} right={<HeaderButton id="fx.sync" text="Clk sync" align="right" />}>
+      <Row>{[onRow.controls[1], ...knobs.controls].map(c => <Control key={c.id} control={c} width={72} />)}</Row>
+    </DarkCard>
+  );
 }
