@@ -12,7 +12,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.brentvatne.take5inspector",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDisplayName": "Take 5"
       }
     },
     "plugins": [
