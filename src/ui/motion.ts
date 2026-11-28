@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
+import { Easing, makeMutable, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 /** Light impact, for every button press. */
 export const tapHaptic = () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); };
@@ -17,19 +18,26 @@ export function useReduceMotion(): boolean {
   return reduce;
 }
 
-/** One shared cycle, so every lit element breathes in step: 60% to 100% and back over 2.4 s. */
-const breath = new Animated.Value(1);
+/** One shared cycle on the UI thread, so every lit element breathes in step: 60% to 100% and back over 2.4 s. */
+const breath = makeMutable(1);
 let breathing = false;
 function startBreathing() {
   if (breathing) return;
   breathing = true;
-  const half = { duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true };
-  Animated.loop(Animated.sequence([Animated.timing(breath, { toValue: 0.6, ...half }), Animated.timing(breath, { toValue: 1, ...half })])).start();
+  const half = { duration: 1200, easing: Easing.inOut(Easing.sin) };
+  breath.value = withRepeat(withSequence(withTiming(0.6, half), withTiming(1, half)), -1);
 }
 
-/** The opacity for a lit button or LED: breathing, or still at full under Reduce Motion. */
-export function useBreath(): Animated.Value | number {
-  const reduce = useReduceMotion();
+/**
+ * The opacity of a lit key or LED: fades in or out over 200 ms as it turns on or off, and breathes while on. Still at
+ * full under Reduce Motion.
+ */
+export function useLitStyle(lit: boolean) {
+  const reduce = useReducedMotion();
+  const on = useSharedValue(lit ? 1 : 0);
   useEffect(() => { if (!reduce) startBreathing(); }, [reduce]);
-  return reduce ? 1 : breath;
+  useEffect(() => {
+    on.value = reduce ? (lit ? 1 : 0) : withTiming(lit ? 1 : 0, { duration: 200 });
+  }, [lit, on, reduce]);
+  return useAnimatedStyle(() => ({ opacity: on.value * (reduce ? 1 : breath.value) }));
 }
