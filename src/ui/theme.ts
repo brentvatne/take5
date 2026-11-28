@@ -6,8 +6,6 @@ export const colors = {
   fixture: '#3CC274',
   candidate: '#E0A12B',
   unknown: '#48484A',
-  simulatedBackground: '#2A1F45',
-  simulatedText: '#B99BFF',
   error: '#FF6B5E',
   secondary: '#EBEBF599',
   separator: '#38383A',

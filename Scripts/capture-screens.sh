@@ -31,7 +31,7 @@ taplabel() { "$AD" press "label=\"$1\"" >/dev/null 2>&1 || fail "tap $1"; settle
 goback() { "$AD" back >/dev/null 2>&1 || "$AD" press 'label="Back"' >/dev/null 2>&1 || fail back; }
 seen() { "$AD" find text "$1" exists --first >/dev/null 2>&1; }
 # Chooses an item from the Patch screen's … menu.
-menu() { taplabel More; tap "$1"; }
+menu() { tapid more; tap "$1"; }
 # Scrolls until text containing $1 is on screen, looking down first and then up.
 reveal() {
   for dir in down up; do
@@ -66,9 +66,9 @@ done
 
 top
 # The screen's second page: the envelope scope. Tap the screen to flip it, and again to flip back.
-"$AD" press 200 185 >/dev/null 2>&1 || fail "flip screen"; settle
+"$AD" press 200 175 >/dev/null 2>&1 || fail "flip screen"; settle
 shot screen-scope
-"$AD" press 200 185 >/dev/null 2>&1 || fail "flip screen back"; settle
+"$AD" press 200 175 >/dev/null 2>&1 || fail "flip screen back"; settle
 reveal "Cutoff"
 tap "Cutoff"
 shot help-sheet
@@ -106,7 +106,7 @@ shot expression
 goback; settle
 top
 
-taplabel More
+tapid more
 shot more-menu
 tap "Export"
 shot export-menu

@@ -1,6 +1,7 @@
 import { RNHostView } from '@expo/ui/swift-ui';
 import { View } from 'react-native';
-import Svg, { Circle, G, Line, Path } from 'react-native-svg';
+import { useId } from 'react';
+import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 import { knobPosition } from '../core/panel';
 import type { ParameterDefinition } from '../core/schema';
 import { colors, panel } from './theme';
@@ -16,12 +17,14 @@ function point(c: number, r: number, angle: number) {
 /**
  * A Take 5 knob: 11 printed ticks that never move, a black body, a grey cap and a two-tone pointer at `position`
  * (0–1 of the stored range). `ghost` draws a soft orange pointer at the position before a live change. `ring` draws the
- * Cutoff knob's orange ring and ticks. A null position draws a dashed outline with no pointer, so an unknown value never
+ * Cutoff knob, drawn like the app icon. A null position draws a dashed outline with no pointer, so an unknown value never
  * looks like zero. Without `ticks` (list rows) only the knob itself is drawn.
  */
 export function Knob({ size, position, ghost, ring = false, ticks = true }: {
   size: number; position: number | null; ghost?: number | null; ring?: boolean; ticks?: boolean;
 }) {
+  const gradient = `k${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  if (ring) return <CutoffKnob size={size} position={position} ghost={ghost} id={gradient} />;
   const c = size / 2;
   const body = ticks ? c * 0.66 : c - 0.5, cap = body * 0.62;
   const tickColor = ring ? colors.cutoff : panel.tick;
@@ -57,6 +60,56 @@ export function Knob({ size, position, ghost, ring = false, ticks = true }: {
               </>
             );
           })()}
+        </>
+      )}
+    </Svg>
+  );
+}
+
+/**
+ * The Cutoff knob, drawn like the app icon: orange ticks outside an orange ring, a shaded black body and grey cap, and
+ * a short grey indicator stub at the cap's edge.
+ */
+function CutoffKnob({ size, position, ghost, id }: { size: number; position: number | null; ghost?: number | null; id: string }) {
+  const c = size / 2;
+  // Proportions measured from assets/icon.png, scaled so the ticks' outer ends touch the edge.
+  const body = c * 0.62, cap = c * 0.395, stroke = round(size * 0.037);
+  const ticks = Array.from({ length: 11 }, (_, i) => {
+    const a = angleOf(i / 10), from = point(c, c * 0.776, a), to = point(c, c * 0.963, a);
+    return `M${from.x} ${from.y}L${to.x} ${to.y}`;
+  }).join('');
+  const stub = (fraction: number) => {
+    const a = angleOf(fraction);
+    return { from: point(c, cap * 0.95, a), to: point(c, cap * 1.25, a) };
+  };
+  return (
+    <Svg width={size} height={size}>
+      <Defs>
+        <RadialGradient id={`${id}b`} cx="50%" cy="35%" r="65%">
+          <Stop offset="0" stopColor="#232327" />
+          <Stop offset="1" stopColor="#0E0E10" />
+        </RadialGradient>
+        <RadialGradient id={`${id}c`} cx="40%" cy="35%" r="70%">
+          <Stop offset="0" stopColor="#E6E7EB" />
+          <Stop offset="1" stopColor="#B3B4BA" />
+        </RadialGradient>
+      </Defs>
+      <Path d={ticks} stroke={colors.cutoff} strokeWidth={stroke} strokeLinecap="round" />
+      <Circle cx={c} cy={c} r={round(c * 0.709)} fill="none" stroke={colors.cutoff} strokeWidth={round(size * 0.035)} />
+      {position === null ? (
+        <Circle cx={c} cy={c} r={round(body)} fill="none" stroke={panel.muted} strokeWidth={1.5} strokeDasharray="3 3" />
+      ) : (
+        <>
+          <Circle cx={c} cy={c} r={round(body)} fill={`url(#${id}b)`} stroke="#2C2C30" strokeWidth={1} />
+          {ghost !== undefined && ghost !== null && ghost !== position ? (() => {
+            const g = stub(ghost);
+            return <Line x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} stroke={colors.live} strokeOpacity={0.85} strokeWidth={stroke} strokeLinecap="round" />;
+          })() : null}
+          {(() => {
+            const p = stub(position);
+            return <Line x1={p.from.x} y1={p.from.y} x2={p.to.x} y2={p.to.y} stroke={panel.knobCap} strokeWidth={stroke} strokeLinecap="round" />;
+          })()}
+          <Circle cx={c} cy={c} r={round(cap)} fill={`url(#${id}c)`} />
         </>
       )}
     </Svg>
