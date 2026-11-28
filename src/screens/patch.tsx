@@ -103,13 +103,13 @@ function PanelModule({ view, choose, pull = 'idle' }: { view: View2; choose: (v:
   const inner = width - insets.left - insets.right - 2 * side;
   const screen = <OledScreen width={landscape && keys ? inner - 4 * 72 - 16 : inner} pull={pull} />;
   return (
-    <Satin tone="dark" corners={{ borderBottomLeftRadius: 18, borderBottomRightRadius: 18 }} style={{
+    <Satin tone="dark" hanging corners={{ borderBottomLeftRadius: 18, borderBottomRightRadius: 18 }} style={{
       gap: 14, paddingLeft: insets.left + side, paddingRight: insets.right + side,
       // The module hangs from the top edge, behind the status bar (and on iPad the floating tab bar, which the top
       // inset already includes).
       paddingTop: insets.top + (wide ? side : 4), paddingBottom: keys ? 14 : side,
     }}>
-      {/* Pulling down stretches the panel up instead of uncovering the background above it. */}
+      {/* Pulling down stretches the panel: this block continues its top colour above the screen's edge. */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -800, height: 800, backgroundColor: satinTop('dark') }} />
       {landscape ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>{screen}{keys}</View>
