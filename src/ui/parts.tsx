@@ -1,10 +1,8 @@
 import { Button, Capsule, Circle, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityIdentifier, accessibilityLabel, background, font, listStyle, scrollContentBackground, foregroundStyle, frame, lineLimit, monospacedDigit, padding, strikethrough,
-  shapes,
 } from '@expo/ui/swift-ui/modifiers';
 import type { ReactElement } from 'react';
-import { useApp } from '../app-model';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { EnvelopeSettings, ModulationRoute, ParameterValue, Patch } from '../core/patch';
@@ -21,36 +19,10 @@ export const appList = [listStyle('insetGrouped'), scrollContentBackground('hidd
 /** Monospaced numbers, as `.font(.system(.subheadline, design: .monospaced)).monospacedDigit()`. */
 export const mono = [font({ textStyle: 'subheadline', design: 'monospaced' }), monospacedDigit()];
 
-/** The connection, as a coloured dot and a word. */
-export function StatusText() {
-  const { session, mode } = useApp();
-  const c = session.connection;
-  const dot = (color: string, filled: boolean, text: string) => (
-    <HStack spacing={4}>
-      <Image systemName={filled ? 'circle.fill' : 'circle'} color={color} modifiers={[font({ size: 7 })]} />
-      <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle(color), lineLimit(1)]}>{text}</Text>
-    </HStack>
-  );
-  switch (c.kind) {
-    case 'connected': return dot(colors.fixture, true, c.source.name);
-    case 'lost': return dot(colors.error, true, c.reason);
-    case 'disconnected': return dot(colors.secondary, false, mode === 'none' ? 'Offline' : 'Not connected');
-  }
-}
-
 export function ConfidenceMark({ confidence }: { confidence: MappingConfidence }) {
   return confidence === 'unknown'
     ? <Image systemName="circle" size={7} color={colors.unknown} modifiers={[frame({ width: 7, height: 7 }), accessibilityLabel(confidenceLabel[confidence])]} />
     : <Circle modifiers={[foregroundStyle(confidenceColor(confidence)), frame({ width: 7, height: 7 }), accessibilityLabel(confidenceLabel[confidence])]} />;
-}
-
-export function SimulatedChip() {
-  return (
-    <HStack spacing={4} modifiers={[padding({ horizontal: 8, vertical: 3 }), background(colors.simulatedBackground, shapes.capsule()), accessibilityLabel('Simulated Take 5, not hardware')]}>
-      <Image systemName="waveform.path.ecg" color={colors.simulatedText} modifiers={[font({ textStyle: 'caption', weight: 'semibold' })]} />
-      <Text modifiers={[font({ textStyle: 'caption', weight: 'semibold' }), foregroundStyle(colors.simulatedText)]}>Simulated</Text>
-    </HStack>
-  );
 }
 
 /** The chevron a SwiftUI NavigationLink draws in a list row. */

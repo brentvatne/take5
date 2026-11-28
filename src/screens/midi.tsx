@@ -5,14 +5,14 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { app, useApp } from '../app-model';
+import { app, useApp, type Mode } from '../app-model';
 import { hexString } from '../core/hex';
 import { patchParameters, bundledSchema } from '../core/schema';
 import { Patch } from '../core/patch';
 import { SimulatedTake5, type Behaviour, type SimulatedTransport } from '../midi/simulated';
-import { isConnected, LOG_KINDS, type LogEntry, type LogKind } from '../session/session';
+import { isConnected, LOG_KINDS, type ConnectionState, type LogEntry, type LogKind } from '../session/session';
 import { shareFile } from '../ui/exports';
-import { appList, mono, SimulatedChip, StatusText } from '../ui/parts';
+import { appList, mono } from '../ui/parts';
 import { colors } from '../ui/theme';
 
 /** Rows drawn in the log; the list is not virtualized, and the session keeps up to 2,000 entries. */
@@ -53,10 +53,9 @@ export default function MIDIScreen() {
       <Host style={{ flex: 1 }}>
         <List modifiers={appList}>
           <Section title="Connection" footer={<Text>Only messages arriving at the selected input are shown. The app cannot see MIDI that passes through the Take 5 to other devices.</Text>}>
-            <HStack>
-              {session.isSimulated ? <SimulatedChip /> : null}
-              <StatusText />
-            </HStack>
+            <LabeledContent label="Status">
+              <Text modifiers={[foregroundStyle(c.kind === 'lost' ? colors.error : colors.secondary)]}>{statusText(c, mode, session.isSimulated)}</Text>
+            </LabeledContent>
             <Picker label="Input" selection={shownSource ?? -1} onSelectionChange={v => setSource(v === -1 ? null : v)} modifiers={[pickerStyle('menu'), tint(colors.secondary)]}>
               <Text modifiers={[tag(-1)]}>None</Text>
               {session.sources.map(e => <Text key={e.id} modifiers={[tag(e.id)]}>{e.name}</Text>)}
@@ -185,4 +184,13 @@ function SimulatorPanel({ simulator }: { simulator: SimulatedTransport }) {
       <Toggle label="Device plugged in" isOn={plugged} onIsOnChange={on => { setPlugged(on); if (on) simulator.plugIn(); else simulator.unplug(); }} />
     </Section>
   );
+}
+
+/** The connection in words; the Input and Output rows name the device. */
+function statusText(c: ConnectionState, mode: Mode, simulated: boolean): string {
+  switch (c.kind) {
+    case 'connected': return simulated ? 'Connected (simulated)' : 'Connected';
+    case 'lost': return c.reason;
+    case 'disconnected': return mode === 'none' ? 'Offline' : 'Not connected';
+  }
 }
