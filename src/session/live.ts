@@ -50,8 +50,10 @@ export class LiveState {
 
   apply(change: LiveChange) { this.changes.set(change.definition.id, change); }
 
+  /** The latest stored-scale value. Null after a change whose scaling is unknown: the captured value is out of date. */
   currentRaw(id: string): number | null {
-    return this.changes.get(id)?.storedRaw ?? this.base.patch.raw(id);
+    const change = this.changes.get(id);
+    return change ? change.storedRaw : this.base.patch.raw(id);
   }
 
   /** A separate patch with the stored-scale changes applied. Changes with unknown scaling are reported, not applied. */

@@ -1,6 +1,6 @@
 import { Host } from '@expo/ui';
 import { Button, ContentUnavailableView, List, Section, TextField, Toggle, useNativeState } from '@expo/ui/swift-ui';
-import { listStyle } from '@expo/ui/swift-ui/modifiers';
+import { listSectionSpacing, listStyle } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { app, useLibrary } from '../app-model';
@@ -51,7 +51,7 @@ export default function StoredPatchScreen() {
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <Host style={{ flex: 1 }}>
-        <List modifiers={[listStyle('insetGrouped')]}>
+        <List modifiers={[listStyle('insetGrouped'), listSectionSpacing('compact')]}>
           <PatchInspector
             captured={captured}
             live={null}

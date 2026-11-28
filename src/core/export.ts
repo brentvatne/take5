@@ -21,6 +21,15 @@ export const originLabel: Record<CaptureOrigin, string> = {
   inferredLiveState: 'Inferred live state (captured patch plus received NRPN changes; not a hardware dump)',
 };
 
+/** One-word source, for list rows and headers. */
+export const shortOriginLabel: Record<CaptureOrigin, string> = {
+  hardwareEditBuffer: 'Take 5',
+  hardwareStoredProgram: 'Take 5',
+  simulatedEditBuffer: 'Simulated',
+  importedFile: 'Imported',
+  inferredLiveState: 'Inferred',
+};
+
 export type ExportContext = {
   displayName?: string | null;
   origin: CaptureOrigin;

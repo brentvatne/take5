@@ -147,6 +147,14 @@ describe('Live parameter state', () => {
     expect(context.basedOn).toBe('simulatedEditBuffer');
   });
 
+  test('A change with unknown scaling makes the current value unknown, not the captured one', () => {
+    const base = new CapturedPatch(new Patch(SimulatedTake5.syntheticPrograms()[0]), 'simulatedEditBuffer');
+    const live = new LiveState(base);
+    live.apply(new LiveChange(parameterById('osc1.shape')!, 64, null, 0));
+    expect(base.patch.raw('osc1.shape')).not.toBeNull();
+    expect(live.currentRaw('osc1.shape')).toBeNull();
+  });
+
   test('Snapshots opened from the library do not take knob changes', async () => {
     const { session, transport } = await makeSession();
     await session.captureEditBuffer();

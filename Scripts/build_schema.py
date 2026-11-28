@@ -25,7 +25,7 @@ params = []
 
 def p(id, name, section, offsets=None, nrpn=None, cc=None, nrpn_range=None, stored=None,
       display="integer", enum=None, conf=DC, overview=False, desc=None, firmware="1.0+",
-      scope="patch", sources=None, encoding=None, center=None, mask=None, shift=None, length=None):
+      scope="patch", sources=None, encoding=None, center=None, inferred=False, mask=None, shift=None, length=None):
     if offsets is None:
         enc = "none"
     elif encoding:
@@ -50,6 +50,8 @@ def p(id, name, section, offsets=None, nrpn=None, cc=None, nrpn_range=None, stor
         d["display"]["enum"] = enum
     if center is not None:
         d["display"]["center"] = center
+    if inferred:
+        d["display"]["inferred"] = True
     if desc:
         d["description"] = desc
     params.append(d)
@@ -62,8 +64,9 @@ for n, (o_oct, o_lo, o_hi, o_shape, o_glide, o_key, n_oct, n_fine, n_shape, n_gl
         1: (0, 2, 4, 6, 8, 10, 8, 9, 10, 2, 7, 8, 9, 10, 65, 87),
         2: (1, 3, 5, 7, 9, 11, 13, 14, 15, 3, 12, 13, 14, 15, 66, 88)}.items():
     s = "oscillators"
-    p(f"osc{n}.octave", f"Osc {n} Octave", s, [o_oct], n_oct, c_oct, [0, 4], [0, 4], conf=FS, overview=True,
-      desc="Five octave positions. Which raw value is which octave is not established.")
+    p(f"osc{n}.octave", f"Osc {n} Octave", s, [o_oct], n_oct, c_oct, [0, 4], [0, 4],
+      display="centered", center=2, inferred=True, conf=FS, overview=True,
+      desc="Five octave buttons, -2 to +2 with 0 in the middle; the guide describes a 5-octave range and an octave setting of +2. Raw 2 is taken as 0 (inferred, not hardware-checked): 2 is the most common value in the factory programs.")
     p(f"osc{n}.fine", f"Osc {n} Fine Freq", s, [o_lo, o_hi], n_fine, c_fine, [-700, 700], [0, 1400],
       display="centered", center=700, conf=FS, overview=True,
       desc="Stored as 0-1400 across two bytes; 700 is centre. The guide gives the range as 7 semitones up or down.")

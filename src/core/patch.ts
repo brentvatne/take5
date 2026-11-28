@@ -10,7 +10,7 @@ export function formatValue(raw: number, d: ParameterDefinition, schema: Paramet
       return raw === 0 ? 'Off' : raw === 1 ? 'On' : String(raw);
     case 'centered': {
       const v = raw - (d.display.center ?? 0);
-      return v > 0 ? `+${v}` : String(v);
+      return `${v > 0 ? `+${v}` : String(v)}${d.display.inferred ? ' ?' : ''}`;
     }
     case 'enum': {
       const e = schema.enums[d.display.enum ?? ''];
@@ -50,7 +50,7 @@ export class ParameterValue {
     return center !== undefined ? this.raw - center : this.raw;
   }
 
-  /** True when the value says the feature is off or at its neutral point. Used to dim settings in Overview. */
+  /** True when the value says the feature is off or at its neutral point. Used to dim settings in the List and Changes views. */
   get isNeutral(): boolean {
     const raw = this.raw;
     if (raw === null) return true;

@@ -1,12 +1,11 @@
 #!/bin/sh
-# Walks every screen of Take 5 Inspector in demo mode and saves a screenshot of each, so two builds
-# (for example the SwiftUI and Expo versions) can be compared screen by screen.
+# Walks every screen of Take 5 Inspector in demo mode and saves a screenshot of each, so every screen can be
+# checked after a change, and two builds with the same screens can be compared side by side.
 #
 #   Scripts/capture-screens.sh <agent-device command> <bundle id> <output dir>
 #
 # The agent-device command must already be bound to a simulator. Reinstall the app first so it starts on
-# the welcome screen with an empty library. Steps find elements by visible text or accessibility id, so
-# both builds must use the same labels.
+# the welcome screen with an empty library. Steps find elements by visible text or accessibility id.
 set -eu
 AD=$1 APP=$2 OUT=$3
 mkdir -p "$OUT"
@@ -27,6 +26,9 @@ tap() {
 # Taps the first of several texts that is on screen, for elements the two builds label differently.
 tapany() { for t in "$@"; do if seen "$t"; then "$AD" find text "$t" click --first >/dev/null 2>&1 && { settle; return 0; }; fi; done; fail "tap any of $*"; }
 tapid() { "$AD" press "id=\"$1\"" >/dev/null 2>&1 || fail "tap id $1"; settle; }
+taplabel() { "$AD" press "label=\"$1\"" >/dev/null 2>&1 || fail "tap $1"; settle; }
+# The back gesture can fail to dispatch on a simulator; the navigation bar's Back button then does the same.
+goback() { "$AD" back >/dev/null 2>&1 || "$AD" press 'label="Back"' >/dev/null 2>&1 || fail back; }
 seen() { "$AD" find text "$1" exists --first >/dev/null 2>&1; }
 # Scrolls until text containing $1 is on screen, looking down first and then up.
 reveal() {
@@ -52,20 +54,33 @@ shot welcome
 tap "Explore Demo"
 "$AD" wait text "Synth Saw Bass" 20000 >/dev/null 2>&1 || fail "demo capture"
 sleep 1
-shot patch-overview
-for part in oscillators-mixer filter-envelopes lfo-modulation expression-effects arp-voice; do
-  "$AD" swipe 200 740 200 420 >/dev/null 2>&1 || true
+shot patch-panel
+# Slow pans: a swipe flings past whole cards.
+for part in 1 2 3 4 5 6 7; do
+  "$AD" gesture pan 200 650 0 -420 900 >/dev/null 2>&1 || true
   settle
-  shot "overview-$part"
+  shot "panel-$part"
 done
 
 top
-tap "All Parameters"
+tap "Changes"
+shot patch-changes
+tap "List"
+shot patch-list
+for part in oscillators-mixer filter-envelopes lfo-modulation expression-effects arp-voice; do
+  "$AD" swipe 200 740 200 420 >/dev/null 2>&1 || true
+  settle
+  shot "list-$part"
+done
+
+top
+# "All" alone: a text search would also match "All 16 slots".
+"$AD" press 'label="All"' >/dev/null 2>&1 || fail "tap All"; settle
 shot all-parameters
 tap "Osc 1 Octave"
 shot parameter-detail
-"$AD" back >/dev/null 2>&1 || fail back; settle
-tap "Overview"
+goback; settle
+tap "List"
 
 reveal "All 16 slots"
 tap "All 16 slots"
@@ -74,11 +89,11 @@ tap "Pressure"
 shot modulation-route
 tap "Source"
 shot modulation-by-source
-"$AD" back >/dev/null 2>&1 || fail back; settle
+goback; settle
 reveal "Expression inspector"
 tap "Expression inspector"
 shot expression
-"$AD" back >/dev/null 2>&1 || fail back; settle
+goback; settle
 top
 
 tap "Export"
@@ -87,7 +102,7 @@ tap "Copy Patch as Markdown"
 shot copied-alert
 tap "OK"
 
-tapid saveSnapshot
+taplabel "Save to Library"
 shot saved
 
 tap "MIDI"
@@ -123,14 +138,14 @@ tap "Patch"
 top
 tapid capturePatch
 "$AD" wait text "Synth Glass Pad" 20000 >/dev/null 2>&1 || fail "second capture"
-tapid saveSnapshot
+taplabel "Save to Library"
 
 tap "Library"
 shot library
 tap "Synth Glass Pad"
 sleep 1
 shot stored-patch
-"$AD" back >/dev/null 2>&1 || fail back; settle
+goback; settle
 tap "Compare"
 tap "Synth Saw Bass"
 tap "Synth Glass Pad"
@@ -140,7 +155,7 @@ sleep 1
 shot compare
 tap "Bytes"
 shot compare-bytes
-"$AD" back >/dev/null 2>&1 || fail back; settle
+goback; settle
 tap "Done"
 
 tap "Settings"

@@ -13,7 +13,7 @@ Run this when a Take 5 is available. The app only sends read-only requests, so n
 | # | Step | Expected | Record |
 |---|---|---|---|
 | 1 | MIDI tab → Request identity | Reply starts `F0 7E <ch> 06 02 01 35` | Copy the hex; note the firmware shown in GLOBALS |
-| 2 | Patch → Capture Patch | Edit buffer arrives within 5 s | Share Original SysEx |
+| 2 | Patch → Capture | Edit buffer arrives within 5 s | Share Original SysEx |
 | 3 | Run `bun analyze summary capture.syx` | Frame 4,693 bytes, packed 4,688, no warnings | Paste the output |
 | 4 | Compare the capture with the same factory program from the fetched files | Program bytes identical, or differences listed | `bun analyze diff capture.syx factory.syx 0 <index>` |
 | 5 | Turn Cutoff without saving, capture again, save both, compare | Only Cutoff (offsets 27–28) differs | Comparison export |
