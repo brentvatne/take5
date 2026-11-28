@@ -1,12 +1,12 @@
-// Checks help.json against the Take 5 User's Guide text.
-// Usage: bun fetch-manual.ts (once), then bun check-help.ts [help.json] [guide-flow.txt] [help-params.json]
+// Checks Scripts/parameter-help.json against the Take 5 User's Guide text.
+// Usage: bun fetch-manual.ts (once), then bun check-help.ts [parameter-help.json] [guide-flow.txt] [help-params.json]
 import { resolve } from "node:path";
 
 type Entry = { id: string; name: string; help: string; quote: string | null; page: number | null };
 
 const dir = import.meta.dir;
 const [helpPath, guidePath, paramsPath] = [
-  process.argv[2] ?? resolve(dir, "help.json"),
+  process.argv[2] ?? resolve(dir, "../../../Scripts/parameter-help.json"),
   process.argv[3] ?? resolve(dir, ".manual/guide-flow.txt"),
   process.argv[4] ?? resolve(dir, "help-params.json"),
 ];
@@ -33,7 +33,7 @@ const failures: string[] = [];
 const fail = (id: string, why: string) => failures.push(`${id}: ${why}`);
 
 const ids = new Set(entries.map((e) => e.id));
-for (const p of params) if (!ids.has(p.id)) fail(p.id, "missing from help.json");
+for (const p of params) if (!ids.has(p.id)) fail(p.id, "missing from parameter-help.json");
 const seen = new Set<string>();
 for (const e of entries) {
   if (seen.has(e.id)) fail(e.id, "duplicate id");

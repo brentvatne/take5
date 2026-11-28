@@ -59,7 +59,7 @@ The Patch screen becomes a picture of the Take 5's front panel.
 - **Screen pages:** `TabView` with `tabViewStyle({ type: 'page', indexDisplayMode: 'never' })`; draw the dots in the screen; add a tap handler that flips the page.
 - **Lit buttons as the view switcher are gone** (moved to the menu), so no custom segmented control is needed.
 - **Saved state:** keep the saved snapshot id for the current read in the app model; clear it on delete or a new read; set it in `app.open`. Do not make a second tap of Save open the snapshot: `app.open` → `session.show` drops live tracking (`src/session/session.ts:281-294`).
-- **Help text:** add a `help` field per parameter in `Scripts/build_schema.py` from `generator/help.json` (help, quote, page). Run `bun generator/fetch-manual.ts` once, then `bun generator/check-help.ts` after edits; it verifies each quote word for word against the manual and its printed page. Then run the repo's generation scripts and `bun test ./src`.
+- **Help text:** add a `help` field per parameter in `Scripts/build_schema.py` from `Scripts/parameter-help.json` (help, quote, page). Run `bun generator/fetch-manual.ts` once, then `bun generator/check-help.ts` after edits; it verifies each quote word for word against the manual and its printed page. Then run the repo's generation scripts and `bun test ./src`.
 - **Generator:** `generator/gen.ts` renders each card from a real patch with the app's own `knobPosition` and formatting (`bun gen.ts "Synth Saw Bass" [id=raw,…]`). Treat it as the visual reference for each card's layout; reimplement in SwiftUI, don't ship it.
 - Before declaring done: `bun test ./src`, `bunx tsc --noEmit`, `bunx expo lint`, and `Scripts/capture-screens.sh`, looking at every screen, light and dark, iPhone and iPad.
 

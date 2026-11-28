@@ -271,6 +271,15 @@ regions = [
     {"id": "padding", "name": "Zero padding", "range": [954, 4095], "confidence": FS, "note": "Zero in all 384 factory programs."},
 ]
 
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Help for the front-panel controls: a plain explanation, and the User's Guide sentence it rests on with its printed
+# page. Docs/take5-redesign-handoff/generator/check-help.ts checks each quote against the guide.
+by_id = {x["id"]: x for x in params}
+with open(os.path.join(root, "Scripts/parameter-help.json")) as f:
+    for h in json.load(f):
+        by_id[h["id"]]["help"] = {"text": h["help"], "quote": h["quote"], "page": h["page"]}
+
 schema = {
     "schemaVersion": "1.0.0",
     "device": {"manufacturer": "Sequential", "model": "Take 5", "manufacturerId": 1, "modelId": 53},
@@ -278,7 +287,6 @@ schema = {
     "enums": enums, "regions": regions, "parameters": params,
 }
 
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out = os.path.join(root, "src/core/take5-parameters.v1.json")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w") as f:

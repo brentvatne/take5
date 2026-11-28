@@ -1,6 +1,6 @@
 # Take 5 parameter help
 
-Help text for each front-panel control, generated from `generator/help.json`. Each quote is checked word for word against the Take 5 User's Guide (Version 2.0, May 2025) and its printed page by `generator/check-help.ts`.
+Help text for each front-panel control, generated from `Scripts/parameter-help.json`. Each quote is checked word for word against the Take 5 User's Guide (Version 2.0, May 2025) and its printed page by `generator/check-help.ts`.
 
 ## Oscillators
 
