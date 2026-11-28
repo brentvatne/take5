@@ -1,6 +1,7 @@
 import { RNHostView } from '@expo/ui/swift-ui';
+import { useEffect, useId } from 'react';
 import { View } from 'react-native';
-import { useId } from 'react';
+import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 import { knobPosition } from '../core/panel';
 import type { ParameterDefinition } from '../core/schema';
@@ -12,6 +13,31 @@ const round = (n: number) => Math.round(n * 10) / 10;
 
 function point(c: number, r: number, angle: number) {
   return { x: round(c + r * Math.sin(angle)), y: round(c - r * Math.cos(angle)) };
+}
+
+/**
+ * Turns to `fraction` (0–1 of the sweep) like a knob being turned: from the bottom of its travel when it first appears
+ * (a patch loading), and from where it was when the value changes (a knob turned on the Take 5). Still under Reduce
+ * Motion.
+ */
+function useTurn(fraction: number) {
+  const reduceMotion = useReducedMotion();
+  const degrees = useSharedValue(reduceMotion ? -135 + 270 * fraction : -135);
+  useEffect(() => {
+    const target = -135 + 270 * fraction;
+    degrees.value = reduceMotion ? target : withTiming(target, { duration: 520, easing: Easing.out(Easing.cubic) });
+  }, [degrees, fraction, reduceMotion]);
+  return useAnimatedStyle(() => ({ transform: [{ rotate: `${degrees.value}deg` }] }));
+}
+
+/** A pointer drawn at 12 o'clock on a layer the size of the knob, rotated about its centre. */
+function Pointer({ size, fraction, children }: { size: number; fraction: number; children: React.ReactNode }) {
+  const style = useTurn(fraction);
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size }, style]}>
+      <Svg width={size} height={size}>{children}</Svg>
+    </Animated.View>
+  );
 }
 
 /**
@@ -38,7 +64,8 @@ export function Knob({ size, position, ghost, ring = false, ticks = true }: {
   };
   const width = Math.max(ticks ? 2.2 : 1.5, size / 14);
   return (
-    <Svg width={size} height={size}>
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size}>
       {ring ? <Circle cx={c} cy={c} r={round(c * 0.74)} fill="none" stroke={colors.cutoff} strokeWidth={round(size * 0.05)} /> : null}
       {ticks ? <Path d={tickPath} stroke={tickColor} strokeWidth={round(Math.max(1.2, size / 32))} strokeLinecap="round" /> : null}
       {position === null ? (
@@ -51,18 +78,20 @@ export function Knob({ size, position, ghost, ring = false, ticks = true }: {
             const g = pointer(ghost);
             return <Line x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} stroke={colors.live} strokeOpacity={0.85} strokeWidth={round(Math.max(2, size / 16))} strokeLinecap="round" />;
           })() : null}
-          {(() => {
-            const p = pointer(position);
-            return (
-              <>
-                <Line x1={p.capFrom.x} y1={p.capFrom.y} x2={p.capTo.x} y2={p.capTo.y} stroke={panel.pointerOnCap} strokeWidth={round(width)} strokeLinecap="round" />
-                <Line x1={p.from.x} y1={p.from.y} x2={p.to.x} y2={p.to.y} stroke="#FFFFFF" strokeWidth={round(width)} strokeLinecap="round" />
-              </>
-            );
-          })()}
         </>
       )}
-    </Svg>
+      </Svg>
+      {position === null ? null : (() => {
+        // Drawn pointing up; the layer turns it.
+        const p = pointer(0.5);
+        return (
+          <Pointer size={size} fraction={position}>
+            <Line x1={p.capFrom.x} y1={p.capFrom.y} x2={p.capTo.x} y2={p.capTo.y} stroke={panel.pointerOnCap} strokeWidth={round(width)} strokeLinecap="round" />
+            <Line x1={p.from.x} y1={p.from.y} x2={p.to.x} y2={p.to.y} stroke="#FFFFFF" strokeWidth={round(width)} strokeLinecap="round" />
+          </Pointer>
+        );
+      })()}
+    </View>
   );
 }
 
@@ -83,7 +112,8 @@ function CutoffKnob({ size, position, ghost, id }: { size: number; position: num
     return { from: point(c, cap * 0.95, a), to: point(c, cap * 1.25, a) };
   };
   return (
-    <Svg width={size} height={size}>
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size}>
       <Defs>
         <RadialGradient id={`${id}b`} cx="50%" cy="35%" r="65%">
           <Stop offset="0" stopColor="#232327" />
@@ -105,14 +135,38 @@ function CutoffKnob({ size, position, ghost, id }: { size: number; position: num
             const g = stub(ghost);
             return <Line x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} stroke={colors.live} strokeOpacity={0.85} strokeWidth={stroke} strokeLinecap="round" />;
           })() : null}
-          {(() => {
-            const p = stub(position);
-            return <Line x1={p.from.x} y1={p.from.y} x2={p.to.x} y2={p.to.y} stroke={panel.knobCap} strokeWidth={stroke} strokeLinecap="round" />;
-          })()}
           <Circle cx={c} cy={c} r={round(cap)} fill={`url(#${id}c)`} />
         </>
       )}
-    </Svg>
+      </Svg>
+      {position === null ? null : (() => {
+        // The stub starts at the cap's edge, so it can turn on a layer above the cap.
+        const p = { from: point(c, cap * 1.02, 0), to: point(c, cap * 1.25, 0) };
+        return (
+          <Pointer size={size} fraction={position}>
+            <Line x1={p.from.x} y1={p.from.y} x2={p.to.x} y2={p.to.y} stroke={panel.knobCap} strokeWidth={stroke} strokeLinecap="round" />
+          </Pointer>
+        );
+      })()}
+    </View>
+  );
+}
+
+const AnimatedG = Animated.createAnimatedComponent(G);
+
+/** An LED's lit layer, fading in or out as it turns on or off. Still under Reduce Motion. */
+function LitLED({ x, y, lit }: { x: number; y: number; lit: boolean }) {
+  const reduceMotion = useReducedMotion();
+  const opacity = useSharedValue(lit ? 1 : 0);
+  useEffect(() => {
+    opacity.value = reduceMotion ? (lit ? 1 : 0) : withTiming(lit ? 1 : 0, { duration: 240 });
+  }, [lit, opacity, reduceMotion]);
+  const props = useAnimatedProps(() => ({ opacity: opacity.value }));
+  return (
+    <AnimatedG animatedProps={props}>
+      <Circle cx={x} cy={y} r={4.5} fill={panel.octaveHalo} opacity={0.35} />
+      <Circle cx={x} cy={y} r={2.6} fill={panel.octaveLed} />
+    </AnimatedG>
   );
 }
 
@@ -121,11 +175,11 @@ export function Encoder({ index }: { index: number | null }) {
   return (
     <Svg width={56} height={56} viewBox="-5 0 48 48">
       {Array.from({ length: 5 }, (_, i) => {
-        const a = ((-60 + 30 * i) * Math.PI) / 180, x = round(19 + 21 * Math.sin(a)), y = round(29 - 21 * Math.cos(a)), lit = i === index;
+        const a = ((-60 + 30 * i) * Math.PI) / 180, x = round(19 + 21 * Math.sin(a)), y = round(29 - 21 * Math.cos(a));
         return (
           <G key={i}>
-            {lit ? <Circle cx={x} cy={y} r={4.5} fill={panel.octaveHalo} opacity={0.35} /> : null}
-            <Circle cx={x} cy={y} r={2.6} fill={lit ? panel.octaveLed : panel.octaveLedOff} />
+            <Circle cx={x} cy={y} r={2.6} fill={panel.octaveLedOff} />
+            <LitLED x={x} y={y} lit={i === index} />
           </G>
         );
       })}

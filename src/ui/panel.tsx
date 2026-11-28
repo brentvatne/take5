@@ -1,7 +1,8 @@
 import { RNHostView, Section, VStack } from '@expo/ui/swift-ui';
 import { listRowBackground, listRowInsets, listRowSeparator } from '@expo/ui/swift-ui/modifiers';
 import { createContext, useContext, type ReactNode } from 'react';
-import { Animated, Pressable, Text as RNText, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Pressable, Text as RNText, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useApp } from '../app-model';
@@ -10,7 +11,8 @@ import { formatValue, type Patch } from '../core/patch';
 import { bundledSchema, parameterById } from '../core/schema';
 import type { LiveState } from '../session/live';
 import { Encoder, Knob } from './knob';
-import { tapHaptic, useBreath } from './motion';
+import { LitButton, Satin } from './finish';
+import { tapHaptic, useLitStyle } from './motion';
 import { useTabRouter, type PatchSourceId } from './patch-source';
 import { colors, fonts, panel } from './theme';
 
@@ -114,8 +116,12 @@ function useValue(id: string) {
 const silk = (size = 12) => ({ fontFamily: fonts.silkscreen, fontSize: size, lineHeight: size + 2, color: panel.silkscreen });
 const mono = { fontFamily: fonts.mono, fontSize: 12, lineHeight: 14, color: panel.value };
 
-function Silk({ text, size = 12 }: { text: string; size?: number }) {
-  return <RNText style={silk(size)} numberOfLines={1}>{text.toUpperCase()}</RNText>;
+/**
+ * A silkscreen label. `inline` sits it beside a button: Saira's capitals ride high in their line box, so it drops
+ * 2 pt to centre the capitals on the key.
+ */
+function Silk({ text, size = 12, inline = false }: { text: string; size?: number; inline?: boolean }) {
+  return <RNText style={[silk(size), inline && { marginTop: 2 }]} numberOfLines={1}>{text.toUpperCase()}</RNText>;
 }
 
 /** A fine dotted underline marks a candidate (documented, unconfirmed) mapping. */
@@ -235,31 +241,16 @@ function OctaveControl({ control, width }: { control: PanelControl; width: numbe
 }
 
 /** A panel button: lit red when on, breathing; dark when off. */
-export function LitButton({ lit, width = 30, height = 22 }: { lit: boolean; width?: number; height?: number }) {
-  const breath = useBreath();
-  if (!lit) {
-    return (
-      <View style={{ width, height, borderRadius: 4, backgroundColor: panel.unlitButton, borderWidth: 1, borderColor: panel.unlitButtonEdge, borderBottomWidth: 3, borderBottomColor: '#141416' }} />
-    );
-  }
-  return (
-    <Animated.View style={{
-      width, height, borderRadius: 4, backgroundColor: panel.litButton, borderWidth: 1, borderColor: panel.litButtonEdge, opacity: breath,
-      shadowColor: '#E0302A', shadowOpacity: 0.6, shadowRadius: 5, shadowOffset: { width: 0, height: 0 },
-    }}>
-      <View style={{ flex: 1, margin: 2, borderRadius: 3, backgroundColor: panel.litButtonGlow, opacity: 0.25 }} />
-    </Animated.View>
-  );
-}
-
 function LED({ lit, color = panel.led }: { lit: boolean; color?: string }) {
-  const breath = useBreath();
-  if (!lit) return <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: panel.ledOff }} />;
+  const litStyle = useLitStyle(lit);
   return (
-    <Animated.View style={{
-      width: 6, height: 6, borderRadius: 3, backgroundColor: color, opacity: breath,
-      shadowColor: color, shadowOpacity: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 0 },
-    }} />
+    <View style={{ width: 6, height: 6 }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: panel.ledOff }} />
+      <Animated.View pointerEvents="none" style={[{
+        position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: color,
+        shadowColor: color, shadowOpacity: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 0 },
+      }, litStyle]} />
+    </View>
   );
 }
 
@@ -279,7 +270,7 @@ function ToggleControl({ control, box, width }: { control: PanelControl; box: nu
 /** A button in a card's header, such as On or Clk sync, with its label beside it. */
 function HeaderButton({ id, text, align }: { id: string; text: string; align: 'left' | 'right' }) {
   const v = useValue(id);
-  const label = <Unconfirmed candidate={v.candidate}><Silk text={text} /></Unconfirmed>;
+  const label = <Unconfirmed candidate={v.candidate}><Silk text={text} inline /></Unconfirmed>;
   const key = <View style={v.raw !== 0 && v.raw !== 1 ? { opacity: 0.3 } : null}><LitButton lit={v.raw === 1} width={26} height={18} /></View>;
   return (
     <Pressed id={id} label={spoken(id, v, text)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: align === 'left' ? 'flex-start' : 'flex-end' }}>
@@ -335,27 +326,29 @@ function TypeReadout({ control, box }: { control: PanelControl; box: number }) {
 
 // Cards
 
+const CARD = { borderRadius: 10 };
+
 /** A voice section (Oscillators, Mixer, Filter, Envelopes): blue-grey, title at the bottom. */
 function VoiceCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View style={{ flexGrow: 1, gap: 4, paddingTop: 12, paddingHorizontal: 10, paddingBottom: 8, borderRadius: 10, backgroundColor: panel.voiceCard }}>
+    <Satin tone="voice" corners={CARD} style={{ flexGrow: 1, gap: 4, paddingTop: 12, paddingHorizontal: 10, paddingBottom: 8 }}>
       <View style={{ flexGrow: 1, justifyContent: 'center' }}>{children}</View>
       <View style={{ alignItems: 'center', paddingTop: 12 }}><Silk text={title} size={19} /></View>
-    </View>
+    </Satin>
   );
 }
 
 /** The other sections: dark, title at the top with the section's own buttons either side of it. */
 function DarkCard({ title, left, right, children }: { title: string; left?: ReactNode; right?: ReactNode; children: ReactNode }) {
   return (
-    <View style={{ flexGrow: 1, gap: 24, paddingTop: 12, paddingHorizontal: 12, paddingBottom: 14, borderRadius: 10, backgroundColor: panel.darkCard }}>
+    <Satin tone="dark" corners={CARD} style={{ flexGrow: 1, gap: 24, paddingTop: 12, paddingHorizontal: 12, paddingBottom: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ width: 96 }}>{left}</View>
         <Silk text={title} size={15} />
         <View style={{ width: 96, alignItems: 'flex-end' }}>{right}</View>
       </View>
       <View style={{ flexGrow: 1, justifyContent: 'center' }}>{children}</View>
-    </View>
+    </Satin>
   );
 }
 
@@ -450,7 +443,7 @@ function Envelopes() {
         ))}
         <Pressed id="env.routing" label="Env routing" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 }}>
           <LitButton lit={false} />
-          <Silk text="Env routing" />
+          <Silk text="Env routing" inline />
         </Pressed>
       </View>
     </VoiceCard>
@@ -474,11 +467,11 @@ function LFO() {
     );
   };
   return (
-    <View style={{ flexGrow: 1, flexDirection: 'row', gap: 10, padding: 12, borderRadius: 10, backgroundColor: panel.darkCard }}>
+    <Satin tone="dark" corners={CARD} style={{ flexGrow: 1, flexDirection: 'row', gap: 10, padding: 12 }}>
       {half(1)}
       <View style={{ width: 1, backgroundColor: '#FFFFFF33' }} />
       {half(2)}
-    </View>
+    </Satin>
   );
 }
 
