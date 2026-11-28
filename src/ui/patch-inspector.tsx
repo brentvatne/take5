@@ -5,6 +5,7 @@ import { sectionTitle } from '../core/export';
 import type { ParameterValue, Patch } from '../core/patch';
 import { bundledSchema, unclaimedOffsets } from '../core/schema';
 import type { CapturedPatch, LiveState } from '../session/live';
+import { PanelView } from './panel';
 import { ConfidenceMark, CutoffBar, EnvelopeGraph, LFOSummary, mono, NavRow, ParameterRow, RouteRow, secondary } from './parts';
 import { useTabRouter, type PatchSourceId } from './patch-source';
 
@@ -19,7 +20,7 @@ export function PatchInspector({ captured, live, source, query, header, headerRo
   /** A row shown in the view switcher's section, directly above it. */
   headerRow?: ReactNode;
 }) {
-  const [mode, setMode] = useState<'overview' | 'all'>('overview');
+  const [mode, setMode] = useState<'panel' | 'changes' | 'overview' | 'all'>('panel');
   const patch = captured.patch;
   return (
     <>
@@ -27,11 +28,19 @@ export function PatchInspector({ captured, live, source, query, header, headerRo
       <Section>
         {headerRow}
         <Picker selection={mode} onSelectionChange={setMode} modifiers={[pickerStyle('segmented'), listRowBackground('#00000000'), listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 })]}>
-          <Text modifiers={[tag('overview')]}>Overview</Text>
-          <Text modifiers={[tag('all')]}>All Parameters</Text>
+          <Text modifiers={[tag('panel')]}>Panel</Text>
+          <Text modifiers={[tag('changes')]}>Changes</Text>
+          <Text modifiers={[tag('overview')]}>List</Text>
+          <Text modifiers={[tag('all')]}>All</Text>
         </Picker>
       </Section>
       {query ? <SearchResults patch={patch} live={live} source={source} query={query} />
+        : mode === 'panel' || mode === 'changes' ? (
+          <>
+            <PanelView patch={patch} live={live} source={source} changesOnly={mode === 'changes'} />
+            <ModulationSection patch={patch} source={source} />
+          </>
+        )
         : mode === 'overview' ? <Overview patch={patch} live={live} source={source} />
         : <AllParameters patch={patch} live={live} source={source} />}
     </>
@@ -56,7 +65,6 @@ function Overview(props: Props) {
   const router = useTabRouter();
   const row = useRow(props);
   const r = (...ids: string[]) => ids.map(id => row(id));
-  const active = patch.modulationRoutes.filter(route => route.isActive);
   return (
     <>
       <Section title="Oscillators">{r('osc1.octave', 'osc1.shape', 'osc1.fine', 'osc2.octave', 'osc2.shape', 'osc2.fine', 'osc.sync', 'osc.fm', 'osc2.filterBypass')}</Section>
@@ -73,11 +81,7 @@ function Overview(props: Props) {
         <LFOSummary patch={patch} index={1} />
         <LFOSummary patch={patch} index={2} />
       </Section>
-      <Section title="Modulation">
-        {active.length === 0 ? <Text modifiers={[secondary]}>No active routes</Text> : null}
-        {active.map(route => <RouteRow key={route.slot} route={route} />)}
-        <NavRow label="All 16 slots" onPress={() => router.push('modulation', { src: source })} />
-      </Section>
+      <ModulationSection patch={patch} source={source} />
       <Section title="Expression">
         {r('bend.up', 'bend.down')}
         <NavRow label="Expression inspector" onPress={() => router.push('expression', { src: source })} />
@@ -86,6 +90,18 @@ function Overview(props: Props) {
       <Section title="Arpeggiator and Sequencer">{r('arp.on', 'arp.mode', 'arp.range', 'clock.bpm', 'clock.divide', 'seq.length')}</Section>
       <Section title="Voice">{r('unison.on', 'unison.voices', 'unison.detune', 'glide.on', 'glide.mode', 'character.vintage', 'character.overdrive', 'program.volume')}</Section>
     </>
+  );
+}
+
+function ModulationSection({ patch, source }: { patch: Patch; source: PatchSourceId }) {
+  const router = useTabRouter();
+  const active = patch.modulationRoutes.filter(route => route.isActive);
+  return (
+    <Section title="Modulation">
+      {active.length === 0 ? <Text modifiers={[secondary]}>No active routes</Text> : null}
+      {active.map(route => <RouteRow key={route.slot} route={route} />)}
+      <NavRow label="All 16 slots" onPress={() => router.push('modulation', { src: source })} />
+    </Section>
   );
 }
 

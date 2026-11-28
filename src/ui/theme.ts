@@ -14,6 +14,9 @@ const palette = {
   separator: ['#C6C6C8', '#38383A'],
   grouped: ['#F2F2F7', '#000000'],
   text: ['#000000', '#FFFFFF'],
+  /** Knob track and cap. */
+  track: ['#D9D9DE', '#3A3A3C'],
+  knob: ['#F7F7F9', '#2C2C2E'],
 } as const;
 type Token = keyof typeof palette;
 

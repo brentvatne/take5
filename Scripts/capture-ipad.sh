@@ -13,7 +13,7 @@ shot 01-welcome
 tap "Explore Demo"
 "$AD" wait text "Synth Saw Bass" 20000 >/dev/null 2>&1; sleep 1
 shot 02-patch
-"$AD" press 'id="saveSnapshot"' >/dev/null 2>&1; settle
+"$AD" press 'label="Save to Library"' >/dev/null 2>&1; settle
 tap "Library"
 shot 03-library
 tap "MIDI"

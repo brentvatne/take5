@@ -9,6 +9,7 @@ import Svg, { Path } from 'react-native-svg';
 import type { EnvelopeSettings, ModulationRoute, ParameterValue, Patch } from '../core/patch';
 import { confidenceLabel, type MappingConfidence } from '../core/schema';
 import type { LiveChange } from '../session/live';
+import { KnobGlyph } from './knob';
 import { colors, confidenceColor, useInk } from './theme';
 
 /** The secondary label colour. A hierarchical style would take the tint inside buttons, which SwiftUI's NavigationLink labels do not. */
@@ -71,6 +72,7 @@ export function ParameterRow({ value, label, live, detailed = false, onPress }: 
         ) : (
           <Text modifiers={[...mono, value.isAvailable ? foregroundStyle(colors.text) : secondary]}>{value.isAvailable ? value.formatted : `— ${value.formatted}`}</Text>
         )}
+        {!detailed ? <KnobGlyph definition={d} raw={live ? live.storedRaw : value.raw} /> : null}
         <Chevron />
       </HStack>
     </Button>

@@ -306,7 +306,8 @@
     ]
    },
    "display": {
-    "kind": "integer"
+    "kind": "centered",
+    "center": 2
    },
    "confidence": "fixtureSupported",
    "overview": true,
@@ -315,7 +316,7 @@
     "Take 5 MIDI Implementation V2",
     "Factory preset analysis (384 programs)"
    ],
-   "description": "Five octave positions. Which raw value is which octave is not established."
+   "description": "Five octave buttons, -2 to +2 with 0 in the middle. Raw 2 is taken as 0: the panel is symmetric and 2 is the most common value in the factory programs."
   },
   {
    "id": "osc1.fine",
@@ -471,7 +472,8 @@
     ]
    },
    "display": {
-    "kind": "integer"
+    "kind": "centered",
+    "center": 2
    },
    "confidence": "fixtureSupported",
    "overview": true,
@@ -480,7 +482,7 @@
     "Take 5 MIDI Implementation V2",
     "Factory preset analysis (384 programs)"
    ],
-   "description": "Five octave positions. Which raw value is which octave is not established."
+   "description": "Five octave buttons, -2 to +2 with 0 in the middle. Raw 2 is taken as 0: the panel is symmetric and 2 is the most common value in the factory programs."
   },
   {
    "id": "osc2.fine",
