@@ -38,17 +38,23 @@ export default function LibraryScreen() {
     <>
       <Stack.Screen options={{ title: 'Library' }} />
       <Stack.SearchBar placeholder="Name, tag, note or file" onChangeText={e => setQuery(e.nativeEvent.text)} />
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button onPress={() => { setComparing(!comparing); setSelection([]); }}>{comparing ? 'Done' : 'Compare'}</Stack.Toolbar.Button>
-      </Stack.Toolbar>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu icon="line.3.horizontal.decrease.circle" accessibilityLabel="Sort and filter">
+        {/* Comparing picks two rows; Done ends it. Compare sits apart from sorting and import. */}
+        <Stack.Toolbar.Button hidden={!comparing} variant="done" onPress={() => { setComparing(false); setSelection([]); }}>Done</Stack.Toolbar.Button>
+        <Stack.Toolbar.Button
+          hidden={comparing}
+          separateBackground
+          icon="rectangle.split.2x1"
+          accessibilityLabel="Compare"
+          onPress={() => { setComparing(true); setSelection([]); }}
+        />
+        <Stack.Toolbar.Menu hidden={comparing} icon="line.3.horizontal.decrease.circle" accessibilityLabel="Sort and filter">
           {(['Newest', 'Name', 'Address'] as Sort[]).map(s => (
             <Stack.Toolbar.MenuAction key={s} isOn={sort === s} onPress={() => setSort(s)}>{s}</Stack.Toolbar.MenuAction>
           ))}
           <Stack.Toolbar.MenuAction isOn={favoritesOnly} onPress={() => setFavoritesOnly(!favoritesOnly)}>Favorites only</Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
-        <Stack.Toolbar.Button icon="square.and.arrow.down" accessibilityLabel="Import" onPress={() => { void pickSysExFiles(); }} />
+        <Stack.Toolbar.Button hidden={comparing} icon="square.and.arrow.down" accessibilityLabel="Import" onPress={() => { void pickSysExFiles(); }} />
       </Stack.Toolbar>
       <Host style={{ flex: 1 }}>
         {patches.length === 0 ? (
