@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { app, useApp, useLibrary } from '../app-model';
@@ -10,8 +10,12 @@ import { selectionHaptic } from './motion';
 import { isWideLayout } from './panel';
 import { colors, fonts, panel } from './theme';
 
-/** Both pages share one height, so every state and page leaves the content below where it was. */
-const HEIGHT = 120;
+/**
+ * Both pages share one height, so every state and page leaves the content below where it was. A phone held upright
+ * gets a shorter screen, leaving more of its height to the panel.
+ */
+const Metrics = createContext({ height: 120, bandPadding: 7, nameSize: 30, traceHeight: 48 });
+const COMPACT = { height: 96, bandPadding: 4, nameSize: 26, traceHeight: 36 };
 
 type Field = { text: string; color?: string };
 
@@ -25,7 +29,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const clock = (ms: number) => { const d = new Date(ms); return `${d.getHours()}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 
 /**
- * The simulated OLED screen under the navigation bar. Page 1 is the patch: where it came from, when it was read, its
+ * The simulated OLED screen at the head of the Patch screen. Page 1 is the patch: where it came from, when it was read, its
  * name, live changes and Library state. Page 2 is the scope: the last knob turned and both envelopes. On a phone the
  * pages swipe or flip on tap; on wide screens they sit side by side.
  */
@@ -36,33 +40,36 @@ export function OledScreen() {
   const current = session.current;
   const patchPage = <PatchPage page={0} paged={!!current} />;
   if (isWideLayout(width, height)) {
+    // Two equal screens; set from the window, as flex sizing inside the SwiftUI header split them unevenly.
+    const each = { width: Math.min(640, (width - 40 - 16) / 2), flexDirection: 'row' as const };
     return (
-      <View style={{ flexDirection: 'row', gap: 16, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16 }}>
-        <Glass inset>{patchPage}</Glass>
-        <Glass inset>{current ? <ScopePage captured={current} live={session.live} page={1} paged={false} /> : <View />}</Glass>
+      <View style={{ flexDirection: 'row', gap: 16, paddingHorizontal: 20 }}>
+        <View style={each}><Glass inset><PatchPage page={0} paged={false} /></Glass></View>
+        <View style={each}><Glass inset>{current ? <ScopePage captured={current} live={session.live} page={1} paged={false} /> : <View />}</Glass></View>
       </View>
     );
   }
   const pages = current ? <Pager captured={current} live={session.live} patchPage={<PatchPage page={0} paged />} /> : patchPage;
   if (isPhoneLandscape(width, height)) {
-    // Between Read Sound and the … menu, in the navigation bar's row.
-    return (
-      <View style={{ alignItems: 'center', paddingTop: 6, paddingBottom: 10 }}>
-        <View style={{ flexDirection: 'row', width: Math.min(420, width - 440) }}><Glass inset>{pages}</Glass></View>
-      </View>
-    );
+    // Beside the controls, in one row; the header sets its width.
+    return <View style={{ flexDirection: 'row' }}><Glass inset>{pages}</Glass></View>;
   }
-  return <View style={{ paddingTop: 8, paddingBottom: 16 }}><Glass>{pages}</Glass></View>;
+  return (
+    <Metrics.Provider value={COMPACT}>
+      <Glass>{pages}</Glass>
+    </Metrics.Provider>
+  );
 }
 
-/** A phone on its side: the screen moves up into the navigation bar's row so the panel keeps the height. */
+/** A phone on its side: the screen moves into the controls' row so the panel keeps the height. */
 export const isPhoneLandscape = (width: number, height: number) => width > height && !isWideLayout(width, height);
 
 function Glass({ children, inset = false }: { children: ReactNode; inset?: boolean }) {
+  const { height } = useContext(Metrics);
   return (
     <View style={[
-      { height: HEIGHT, backgroundColor: panel.glass, borderColor: '#2A2B30', overflow: 'hidden' },
-      inset ? { flexGrow: 1, flexBasis: 0, maxWidth: 640, borderWidth: 1, borderRadius: 6 } : { borderTopWidth: 1, borderBottomWidth: 1 },
+      { height, backgroundColor: panel.glass, borderColor: '#2A2B30', overflow: 'hidden' },
+      inset ? { flex: 1, maxWidth: 640, borderWidth: 1, borderRadius: 6 } : { borderTopWidth: 1, borderBottomWidth: 1 },
     ]}>
       {children}
     </View>
@@ -71,6 +78,7 @@ function Glass({ children, inset = false }: { children: ReactNode; inset?: boole
 
 /** Two pages, swiped or flipped by a tap. Selection feedback on each change. */
 function Pager({ captured, live, patchPage }: { captured: CapturedPatch; live: LiveState | null; patchPage: ReactNode }) {
+  const metrics = useContext(Metrics);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const scroller = useRef<ScrollViewInstance>(null);
@@ -102,7 +110,7 @@ function Pager({ captured, live, patchPage }: { captured: CapturedPatch; live: L
               accessibilityHint={i === 0 ? 'Shows the envelope scope' : 'Shows the patch'}
               accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
               onAccessibilityAction={flip}
-              style={{ width, height: HEIGHT }}
+              style={{ width, height: metrics.height }}
             >
               {child}
             </Pressable>
@@ -129,12 +137,13 @@ function Dots({ page }: { page: number }) {
 function Page({ top, middle, bottom, size, page, paged, label }: {
   top: [ReactNode, ReactNode]; middle: ReactNode; bottom: [ReactNode, ReactNode | null]; size: number; page: number; paged: boolean; label: string;
 }) {
+  const { bandPadding: p } = useContext(Metrics);
   const band = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: 12 };
   return (
     <View accessible accessibilityLabel={label} style={{ flex: 1, paddingHorizontal: 20 }}>
-      <View style={[band, { paddingTop: 8, paddingBottom: 7, borderBottomWidth: 1, borderBottomColor: panel.oledRule, minHeight: size + 3 + 16 }]}>{top[0]}{top[1]}</View>
+      <View style={[band, { paddingTop: p + 1, paddingBottom: p, borderBottomWidth: 1, borderBottomColor: panel.oledRule, minHeight: size + 3 + 2 * p + 1 }]}>{top[0]}{top[1]}</View>
       <View style={{ flex: 1, justifyContent: 'center' }}>{middle}</View>
-      <View style={[band, { paddingTop: 7, paddingBottom: 8, borderTopWidth: 1, borderTopColor: panel.oledRule, minHeight: size + 3 + 16 }]}>
+      <View style={[band, { paddingTop: p, paddingBottom: p + 1, borderTopWidth: 1, borderTopColor: panel.oledRule, minHeight: size + 3 + 2 * p + 1 }]}>
         {/* A lone field may take the whole band; a pair shares it around the dots. */}
         <View style={{ flex: 1 }}>{bottom[0]}</View>
         {paged ? <Dots page={page} /> : null}
@@ -172,6 +181,7 @@ function PatchPage({ page, paged }: { page: number; paged: boolean }) {
       saved ? { text: changes > 0 ? 'Snapshot saved' : 'Saved' } : null,
     ];
   }
+  const { nameSize } = useContext(Metrics);
   const name = session.isCapturing ? 'Reading…' : current ? current.patch.name : 'No patch';
   const label = [source.text, time?.text, name, ...bottom.map(f => f?.text)].filter(Boolean).join('. ');
   return (
@@ -186,7 +196,7 @@ function PatchPage({ page, paged }: { page: number; paged: boolean }) {
         <Text
           numberOfLines={1}
           style={[
-            { textAlign: 'center', fontFamily: fonts.oled, fontSize: 30, lineHeight: 34, color: panel.oledName, ...glow(panel.oledNameGlow, 8) },
+            { textAlign: 'center', fontFamily: fonts.oled, fontSize: nameSize, lineHeight: nameSize + 4, color: panel.oledName, ...glow(panel.oledNameGlow, 8) },
             !current && !session.isCapturing && { opacity: 0.45 },
           ]}
         >
@@ -252,7 +262,7 @@ const same = (x: ADSR, y: ADSR) => x !== null && y !== null && x.a === y.a && x.
  */
 function Traces({ envelope, base }: { envelope: (n: number) => ADSR; base: (n: number) => ADSR }) {
   const [width, setWidth] = useState(0);
-  const H = 48, P = 3, HOLD = 24;
+  const H = useContext(Metrics).traceHeight, P = 3, HOLD = 24;
   const shapes = [1, 2].map(n => ({ now: envelope(n), before: same(envelope(n), base(n)) ? null : base(n) }));
   const total = Math.max(1, ...shapes.flatMap(s => [s.now, s.before]).filter((e): e is NonNullable<ADSR> => e !== null).map(e => e.a + e.d + e.r));
   const path = (e: NonNullable<ADSR>, w: number) => {

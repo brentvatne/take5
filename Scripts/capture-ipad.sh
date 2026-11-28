@@ -13,7 +13,7 @@ shot 01-welcome
 tap "Explore Demo"
 "$AD" wait text "Synth Saw Bass" 20000 >/dev/null 2>&1; sleep 1
 shot 02-patch
-"$AD" press 'label="More"' >/dev/null 2>&1 || { echo "failed: More" >&2; exit 1; }; settle
+"$AD" press 'id="more"' >/dev/null 2>&1 || { echo "failed: More" >&2; exit 1; }; settle
 tap "Save to Library"
 tap "Library"
 shot 03-library
