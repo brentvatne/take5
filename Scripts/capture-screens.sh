@@ -30,6 +30,8 @@ taplabel() { "$AD" press "label=\"$1\"" >/dev/null 2>&1 || fail "tap $1"; settle
 # The back gesture can fail to dispatch on a simulator; the navigation bar's Back button then does the same.
 goback() { "$AD" back >/dev/null 2>&1 || "$AD" press 'label="Back"' >/dev/null 2>&1 || fail back; }
 seen() { "$AD" find text "$1" exists --first >/dev/null 2>&1; }
+# Switches tab. The tab bar shrinks while a screen is scrolled down, so scroll back up first.
+tab() { top; tap "$1"; }
 # Scrolls until text containing $1 is on screen, looking down first and then up.
 reveal() {
   for dir in down up; do
@@ -43,7 +45,8 @@ reveal() {
   done
   seen "$1" || fail "reveal $1"
 }
-# A raw drag in the lower half of the screen: a synthesized scroll can miss a list below a fixed header.
+# A raw drag in the lower half of the screen: a synthesized scroll can miss a list below a fixed header. On the
+# Panel view the last drag can pull to read the current sound again, which changes nothing the walk checks.
 top() { i=0; while [ $i -lt 6 ]; do "$AD" swipe 200 440 200 740 >/dev/null 2>&1 || true; i=$((i + 1)); done; settle; }
 shot() { n=$((n + 1)); name=$(printf '%02d-%s' "$n" "$1"); "$AD" screenshot "$OUT/$name.png" --pixel-density 2 >/dev/null 2>&1 || fail "screenshot $name"; echo "$name"; }
 
@@ -55,9 +58,9 @@ shot sample-sheet
 taplabel Close
 
 # The simulated Take 5 drives the rest: it answers Read Sound and turns knobs.
-tap "MIDI"
+tab "MIDI"
 tap "Use simulated Take 5"
-tap "Patch"
+tab "Patch"
 "$AD" wait text "Synth Saw Bass" 20000 >/dev/null 2>&1 || fail "demo read"
 sleep 1
 shot patch-panel
@@ -110,7 +113,7 @@ shot saved
 tapid panelView
 
 
-tap "MIDI"
+tab "MIDI"
 shot midi
 reveal "Simulator"
 shot midi-simulator
@@ -139,13 +142,13 @@ fi
 tap "Synth Glass Pad"
 reveal "Edit buffer dump"
 shot midi-log
-tap "Patch"
+tab "Patch"
 top
 tapid readSound
 "$AD" wait text "Synth Glass Pad" 20000 >/dev/null 2>&1 || fail "second read"
 tapid save
 
-tap "Library"
+tab "Library"
 shot library
 tap "Synth Glass Pad"
 sleep 1
@@ -169,7 +172,7 @@ shot compare-bytes
 goback; settle
 tap "Done"
 
-tap "Settings"
+tab "Settings"
 shot settings
 reveal "Panel sections"
 shot settings-panel-sections

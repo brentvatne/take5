@@ -1,11 +1,13 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance, type TextStyle } from 'react-native';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { app, useApp, useLibrary } from '../app-model';
 import { panelLabel } from '../core/panel';
 import { formatValue } from '../core/patch';
 import type { CapturedPatch, LiveState } from '../session/live';
 import { StaleReason } from '../session/session';
+import type { Pull } from '../screens/patch';
 import { selectionHaptic } from './motion';
 import { isWideLayout } from './panel';
 import { colors, fonts, panel } from './theme';
@@ -35,7 +37,7 @@ const clock = (ms: number) => { const d = new Date(ms); return `${d.getHours()}:
  * both envelopes. On a phone the pages swipe or flip on tap; on wide screens they sit side by side. `width` is the
  * space it fills, given rather than measured: measuring is unreliable inside a SwiftUI list row.
  */
-export function OledScreen({ width: space }: { width: number }) {
+export function OledScreen({ width: space, pull = 'idle' }: { width: number; pull?: Pull }) {
   const { session } = useApp();
   useLibrary();
   const { width, height } = useWindowDimensions();
@@ -43,13 +45,13 @@ export function OledScreen({ width: space }: { width: number }) {
   if (isWideLayout(width, height)) {
     return (
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Glass width={(space - 12) / 2}><PatchPage page={0} paged={false} /></Glass>
+        <Glass width={(space - 12) / 2}><PatchPage page={0} paged={false} pull={pull} /></Glass>
         <Glass width={(space - 12) / 2}>{current ? <ScopePage captured={current} live={session.live} page={1} paged={false} /> : <View />}</Glass>
       </View>
     );
   }
   // The glass's 1 pt border on each side.
-  const pages = current ? <Pager width={space - 2} captured={current} live={session.live} patchPage={<PatchPage page={0} paged />} /> : <PatchPage page={0} paged={false} />;
+  const pages = current ? <Pager width={space - 2} captured={current} live={session.live} patchPage={<PatchPage page={0} paged pull={pull} />} /> : <PatchPage page={0} paged={false} pull={pull} />;
   if (isPhoneLandscape(width, height)) return <Glass width={space}>{pages}</Glass>;
   return <Metrics.Provider value={COMPACT}><Glass width={space}>{pages}</Glass></Metrics.Provider>;
 }
@@ -146,7 +148,7 @@ function Page({ top, middle, bottom, size, page, paged, label }: {
 const field = (f: Field | null, size: number) =>
   f ? <Text numberOfLines={1} style={[fieldStyle(size), { flexShrink: 1 }, f.color ? { color: f.color } : null]}>{caps(f.text)}</Text> : <View />;
 
-function PatchPage({ page, paged }: { page: number; paged: boolean }) {
+function PatchPage({ page, paged, pull = 'idle' }: { page: number; paged: boolean; pull?: Pull }) {
   const { session } = useApp();
   const current = session.current;
   const c = session.connection;
@@ -161,7 +163,9 @@ function PatchPage({ page, paged }: { page: number; paged: boolean }) {
     ? '! Program changed' : null;
   const changes = session.live?.changes.size ?? 0;
   let bottom: [Field | null, Field | null];
-  if (session.isCapturing) bottom = [{ text: 'Requesting edit buffer' }, null];
+  if (pull === 'armed') bottom = [{ text: 'Release to read sound' }, null];
+  else if (pull === 'pulling') bottom = [{ text: 'Pull to read sound' }, null];
+  else if (session.isCapturing) bottom = [{ text: 'Requesting edit buffer' }, null];
   else if (c.kind === 'lost') bottom = [{ text: c.reason }, null];
   else if (!current) bottom = [{ text: c.kind === 'connected' ? 'Tap Read Sound to start' : 'Open the demo or connect a Take 5' }, null];
   else if (stale) bottom = [{ text: stale, color: colors.live }, { text: 'Read again' }];
@@ -173,6 +177,7 @@ function PatchPage({ page, paged }: { page: number; paged: boolean }) {
     ];
   }
   const { nameSize } = useContext(Metrics);
+  const reduceMotion = useReducedMotion();
   const name = session.isCapturing ? 'Reading…' : current ? current.patch.name : 'No patch';
   const label = [source.text, time?.text, name, ...bottom.map(f => f?.text)].filter(Boolean).join('. ');
   return (
@@ -180,19 +185,22 @@ function PatchPage({ page, paged }: { page: number; paged: boolean }) {
       size={15}
       page={page}
       // A status message (reading, connection lost) takes the whole band.
-      paged={paged && !session.isCapturing && c.kind !== 'lost'}
+      paged={paged && !session.isCapturing && c.kind !== 'lost' && pull === 'idle'}
       label={label}
       top={[field(source, 15), field(time, 15)]}
       middle={(
-        <Text
-          numberOfLines={1}
-          style={[
-            { textAlign: 'center', fontFamily: fonts.oled, fontSize: nameSize, lineHeight: nameSize + 4, color: panel.oledName, ...glow(panel.oledNameGlow, 8) },
-            !current && !session.isCapturing && { opacity: 0.45 },
-          ]}
-        >
-          {name}
-        </Text>
+        // Keyed by what is shown, so a new patch or state fades in like the display refreshing.
+        <Animated.View key={current?.id ?? name} entering={reduceMotion ? undefined : FadeIn.duration(280)}>
+          <Text
+            numberOfLines={1}
+            style={[
+              { textAlign: 'center', fontFamily: fonts.oled, fontSize: nameSize, lineHeight: nameSize + 4, color: panel.oledName, ...glow(panel.oledNameGlow, 8) },
+              !current && !session.isCapturing && { opacity: 0.45 },
+            ]}
+          >
+            {name}
+          </Text>
+        </Animated.View>
       )}
       bottom={[field(bottom[0], 15), bottom[1] ? field(bottom[1], 15) : null]}
     />

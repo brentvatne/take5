@@ -1,6 +1,6 @@
 import { Host } from '@expo/ui';
 import { List, RNHostView, Section, Spacer, VStack } from '@expo/ui/swift-ui';
-import { frame, listRowBackground, listRowInsets, listRowSeparator, listSectionMargins, listSectionSpacing } from '@expo/ui/swift-ui/modifiers';
+import { frame, listRowBackground, listRowInsets, listRowSeparator, listSectionMargins, listSectionSpacing, scrollIndicators } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -11,12 +11,16 @@ import { SimulatedTake5 } from '../midi/simulated';
 import { isConnected } from '../session/session';
 import { selectionHaptic, tapHaptic } from '../ui/motion';
 import { isPhoneLandscape, OledScreen } from '../ui/oled';
-import { isWideLayout, LitButton, PanelCards } from '../ui/panel';
+import { LitButton, Satin, satinTop } from '../ui/finish';
+import { isWideLayout, PanelCards } from '../ui/panel';
 import { appList } from '../ui/parts';
 import { PatchInspector } from '../ui/patch-inspector';
 import { colors, fonts, panel } from '../ui/theme';
 
 type View2 = 'panel' | 'overview';
+/** How far the panel is pulled down: not at all, not far enough to read, or far enough that letting go reads. */
+export type Pull = 'idle' | 'pulling' | 'armed';
+const PULL_TO_READ = 72;
 const clearRow = [listRowBackground('#00000000'), listRowSeparator('hidden'), listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 })];
 
 /**
@@ -30,7 +34,20 @@ export default function PatchScreen() {
   const [view, setView] = useState<View2>('panel');
   const current = session.current;
   const choose = (v: View2) => { if (v !== view) selectionHaptic(); setView(v); };
-  const module = <PanelModule view={view} choose={choose} />;
+  // Pull to read: pulling the panel down past PULL_TO_READ and letting go reads the sound, when a Take 5 is there to read.
+  const [pull, setPull] = useState<Pull>('idle');
+  const canRead = isConnected(session.connection) && !session.isCapturing && !!current;
+  const onScroll = (y: number) => {
+    const next: Pull = !canRead || y > -12 ? 'idle' : y < -PULL_TO_READ ? 'armed' : 'pulling';
+    if (next === pull) return;
+    if (next === 'armed') selectionHaptic();
+    setPull(next);
+  };
+  const onRelease = () => {
+    if (pull === 'armed') { tapHaptic(); void app.capture(); }
+    setPull('idle');
+  };
+  const module = <PanelModule view={view} choose={choose} pull={pull} />;
   // Room to scroll the last card clear of the floating tab bar.
   const bottom = insets.bottom + 72;
   return (
@@ -39,7 +56,7 @@ export default function PatchScreen() {
       {/* Each view's scroll view is the screen's own child, so the tab bar can follow it and shrink while scrolling. */}
       {current && view === 'overview' ? (
           <Host style={{ flex: 1, backgroundColor: colors.grouped }} ignoreSafeArea="all">
-            <List modifiers={[...appList, listSectionSpacing('compact')]}>
+            <List modifiers={[...appList, listSectionSpacing('compact'), scrollIndicators('hidden')]}>
               <Section modifiers={[listSectionMargins({ edges: 'all', length: 0 })]}>
                 <VStack modifiers={clearRow}><RNHostView matchContents={{ vertical: true }}>{module}</RNHostView></VStack>
               </Section>
@@ -50,7 +67,17 @@ export default function PatchScreen() {
             </List>
           </Host>
         ) : (
-          <ScrollView style={{ flex: 1, backgroundColor: colors.grouped }} contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: bottom, gap: 10 }}>
+          <ScrollView
+            style={{ flex: 1, backgroundColor: colors.grouped }}
+            contentInsetAdjustmentBehavior="never"
+            showsVerticalScrollIndicator={false}
+            // With no patch the faded panel is a backdrop for the card, not something to scroll through.
+            scrollEnabled={!!current}
+            contentContainerStyle={{ paddingBottom: bottom, gap: 10 }}
+            scrollEventThrottle={16}
+            onScroll={e => onScroll(e.nativeEvent.contentOffset.y)}
+            onScrollEndDrag={onRelease}
+          >
             {module}
             <View style={{ paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }}>
               {current ? <PanelCards patch={current.patch} live={session.live} source="current" changesOnly={false} /> : <EmptyState />}
@@ -65,33 +92,34 @@ export default function PatchScreen() {
  * The top of the panel: a dark section from the screen's top edge, holding the display and its keys. On a phone on
  * its side they share a row. The keys appear once there is a patch.
  */
-function PanelModule({ view, choose }: { view: View2; choose: (v: View2) => void }) {
+function PanelModule({ view, choose, pull = 'idle' }: { view: View2; choose: (v: View2) => void; pull?: Pull }) {
   const { session } = useApp();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const keys = session.current ? <Keys view={view} choose={choose} /> : null;
+  const keys = session.current ? <Keys view={view} choose={choose} readArmed={pull === 'armed'} /> : null;
   const side = 12;
   const landscape = isPhoneLandscape(width, height), wide = isWideLayout(width, height);
-  // Inset like the cards below it, then padded inside; in landscape the four 72 pt keys and their gap share the row.
-  const inner = width - insets.left - insets.right - 4 * side;
-  const screen = <OledScreen width={landscape && keys ? inner - 4 * 72 - 16 : inner} />;
+  // Full width, padded inside; in landscape the four 72 pt keys and their gap share the row.
+  const inner = width - insets.left - insets.right - 2 * side;
+  const screen = <OledScreen width={landscape && keys ? inner - 4 * 72 - 16 : inner} pull={pull} />;
   return (
-    <View style={{
-      backgroundColor: panel.darkCard, gap: 14, marginLeft: insets.left + side, marginRight: insets.right + side, paddingHorizontal: side,
+    <Satin tone="dark" corners={{ borderBottomLeftRadius: 18, borderBottomRightRadius: 18 }} style={{
+      gap: 14, paddingLeft: insets.left + side, paddingRight: insets.right + side,
       // The module hangs from the top edge, behind the status bar (and on iPad the floating tab bar, which the top
       // inset already includes).
-      borderBottomLeftRadius: 10, borderBottomRightRadius: 10, paddingTop: insets.top + (wide ? side : 4),
-      paddingBottom: keys ? 14 : side,
+      paddingTop: insets.top + (wide ? side : 4), paddingBottom: keys ? 14 : side,
     }}>
+      {/* Pulling down stretches the panel up instead of uncovering the background above it. */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -800, height: 800, backgroundColor: satinTop('dark') }} />
       {landscape ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>{screen}{keys}</View>
       ) : <>{screen}{keys}</>}
-    </View>
+    </Satin>
   );
 }
 
 /** Read (Cancel while reading), Save, and the Panel and List views. A lit key is on: following, saved, or the view shown. */
-function Keys({ view, choose }: { view: View2; choose: (v: View2) => void }) {
+function Keys({ view, choose, readArmed }: { view: View2; choose: (v: View2) => void; readArmed: boolean }) {
   const { session } = useApp();
   const current = session.current;
   const connected = isConnected(session.connection);
@@ -101,7 +129,7 @@ function Keys({ view, choose }: { view: View2; choose: (v: View2) => void }) {
       {session.isCapturing ? (
         <Key label="Cancel" spoken="Cancel reading" id="cancelRead" lit onPress={() => session.cancelCapture()} />
       ) : (
-        <Key label="Read" spoken="Read Sound" id="readSound" lit={!!session.live && connected} disabled={!connected} onPress={() => { void app.capture(); }} />
+        <Key label="Read" spoken="Read Sound" id="readSound" lit={(!!session.live && connected) || readArmed} disabled={!connected} onPress={() => { void app.capture(); }} />
       )}
       <Key label="Save" spoken={saved ? 'Saved to Library' : 'Save to Library'} id="save" lit={saved} disabled={!current || saved} onPress={() => { if (current) app.saveSnapshot(current); }} />
       <Key label="Panel" spoken="Panel view" id="panelView" lit={view === 'panel'} onPress={() => choose('panel')} />
