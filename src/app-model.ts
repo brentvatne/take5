@@ -5,13 +5,13 @@ import { useSyncExternalStore } from 'react';
 import { importSummary, patchesInFile } from './core/importer';
 import { CoreMIDITransport } from './midi/coremidi';
 import { SimulatedTake5, SimulatedTransport } from './midi/simulated';
-import type { CapturedPatch } from './session/live';
+import { Patch } from './core/patch';
+import { CapturedPatch } from './session/live';
 import { PatchSession } from './session/session';
 import { capturedOf, PatchLibrary, type StoredPatch } from './storage/library';
 
 export type Mode = 'none' | 'hardware' | 'demo';
 
-const STARTED_KEY = 'take5.hasChosenStart';
 const HIDDEN_SECTIONS_KEY = 'take5.hiddenPanelSections';
 /** Panel sections hidden until the user turns them on in Settings. */
 const DEFAULT_HIDDEN_SECTIONS = ['clock', 'arp'];
@@ -44,7 +44,6 @@ class AppModel {
   readonly library = opened.library;
   mode: Mode = 'none';
   simulator: SimulatedTransport | null = null;
-  hasChosenStart = Storage.getItemSync(STARTED_KEY) === '1';
   /** A message to show in an alert, cleared when dismissed. */
   message: string | null = opened.problem;
   /** Panel section ids not drawn in the Panel view. */
@@ -67,12 +66,6 @@ class AppModel {
     for (const l of [...this.listeners]) l();
   }
 
-  setHasChosenStart(value: boolean) {
-    this.hasChosenStart = value;
-    Storage.setItemSync(STARTED_KEY, value ? '1' : '0');
-    this.changed();
-  }
-
   setMessage(message: string | null) {
     this.message = message;
     this.changed();
@@ -82,7 +75,6 @@ class AppModel {
     const transport = new SimulatedTransport(new SimulatedTake5(SimulatedTake5.syntheticPrograms()));
     this.simulator = transport;
     this.mode = 'demo';
-    this.setHasChosenStart(true);
     await this.session.attach(transport);
     try {
       await this.session.connectAutomatically();
@@ -96,7 +88,6 @@ class AppModel {
   async startHardware(): Promise<boolean> {
     this.simulator = null;
     this.mode = 'hardware';
-    this.setHasChosenStart(true);
     try {
       this.hardware ??= new CoreMIDITransport();
       await this.session.attach(this.hardware);
@@ -133,7 +124,6 @@ class AppModel {
         return `${name}: ${e instanceof Error ? e.message : String(e)}`;
       }
     });
-    this.setHasChosenStart(true);
     this.setMessage(reports.join('\n'));
   }
 
@@ -155,6 +145,13 @@ class AppModel {
       this.setMessage(e instanceof Error ? e.message : String(e));
       return null;
     }
+  }
+
+  /** Shows one of the bundled synthetic patches in the Patch tab. Sends nothing; knob changes are not followed. */
+  openSample(index: number) {
+    const dump = SimulatedTake5.syntheticPrograms()[index];
+    if (!dump) return;
+    this.session.show(new CapturedPatch(new Patch(dump), 'sample'));
   }
 
   /** Shows a saved snapshot in the Patch tab. Returns false when it cannot be decoded. */

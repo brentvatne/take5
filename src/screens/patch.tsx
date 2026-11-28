@@ -1,177 +1,177 @@
 import { Host } from '@expo/ui';
-import { Button, HStack, Image, Label, List, Menu, RNHostView, Section, Spacer, Text, TextField, Toggle, useNativeState, VStack } from '@expo/ui/swift-ui';
-import {
-  accessibilityIdentifier, accessibilityLabel, buttonStyle, controlSize, disabled, fixedSize, font, frame, glassEffect, labelStyle, listRowBackground, listRowInsets,
-  listRowSeparator, listSectionMargins, listSectionSpacing, multilineTextAlignment, padding, symbolEffect, tint,
-} from '@expo/ui/swift-ui/modifiers';
-import { Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { List, RNHostView, Section, Spacer, VStack } from '@expo/ui/swift-ui';
+import { frame, listRowBackground, listRowInsets, listRowSeparator, listSectionMargins, listSectionSpacing } from '@expo/ui/swift-ui/modifiers';
+import { router, Stack } from 'expo-router';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { app, useApp, useLibrary } from '../app-model';
+import { Patch } from '../core/patch';
+import { SimulatedTake5 } from '../midi/simulated';
 import { isConnected } from '../session/session';
-import { copyLiveMarkdown, copyMarkdown, exportActions } from '../ui/exports';
-import { selectionHaptic, tapHaptic, useReduceMotion } from '../ui/motion';
+import { selectionHaptic, tapHaptic } from '../ui/motion';
 import { isPhoneLandscape, OledScreen } from '../ui/oled';
-import { isWideLayout, PanelCards } from '../ui/panel';
-import { appList, secondary } from '../ui/parts';
-import { PATCH_VIEWS, PatchInspector, type PatchView } from '../ui/patch-inspector';
-import { colors, panel } from '../ui/theme';
+import { isWideLayout, LitButton, PanelCards } from '../ui/panel';
+import { appList } from '../ui/parts';
+import { PatchInspector } from '../ui/patch-inspector';
+import { colors, fonts, panel } from '../ui/theme';
 
+type View2 = 'panel' | 'overview';
 const clearRow = [listRowBackground('#00000000'), listRowSeparator('hidden'), listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 })];
 
 /**
- * The current patch. There is no navigation bar: the controls and the simulated OLED screen head the content and
- * scroll away with it.
+ * The current patch, with no navigation bar. A panel module heads the content and scrolls with it: the simulated
+ * screen and the keys that read, save and switch between the Panel and List views.
  */
 export default function PatchScreen() {
   const { session } = useApp();
   useLibrary();
-  const [query, setQuery] = useState('');
-  const [view, setView] = useState<PatchView>('panel');
-  // Results show in the list, so searching switches to it before the first keystroke and the field keeps its text.
-  const [searching, setSearching] = useState(false);
+  const insets = useSafeAreaInsets();
+  const [view, setView] = useState<View2>('panel');
   const current = session.current;
-  const search = { searching, start: () => setSearching(true), end: () => { setSearching(false); setQuery(''); }, setQuery };
-  const header = <PatchHeader view={view} setView={setView} search={search} />;
+  const choose = (v: View2) => { if (v !== view) selectionHaptic(); setView(v); };
+  const module = <PanelModule view={view} choose={choose} />;
+  // Room to scroll the last card clear of the floating tab bar.
+  const bottom = insets.bottom + 72;
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={{ flex: 1, backgroundColor: colors.grouped }}>
-        {current && !searching && (view === 'panel' || view === 'changes') ? (
-          <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: 16, gap: 8 }}>
-            <Host matchContents={{ vertical: true }}>{header}</Host>
-            <View style={{ paddingHorizontal: 12 }}>
-              <PanelCards patch={current.patch} live={session.live} source="current" changesOnly={view === 'changes'} />
-            </View>
-          </ScrollView>
-        ) : (
-          <Host style={{ flex: 1 }}>
+      {/* Each view's scroll view is the screen's own child, so the tab bar can follow it and shrink while scrolling. */}
+      {current && view === 'overview' ? (
+          <Host style={{ flex: 1, backgroundColor: colors.grouped }} ignoreSafeArea="all">
             <List modifiers={[...appList, listSectionSpacing('compact')]}>
               <Section modifiers={[listSectionMargins({ edges: 'all', length: 0 })]}>
-                <VStack modifiers={clearRow}>{header}</VStack>
+                <VStack modifiers={clearRow}><RNHostView matchContents={{ vertical: true }}>{module}</RNHostView></VStack>
               </Section>
-              {current ? (
-                <PatchInspector captured={current} live={session.live} source="current" query={query} view={view} />
-              ) : (
-                <Section>
-                  <Text modifiers={[font({ textStyle: 'body' }), secondary, multilineTextAlignment('center'), listRowBackground('#00000000')]}>
-                    {isConnected(session.connection)
-                      ? "Read Sound gets the Take 5's current sound, then follows it as you turn knobs. Nothing is sent that changes the synth."
-                      : 'Connect a Take 5 over USB, explore the demo, or open a snapshot from the Library.'}
-                  </Text>
-                </Section>
-              )}
+              <PatchInspector captured={current} live={session.live} source="current" query="" view="overview" />
+              <Section modifiers={[listSectionMargins({ edges: 'all', length: 0 })]}>
+                <Spacer modifiers={[...clearRow, frame({ height: bottom })]} />
+              </Section>
             </List>
           </Host>
-        )}
-      </View>
+        ) : (
+          <ScrollView style={{ flex: 1, backgroundColor: colors.grouped }} contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: bottom, gap: 10 }}>
+            {module}
+            <View style={{ paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }}>
+              {current ? <PanelCards patch={current.patch} live={session.live} source="current" changesOnly={false} /> : <EmptyState />}
+            </View>
+          </ScrollView>
+      )}
     </>
   );
 }
 
 /**
- * The controls above the screen: Read Sound in its own group, then search and the … menu. On iPad, Read Sound moves
- * to the left so the tab bar sits between them. On a phone on its side, the screen sits in the same row.
+ * The top of the panel: a dark section from the screen's top edge, holding the display and its keys. On a phone on
+ * its side they share a row. The keys appear once there is a patch.
  */
-type Search = { searching: boolean; start: () => void; end: () => void; setQuery: (q: string) => void };
-
-function PatchHeader({ view, setView, search }: { view: PatchView; setView: (v: PatchView) => void; search: Search }) {
+function PanelModule({ view, choose }: { view: View2; choose: (v: View2) => void }) {
+  const { session } = useApp();
+  const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const wide = isWideLayout(width, height), landscape = isPhoneLandscape(width, height);
-  const screen = <RNHostView matchContents={{ vertical: true }}><View><OledScreen /></View></RNHostView>;
-  const controls = search.searching ? (
-    <HStack spacing={12}>
-      <TextField autoFocus placeholder="Search parameters" onTextChange={search.setQuery} modifiers={[padding({ horizontal: 16, vertical: 11 }), glassEffect({ shape: 'capsule' })]} />
-      <Button label="Cancel" onPress={() => { tapHaptic(); search.end(); }} modifiers={[buttonStyle('glass'), controlSize('large'), tint(panel.silkscreen)]} />
-    </HStack>
-  ) : (
-    <HStack spacing={12}>
-      {wide ? <><ReadSoundButton /><Spacer /></> : landscape ? null : <Spacer />}
-      {wide ? null : <ReadSoundButton />}
-      <HStack spacing={0} modifiers={[glassEffect({ glass: { variant: 'regular', interactive: true }, shape: 'capsule' })]}>
-        <Button onPress={() => { tapHaptic(); search.start(); }} modifiers={[buttonStyle('plain'), frame({ width: 46, height: 44 }), accessibilityLabel('Search')]}>
-          <Image systemName="magnifyingglass" color={panel.silkscreen} size={18} />
-        </Button>
-        <PatchMenu view={view} choose={v => { if (v !== view) selectionHaptic(); setView(v); }} />
-      </HStack>
-    </HStack>
-  );
-  if (landscape) {
-    return (
-      <HStack spacing={16} modifiers={[padding({ horizontal: 16, top: 6, bottom: 8 })]}>
-        <VStack modifiers={[frame({ width: Math.min(420, width - 420) })]}>{screen}</VStack>
-        <Spacer />
-        {controls}
-      </HStack>
-    );
-  }
+  const keys = session.current ? <Keys view={view} choose={choose} /> : null;
+  const side = 12;
+  const landscape = isPhoneLandscape(width, height), wide = isWideLayout(width, height);
+  // Inset like the cards below it, then padded inside; in landscape the four 72 pt keys and their gap share the row.
+  const inner = width - insets.left - insets.right - 4 * side;
+  const screen = <OledScreen width={landscape && keys ? inner - 4 * 72 - 16 : inner} />;
   return (
-    <VStack spacing={10}>
-      <HStack modifiers={[padding({ horizontal: 16 })]}>{controls}</HStack>
-      {screen}
-    </VStack>
+    <View style={{
+      backgroundColor: panel.darkCard, gap: 14, marginLeft: insets.left + side, marginRight: insets.right + side, paddingHorizontal: side,
+      // The module hangs from the top edge, behind the status bar (and on iPad the floating tab bar, which the top
+      // inset already includes).
+      borderBottomLeftRadius: 10, borderBottomRightRadius: 10, paddingTop: insets.top + (wide ? side : 4),
+      paddingBottom: keys ? 14 : side,
+    }}>
+      {landscape ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>{screen}{keys}</View>
+      ) : <>{screen}{keys}</>}
+    </View>
   );
 }
 
-/** View, Save to Library and Export. */
-function PatchMenu({ view, choose }: { view: PatchView; choose: (v: PatchView) => void }) {
+/** Read (Cancel while reading), Save, and the Panel and List views. A lit key is on: following, saved, or the view shown. */
+function Keys({ view, choose }: { view: View2; choose: (v: View2) => void }) {
   const { session } = useApp();
   const current = session.current;
+  const connected = isConnected(session.connection);
   const saved = current ? app.isSaved(current) : false;
-  const actions = current ? exportActions(current) : null;
-  const act = (f: () => void) => () => { tapHaptic(); f(); };
   return (
-    <Menu
-      label={<Image systemName="ellipsis" color={panel.silkscreen} size={18} modifiers={[frame({ width: 46, height: 44 })]} />}
-      modifiers={[buttonStyle('plain'), accessibilityLabel('More'), accessibilityIdentifier('more')]}
-    >
-      <Section title="View">
-        {PATCH_VIEWS.map(v => <Toggle key={v.id} label={v.label} isOn={view === v.id} onIsOnChange={() => choose(v.id)} />)}
-      </Section>
-      <Button
-        label={saved ? 'Saved to Library' : 'Save to Library'}
-        systemImage={saved ? 'checkmark' : 'tray.and.arrow.down'}
-        onPress={act(() => { if (current) app.saveSnapshot(current); })}
-        modifiers={[disabled(!current || saved)]}
-      />
-      <Menu label="Export" systemImage="square.and.arrow.up" modifiers={[disabled(!current)]}>
-        <Button label="Copy Patch as Markdown" systemImage="doc.on.doc" onPress={act(() => { if (current) void copyMarkdown(current, null, session.live); })} />
-        <Button label="Share Markdown" systemImage="text.alignleft" onPress={act(() => { void actions?.shareMarkdown(); })} />
-        <Button label="Share JSON" systemImage="curlybraces" onPress={act(() => { void actions?.shareJSON(); })} />
-        <Button label="Share Original SysEx" systemImage="waveform" onPress={act(() => { void actions?.shareSysEx(); })} />
-        {session.live && session.live.changes.size > 0 ? (
-          <Button label="Copy Live State as Markdown" systemImage="doc.on.doc" onPress={act(() => { if (session.live) void copyLiveMarkdown(session.live); })} />
-        ) : null}
-      </Menu>
-    </Menu>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+      {session.isCapturing ? (
+        <Key label="Cancel" spoken="Cancel reading" id="cancelRead" lit onPress={() => session.cancelCapture()} />
+      ) : (
+        <Key label="Read" spoken="Read Sound" id="readSound" lit={!!session.live && connected} disabled={!connected} onPress={() => { void app.capture(); }} />
+      )}
+      <Key label="Save" spoken={saved ? 'Saved to Library' : 'Save to Library'} id="save" lit={saved} disabled={!current || saved} onPress={() => { if (current) app.saveSnapshot(current); }} />
+      <Key label="Panel" spoken="Panel view" id="panelView" lit={view === 'panel'} onPress={() => choose('panel')} />
+      <Key label="List" spoken="List view" id="listView" lit={view === 'overview'} onPress={() => choose('overview')} />
+    </View>
   );
 }
 
-/**
- * Reads the Take 5's current sound, then follows its knobs until a program change, bank select or disconnect.
- * Mounted with or without a patch; while reading it becomes Cancel. The waveform animates while following.
- */
-function ReadSoundButton() {
-  const { session } = useApp();
-  const reduceMotion = useReduceMotion();
-  const following = useNativeState(false);
-  const isFollowing = !!session.live && isConnected(session.connection) && !reduceMotion;
-  useEffect(() => { following.set(isFollowing); }, [following, isFollowing]);
-  // Natural width, so the label never wraps when the screen shares the row.
-  const style = [buttonStyle('glass'), controlSize('large'), tint(panel.silkscreen), fixedSize({ horizontal: true, vertical: false })];
-  if (session.isCapturing) {
-    return <Button label="Cancel" onPress={() => { tapHaptic(); session.cancelCapture(); }} modifiers={[...style, accessibilityIdentifier('cancelRead')]} />;
-  }
+function Key({ label, spoken, id, lit = false, disabled = false, onPress }: {
+  label: string; spoken: string; id: string; lit?: boolean; disabled?: boolean; onPress: () => void;
+}) {
   return (
-    <Button
-      onPress={() => { tapHaptic(); void app.capture(); }}
-      modifiers={[...style, disabled(!isConnected(session.connection)), accessibilityIdentifier('readSound')]}
+    <Pressable
+      testID={id}
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      accessibilityState={{ disabled, selected: lit }}
+      disabled={disabled}
+      onPress={() => { tapHaptic(); onPress(); }}
+      // A lit key that can't be pressed (Saved) stays bright; only an unavailable one dims.
+      style={{ width: 72, alignItems: 'center', gap: 6, opacity: disabled && !lit ? 0.35 : 1 }}
     >
-      <Label
-        title="Read Sound"
-        systemImage="waveform"
-        modifiers={[labelStyle('titleAndIcon'), symbolEffect({ effect: 'variableColor', playbackStyle: 'reversing' }, { isActive: following, options: { repeat: 'continuous' } })]}
-      />
-    </Button>
+      <LitButton lit={lit} width={44} height={26} />
+      <Text style={{ fontFamily: fonts.silkscreen, fontSize: 12, lineHeight: 14, color: panel.silkscreen }}>{label.toUpperCase()}</Text>
+    </Pressable>
+  );
+}
+
+/** No patch yet: the panel's layout, faded and unread, under a card that connects a Take 5 or opens a sample. */
+function EmptyState() {
+  const { session } = useApp();
+  const connected = isConnected(session.connection);
+  // Only the layout is drawn: ghost cards show every value as unknown.
+  const layout = useMemo(() => new Patch(SimulatedTake5.syntheticPrograms()[0]), []);
+  return (
+    <View>
+      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: 0.18 }}>
+        <PanelCards patch={layout} live={null} source="current" changesOnly={false} ghost />
+      </View>
+      <View style={{
+        position: 'absolute', top: 48, left: 20, right: 20, alignItems: 'center', gap: 12, paddingVertical: 24, paddingHorizontal: 20,
+        borderRadius: 20, backgroundColor: '#1C1C1FF2', borderWidth: 0.5, borderColor: '#FFFFFF26',
+        shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 20, shadowOffset: { width: 0, height: 12 },
+      }}>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.silkscreen, fontSize: 19, lineHeight: 22, color: panel.silkscreen }}>
+          {connected ? 'TAKE 5 CONNECTED' : 'PLUG IN A TAKE 5'}
+        </Text>
+        <Text style={{ fontSize: 15, lineHeight: 20, color: '#A9AAB4', textAlign: 'center' }}>
+          {connected ? "Read its sound and every knob shows its setting." : 'Every knob lights up with its real setting once the sound is read.'}
+        </Text>
+        {connected ? (
+          <Pill primary label="Read Sound" id="emptyRead" onPress={() => { void app.capture(); }} />
+        ) : (
+          <Pill primary label="Connect Take 5" id="emptyConnect" onPress={() => { void app.startHardware().then(found => { if (!found) router.navigate('/midi'); }); }} />
+        )}
+        <Pill label="Load a sample patch" id="loadSample" onPress={() => router.push('/(tabs)/(patch)/samples')} />
+      </View>
+    </View>
+  );
+}
+
+function Pill({ label, id, primary = false, onPress }: { label: string; id: string; primary?: boolean; onPress: () => void }): ReactNode {
+  return (
+    <Pressable
+      testID={id}
+      accessibilityRole="button"
+      onPress={() => { tapHaptic(); onPress(); }}
+      style={{ alignSelf: 'stretch', height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? panel.silkscreen : '#2E2F33' }}
+    >
+      <Text style={{ fontSize: 17, fontWeight: '600', color: primary ? colors.grouped : panel.silkscreen }}>{label}</Text>
+    </Pressable>
   );
 }

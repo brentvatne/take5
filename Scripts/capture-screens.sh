@@ -5,7 +5,7 @@
 #   Scripts/capture-screens.sh <agent-device command> <bundle id> <output dir>
 #
 # The agent-device command must already be bound to a simulator. Reinstall the app first so it starts on
-# the welcome screen with an empty library. Steps find elements by visible text or accessibility id.
+# the empty Patch screen with an empty library. Steps find elements by visible text or accessibility id.
 set -eu
 AD=$1 APP=$2 OUT=$3
 mkdir -p "$OUT"
@@ -30,8 +30,6 @@ taplabel() { "$AD" press "label=\"$1\"" >/dev/null 2>&1 || fail "tap $1"; settle
 # The back gesture can fail to dispatch on a simulator; the navigation bar's Back button then does the same.
 goback() { "$AD" back >/dev/null 2>&1 || "$AD" press 'label="Back"' >/dev/null 2>&1 || fail back; }
 seen() { "$AD" find text "$1" exists --first >/dev/null 2>&1; }
-# Chooses an item from the Patch screen's … menu.
-menu() { tapid more; tap "$1"; }
 # Scrolls until text containing $1 is on screen, looking down first and then up.
 reveal() {
   for dir in down up; do
@@ -50,11 +48,17 @@ top() { i=0; while [ $i -lt 6 ]; do "$AD" swipe 200 440 200 740 >/dev/null 2>&1 
 shot() { n=$((n + 1)); name=$(printf '%02d-%s' "$n" "$1"); "$AD" screenshot "$OUT/$name.png" --pixel-density 2 >/dev/null 2>&1 || fail "screenshot $name"; echo "$name"; }
 
 "$AD" open "$APP" --relaunch >/dev/null 2>&1 || fail open
-"$AD" wait text "Explore Demo" 20000 >/dev/null 2>&1 || fail "welcome"
-shot welcome
+"$AD" wait text "Load a sample patch" 20000 >/dev/null 2>&1 || fail "empty patch screen"
+shot empty
+tapid loadSample
+shot sample-sheet
+taplabel Close
 
-tap "Explore Demo"
-"$AD" wait text "Synth Saw Bass" 20000 >/dev/null 2>&1 || fail "demo capture"
+# The simulated Take 5 drives the rest: it answers Read Sound and turns knobs.
+tap "MIDI"
+tap "Use simulated Take 5"
+tap "Patch"
+"$AD" wait text "Synth Saw Bass" 20000 >/dev/null 2>&1 || fail "demo read"
 sleep 1
 shot patch-panel
 # Slow pans: a swipe flings past whole cards.
@@ -66,17 +70,15 @@ done
 
 top
 # The screen's second page: the envelope scope. Tap the screen to flip it, and again to flip back.
-"$AD" press 200 175 >/dev/null 2>&1 || fail "flip screen"; settle
+"$AD" press 200 124 >/dev/null 2>&1 || fail "flip screen"; settle
 shot screen-scope
-"$AD" press 200 175 >/dev/null 2>&1 || fail "flip screen back"; settle
+"$AD" press 200 124 >/dev/null 2>&1 || fail "flip screen back"; settle
 reveal "Cutoff"
 tap "Cutoff"
 shot help-sheet
 taplabel Close
 top
-menu "Changes"
-shot patch-changes
-menu "List"
+tapid listView
 shot patch-list
 for part in oscillators-mixer filter-envelopes lfo-modulation expression-effects arp-voice; do
   "$AD" swipe 200 740 200 420 >/dev/null 2>&1 || true
@@ -85,12 +87,9 @@ for part in oscillators-mixer filter-envelopes lfo-modulation expression-effects
 done
 
 top
-menu "All Parameters"
-shot all-parameters
 tap "Osc 1 Octave"
 shot parameter-detail
 goback; settle
-menu "List"
 
 reveal "All 16 slots"
 tap "All 16 slots"
@@ -106,17 +105,9 @@ shot expression
 goback; settle
 top
 
-tapid more
-shot more-menu
-tap "Export"
-shot export-menu
-tap "Copy Patch as Markdown"
-shot copied-alert
-tap "OK"
-
-menu "Save to Library"
+tapid save
 shot saved
-menu "Panel"
+tapid panelView
 
 
 tap "MIDI"
@@ -152,13 +143,19 @@ tap "Patch"
 top
 tapid readSound
 "$AD" wait text "Synth Glass Pad" 20000 >/dev/null 2>&1 || fail "second read"
-menu "Save to Library"
+tapid save
 
 tap "Library"
 shot library
 tap "Synth Glass Pad"
 sleep 1
 shot stored-patch
+# Export lives on a saved patch's screen.
+taplabel Export
+shot export-menu
+tap "Copy Patch as Markdown"
+shot copied-alert
+tap "OK"
 goback; settle
 tap "Compare"
 tap "Synth Saw Bass"

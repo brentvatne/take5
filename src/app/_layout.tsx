@@ -8,19 +8,14 @@ import { app, useApp } from '@/app-model';
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.grouped } };
 
 export default function RootLayout() {
-  const { hasChosenStart, message } = useApp();
+  const { message } = useApp();
   useEffect(() => {
     if (message) Alert.alert('Take 5 Inspector', message, [{ text: 'OK', onPress: () => app.setMessage(null) }]);
   }, [message]);
   return (
     <ThemeProvider value={theme}>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={hasChosenStart}>
-          <Stack.Screen name="(tabs)" />
-        </Stack.Protected>
-        <Stack.Protected guard={!hasChosenStart}>
-          <Stack.Screen name="welcome" />
-        </Stack.Protected>
+        <Stack.Screen name="(tabs)" />
       </Stack>
     </ThemeProvider>
   );

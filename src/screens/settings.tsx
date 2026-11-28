@@ -1,5 +1,5 @@
 import { Host } from '@expo/ui';
-import { Button, HStack, LabeledContent, List, Section, Stepper, Text, Toggle } from '@expo/ui/swift-ui';
+import { HStack, LabeledContent, List, Section, Stepper, Text, Toggle } from '@expo/ui/swift-ui';
 import { monospacedDigit } from '@expo/ui/swift-ui/modifiers';
 import { Stack } from 'expo-router';
 import { app, useApp } from '../app-model';
@@ -50,9 +50,6 @@ export default function SettingsScreen() {
             <LabeledContent label="Global parameters">{value(String(bundledSchema.parameters.filter(p => p.scope === 'global').length))}</LabeledContent>
             <LabeledContent label="Performance controls">{value(String(bundledSchema.parameters.filter(p => p.scope === 'transient').length))}</LabeledContent>
             <NavRow label="Mapping assistant" onPress={() => router.push('mapping-assistant')} />
-          </Section>
-          <Section title="Start">
-            <Button label="Show welcome screen" onPress={() => app.setHasChosenStart(false)} />
           </Section>
         </List>
       </Host>

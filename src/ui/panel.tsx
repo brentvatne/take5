@@ -2,6 +2,7 @@ import { RNHostView, Section, VStack } from '@expo/ui/swift-ui';
 import { listRowBackground, listRowInsets, listRowSeparator } from '@expo/ui/swift-ui/modifiers';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Animated, Pressable, Text as RNText, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useApp } from '../app-model';
 import { effectRoles, isNeutralRaw, knobPosition, movedControlCount, panelCards, panelSection, type PanelControl } from '../core/panel';
@@ -13,7 +14,8 @@ import { tapHaptic, useBreath } from './motion';
 import { useTabRouter, type PatchSourceId } from './patch-source';
 import { colors, fonts, panel } from './theme';
 
-type Props = { patch: Patch; live: LiveState | null; source: PatchSourceId; changesOnly: boolean };
+/** `ghost` draws every control with an unknown value: the panel's layout with nothing read yet. */
+type Props = { patch: Patch; live: LiveState | null; source: PatchSourceId; changesOnly: boolean; ghost?: boolean };
 
 /** Screens at least this wide and tall (iPad) show both screen pages side by side. */
 export const isWideLayout = (width: number, height: number) => width >= 700 && height >= 600;
@@ -26,11 +28,12 @@ const Panel = createContext<Props & { open: (id: string) => void }>(null!);
  */
 export function PanelCards(props: Props) {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { hiddenSections } = useApp();
   const router = useTabRouter();
   const raw = (id: string) => (props.live ? props.live.currentRaw(id) : props.patch.raw(id));
-  // Wide rows wherever they fit, a phone on its side included.
-  const rows = (width >= 700 ? panelCards.wide : panelCards.narrow)
+  // Wide rows wherever they fit, a phone on its side included; the Effect and Reverb row needs about 760 pt.
+  const rows = (width - insets.left - insets.right >= 760 ? panelCards.wide : panelCards.narrow)
     .map(row => row.filter(id => !hiddenSections.has(id)))
     .filter(row => row.length > 0);
   const open = (id: string) => { tapHaptic(); router.push('help', { src: props.source, id }); };
@@ -97,10 +100,10 @@ const find = (section: string, id: string) => controls(section).find(c => c.id =
 
 /** The value to draw and, after a live change, the value as read. */
 function useValue(id: string) {
-  const { patch, live, changesOnly } = useContext(Panel);
+  const { patch, live, changesOnly, ghost } = useContext(Panel);
   const d = parameterById(id)!;
-  const oldRaw = patch.raw(id);
-  const change = live?.changes.get(id);
+  const oldRaw = ghost ? null : patch.raw(id);
+  const change = ghost ? undefined : live?.changes.get(id);
   const raw = change ? live!.currentRaw(id) : oldRaw;
   const text = change ? change.formatted : oldRaw === null ? '—' : formatValue(oldRaw, d);
   const oldText = oldRaw === null ? '—' : formatValue(oldRaw, d);
@@ -204,10 +207,10 @@ function KnobControl({ control, size, width }: { control: Extract<PanelControl, 
 
 /** The knob's job for the selected effect, in the screen's type; blank for None. Undefined for other knobs. */
 function useEffectRole(id: string): string | null | undefined {
-  const { patch, live } = useContext(Panel);
+  const { patch, live, ghost } = useContext(Panel);
   const i = ['fx.time', 'fx.mix', 'fx.misc'].indexOf(id);
   if (i < 0) return undefined;
-  const raw = live ? live.currentRaw('fx.type') : patch.raw('fx.type');
+  const raw = ghost ? null : live ? live.currentRaw('fx.type') : patch.raw('fx.type');
   const type = raw === null ? null : bundledSchema.enums.fxType.labels[raw];
   return (type && effectRoles[type]?.[i]) ?? null;
 }
@@ -403,7 +406,7 @@ function Mixer() {
 function Filter() {
   return (
     <VoiceCard title="Filter">
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
         <Column><Control control={find('filter', 'filter.resonance')} width={84} /><Control control={find('filter', 'filter.drive')} width={84} /></Column>
         <Control control={find('filter', 'filter.cutoff')} />
       </View>
@@ -481,11 +484,11 @@ function LFO() {
 
 /** Active routes as source → destination with a bipolar amount bar, like a patch cable. */
 function Modulation() {
-  const { patch, source } = useContext(Panel);
+  const { patch, source, ghost } = useContext(Panel);
   const router = useTabRouter();
-  const routes = patch.modulationRoutes.filter(r => r.isActive);
+  const routes = ghost ? [] : patch.modulationRoutes.filter(r => r.isActive);
   const total = patch.modulationRoutes.length;
-  const right = <RNText style={{ fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{`${routes.length} of ${total}`}</RNText>;
+  const right = <RNText style={{ fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{ghost ? '—' : `${routes.length} of ${total}`}</RNText>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Modulation, ${routes.length} of ${total} slots active`} onPress={() => { tapHaptic(); router.push('modulation', { src: source }); }} style={{ flexGrow: 1 }}>
       <DarkCard title="Modulation" right={right}>
@@ -505,7 +508,7 @@ function Modulation() {
             </View>
           ))}
           <RNText style={{ paddingTop: 10, paddingHorizontal: 4, fontSize: 12, color: panel.muted }}>
-            {routes.length === total ? 'No empty slots' : `${total - routes.length} empty slots`}
+            {ghost ? '—' : routes.length === total ? 'No empty slots' : `${total - routes.length} empty slots`}
           </RNText>
         </View>
       </DarkCard>
