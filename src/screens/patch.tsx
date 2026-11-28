@@ -6,6 +6,7 @@ import {
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { app, useApp } from '../app-model';
+import { shortOriginLabel, type CaptureOrigin } from '../core/export';
 import { isConnected } from '../session/session';
 import { copyLiveMarkdown, copyMarkdown, exportActions } from '../ui/exports';
 import { secondary, SimulatedChip } from '../ui/parts';
@@ -83,7 +84,7 @@ function PatchHeader({ savedName }: { savedName: string | null }) {
           <Label title={session.isCapturing ? 'Capturing…' : 'Capture'} systemImage="arrow.clockwise" modifiers={[labelStyle('titleAndIcon')]} />
         </Button>
       </HStack>
-      {current ? <Text modifiers={[...caption, lineLimit(1)]}>{`${current.patch.dump.addressLabel} · ${time(current.capturedAt)}`}</Text> : null}
+      {current ? <Text modifiers={[...caption, lineLimit(1)]}>{[sourceLabel(current.origin, session.isSimulated), current.patch.dump.addressLabel, time(current.capturedAt)].filter(Boolean).join(' · ')}</Text> : null}
       {session.staleReason ? (
         <HStack spacing={4}>
           <Image systemName="exclamationmark.triangle" color={colors.candidate} modifiers={[font({ textStyle: 'caption' })]} />
@@ -93,6 +94,13 @@ function PatchHeader({ savedName }: { savedName: string | null }) {
       {savedName ? <Text modifiers={[font({ textStyle: 'caption' }), secondary]}>{`Saved ${savedName} to the Library.`}</Text> : null}
     </VStack>
   );
+}
+
+/** Where the patch came from, unless the Simulated chip or the hardware status above already says it. */
+function sourceLabel(origin: CaptureOrigin, simulatedSession: boolean): string | null {
+  const hardware = origin === 'hardwareEditBuffer' || origin === 'hardwareStoredProgram';
+  if ((origin === 'simulatedEditBuffer' && simulatedSession) || (hardware && !simulatedSession)) return null;
+  return shortOriginLabel[origin];
 }
 
 export function StatusText() {

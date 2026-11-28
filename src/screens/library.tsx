@@ -4,6 +4,7 @@ import { accessibilityIdentifier, buttonStyle, font, foregroundStyle, lineLimit,
 import * as DocumentPicker from 'expo-document-picker';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
+import { shortOriginLabel } from '../core/export';
 import { app, useLibrary } from '../app-model';
 import { Chevron, mono, secondary } from '../ui/parts';
 import { useTabRouter } from '../ui/patch-source';
@@ -100,13 +101,7 @@ export default function LibraryScreen() {
 }
 
 function originText(p: StoredPatch) {
-  switch (p.origin) {
-    case 'hardwareEditBuffer':
-    case 'hardwareStoredProgram': return 'Take 5';
-    case 'simulatedEditBuffer': return 'Simulated';
-    case 'importedFile': return p.sourceFile ?? 'Imported';
-    case 'inferredLiveState': return 'Inferred';
-  }
+  return p.origin === 'importedFile' && p.sourceFile ? p.sourceFile : shortOriginLabel[p.origin];
 }
 
 export function LibraryRow({ patch }: { patch: StoredPatch }) {

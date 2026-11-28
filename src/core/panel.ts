@@ -79,7 +79,7 @@ export const panelSections: PanelSection[] = [
     id: 'effect', title: 'Effect',
     rows: [
       { controls: [toggle('fx.on', 'On'), { kind: 'text', id: 'fx.type', label: 'Type' }, toggle('fx.sync', 'Clk sync')] },
-      { controls: [knob('fx.time', 'Time'), knob('fx.mix', 'Depth/Mix'), knob('fx.misc', 'Feedback')] },
+      { controls: [knob('fx.time', 'Time'), knob('fx.mix', 'Depth/Mix'), knob('fx.misc', 'Fbk/Misc')] },
     ],
   },
   {
@@ -119,8 +119,9 @@ export function offPanelParameters(schema: ParameterSchema = bundledSchema): Par
  */
 export function knobPosition(d: ParameterDefinition, raw: number | null): { value: number; origin: number } | null {
   const range = d.storedRange;
-  if (raw === null || !range || range[1] <= range[0]) return null;
-  const at = (v: number) => Math.max(0, Math.min(1, (v - range[0]) / (range[1] - range[0])));
+  // Out of range is drawn as unknown rather than pinned to the end stop.
+  if (raw === null || !range || range[1] <= range[0] || raw < range[0] || raw > range[1]) return null;
+  const at = (v: number) => (v - range[0]) / (range[1] - range[0]);
   // Noise is bipolar with no single centre value: 63 and 64 are both off.
   if (d.display.kind === 'noise') return { value: raw === 63 || raw === 64 ? 0.5 : at(raw), origin: 0.5 };
   return { value: at(raw), origin: d.display.kind === 'centered' && d.display.center !== undefined ? at(d.display.center) : 0 };

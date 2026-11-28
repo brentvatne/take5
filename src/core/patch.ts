@@ -10,7 +10,7 @@ export function formatValue(raw: number, d: ParameterDefinition, schema: Paramet
       return raw === 0 ? 'Off' : raw === 1 ? 'On' : String(raw);
     case 'centered': {
       const v = raw - (d.display.center ?? 0);
-      return v > 0 ? `+${v}` : String(v);
+      return `${v > 0 ? `+${v}` : String(v)}${d.display.inferred ? ' ?' : ''}`;
     }
     case 'enum': {
       const e = schema.enums[d.display.enum ?? ''];

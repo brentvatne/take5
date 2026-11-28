@@ -26,8 +26,11 @@ export type ParameterDefinition = {
   nrpnRange: [number, number] | null;
   storedRange: [number, number] | null;
   storage: { encoding: StorageEncoding; offsets: number[]; mask?: number; shift?: number; length?: number };
-  /** `center` is the raw value that means zero for `centered`. */
-  display: { kind: DisplayKind; enum?: string; center?: number };
+  /**
+   * `center` is the raw value that means zero for `centered`. `inferred` marks a display scale that is reasoned from
+   * the panel and factory data rather than established; formatted values carry a "?".
+   */
+  display: { kind: DisplayKind; enum?: string; center?: number; inferred?: boolean };
   confidence: MappingConfidence;
   overview: boolean;
   firmware: string;

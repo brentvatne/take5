@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { SimulatedTake5 } from '../midi/simulated';
 import { knobPosition, movedControlCount, offPanelParameters, panelCards, panelParameterIds, panelSections } from './panel';
-import { Patch } from './patch';
+import { formatValue, Patch } from './patch';
 import { parameterById, patchParameters } from './schema';
 
 test('every panel control is a patch parameter and appears once', () => {
@@ -33,6 +33,7 @@ test('knob position follows the stored range, centred parameters start from the 
   expect(knobPosition(parameterById('mixer.noise')!, 127)).toEqual({ value: 1, origin: 0.5 });
   expect(knobPosition(parameterById('clock.bpm')!, 30)).toEqual({ value: 0, origin: 0 });
   expect(knobPosition(parameterById('filter.cutoff')!, null)).toBeNull();
+  expect(knobPosition(parameterById('filter.cutoff')!, 1024)).toBeNull();
   // No stored range: drawn as unknown rather than at zero.
   expect(knobPosition(parameterById('env1.delay')!, 10)).toBeNull();
 });
@@ -43,4 +44,11 @@ test('moved controls count values away from 0, off or centre', () => {
   expect(n).toBeGreaterThan(0);
   expect(movedControlCount(patch, () => null)).toBe(0);
   expect(movedControlCount(patch, id => (id === 'filter.cutoff' ? 500 : null))).toBe(1);
+});
+
+test('the octave scale is marked as inferred', () => {
+  const octave = parameterById('osc1.octave')!;
+  expect(formatValue(2, octave)).toBe('0 ?');
+  expect(formatValue(0, octave)).toBe('-2 ?');
+  expect(formatValue(4, octave)).toBe('+2 ?');
 });

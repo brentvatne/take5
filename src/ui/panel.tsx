@@ -1,4 +1,4 @@
-import { HStack, RNHostView, Section, Text } from '@expo/ui/swift-ui';
+import { HStack, Image, RNHostView, Section, Text } from '@expo/ui/swift-ui';
 import { font } from '@expo/ui/swift-ui/modifiers';
 import { Pressable, Text as RNText, useWindowDimensions, View } from 'react-native';
 import {
@@ -10,7 +10,7 @@ import type { LiveState } from '../session/live';
 import { Knob } from './knob';
 import { ConfidenceMark, NavRow, ParameterRow, secondary } from './parts';
 import { useTabRouter, type PatchSourceId } from './patch-source';
-import { useInk } from './theme';
+import { colors, useInk } from './theme';
 
 type Props = { patch: Patch; live: LiveState | null; source: PatchSourceId; changesOnly: boolean };
 
@@ -29,7 +29,7 @@ export function PanelView(props: Props) {
   return (
     <>
       {changesOnly ? (
-        <Section footer={<Text modifiers={[font({ textStyle: 'footnote' }), secondary]}>Dimmed: at 0, off or centre. Not compared with the Basic Program, which has not been captured yet.</Text>}>
+        <Section footer={<Text modifiers={[font({ textStyle: 'footnote' }), secondary]}>Dimmed: at 0, off or centre. Not compared with the Basic Program.</Text>}>
           <Text modifiers={[font({ textStyle: 'headline' })]}>{`${movedControlCount(patch, raw)} controls set`}</Text>
         </Section>
       ) : null}
@@ -44,8 +44,9 @@ export function PanelView(props: Props) {
       ))}
       <Section>
         <HStack spacing={14}>
-          <HStack spacing={5}><ConfidenceMark confidence="documentedCandidate" /><Text modifiers={[font({ textStyle: 'caption' }), secondary]}>Candidate mapping</Text></HStack>
+          <HStack spacing={5}><ConfidenceMark confidence="documentedCandidate" /><Text modifiers={[font({ textStyle: 'caption' }), secondary]}>Candidate</Text></HStack>
           <HStack spacing={5}><ConfidenceMark confidence="unknown" /><Text modifiers={[font({ textStyle: 'caption' }), secondary]}>Unmapped</Text></HStack>
+          <HStack spacing={5}><Image systemName="circle.dashed" color={colors.unknown} modifiers={[font({ size: 9 })]} /><Text modifiers={[font({ textStyle: 'caption' }), secondary]}>Unknown or out of range</Text></HStack>
         </HStack>
       </Section>
       <Section title="Not on the panel">
@@ -61,16 +62,22 @@ export function PanelView(props: Props) {
 
 function SectionBlock({ section, ...props }: Props & { section: PanelSection }) {
   const ink = useInk();
+  const router = useTabRouter();
   const caption = section.caption ? props.patch.value(section.caption) : null;
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <RNText style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.6, color: ink.secondary }}>{section.title.toUpperCase()}</RNText>
         {caption ? (
-          <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${caption.definition.name}, ${display(caption.definition, props).text}`}
+            onPress={() => router.push('parameter', { src: props.source, id: caption.id })}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}
+          >
             <RNText style={{ fontSize: 12, color: ink.secondary }} numberOfLines={1}>{display(caption.definition, props).text}</RNText>
             <CandidateDot definition={caption.definition} />
-          </>
+          </Pressable>
         ) : null}
       </View>
       {section.rows.map((row, i) => (
@@ -97,20 +104,22 @@ function Control({ control, ...props }: Props & { control: PanelControl }) {
   const d = parameterById(control.id);
   if (!d) return null;
   const { raw, text, isLive } = display(d, props);
-  const dimmed = props.changesOnly && isNeutralRaw(d.id, raw);
+  const dimmed = props.changesOnly && raw !== null && isNeutralRaw(d.id, raw);
+  // Only the artwork fades, so labels and values stay readable.
+  const fade = dimmed ? { opacity: 0.3 } : null;
   const valueStyle = { fontSize: 12, fontFamily: 'Menlo', color: isLive ? ink.accent : raw === null ? ink.secondary : ink.text };
   const labelStyle = { fontSize: 11, color: ink.secondary };
   const open = () => router.push('parameter', { src: props.source, id: d.id });
-  const a11y = { accessibilityRole: 'button' as const, accessibilityLabel: `${d.name}, ${text}`, onPress: open };
+  const a11y = { accessibilityRole: 'button' as const, accessibilityLabel: `${d.name}, ${text}${d.confidence === 'documentedCandidate' ? ', candidate mapping' : ''}`, onPress: open };
 
   switch (control.kind) {
     case 'knob': {
       const size = control.large ? 64 : 40;
       const pos = knobPosition(d, raw);
       return (
-        <Pressable {...a11y} style={{ alignItems: 'center', width: control.large ? 72 : 54, opacity: dimmed ? 0.45 : 1 }}>
+        <Pressable {...a11y} style={{ alignItems: 'center', width: control.large ? 72 : 54}}>
           <View>
-            <Knob size={size} position={pos?.value ?? null} origin={pos?.origin} />
+            <View style={fade}><Knob size={size} position={pos?.value ?? null} origin={pos?.origin} /></View>
             <View style={{ position: 'absolute', top: 0, right: -4 }}><CandidateDot definition={d} /></View>
           </View>
           <RNText style={[labelStyle, { marginTop: 4 }, control.large && { fontSize: 12, fontWeight: '600', color: ink.text }]}>{control.label}</RNText>
@@ -121,8 +130,8 @@ function Control({ control, ...props }: Props & { control: PanelControl }) {
     case 'steps': {
       const [min, max] = d.storedRange ?? [0, 0];
       return (
-        <Pressable {...a11y} style={{ alignItems: 'center', minWidth: 64, paddingTop: 8, opacity: dimmed ? 0.45 : 1 }}>
-          <View style={{ flexDirection: 'row', gap: 5, height: 24, alignItems: 'center' }}>
+        <Pressable {...a11y} style={{ alignItems: 'center', minWidth: 64, paddingTop: 8}}>
+          <View style={[{ flexDirection: 'row', gap: 5, height: 24, alignItems: 'center' }, fade]}>
             {Array.from({ length: max - min + 1 }, (_, i) => <Dot key={i} on={raw === min + i} />)}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
@@ -135,20 +144,22 @@ function Control({ control, ...props }: Props & { control: PanelControl }) {
     }
     case 'toggle':
       return (
-        <Pressable {...a11y} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', opacity: dimmed ? 0.45 : 1 }}>
-          <Dot on={raw !== null && raw !== 0} unknown={raw === null} />
-          <RNText style={{ fontSize: 12, color: raw ? ink.text : ink.secondary }}>{control.label}</RNText>
+        <Pressable {...a11y} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center'}}>
+          {/* Only 1 is On; any other value is shown as unknown, as the formatter does not call it On or Off. */}
+          <View style={fade}><Dot on={raw === 1} unknown={raw !== 0 && raw !== 1} /></View>
+          <RNText style={{ fontSize: 12, color: raw === 1 ? ink.text : ink.secondary }}>{control.label}</RNText>
           <CandidateDot definition={d} />
         </Pressable>
       );
     case 'choice': {
       const labels = bundledSchema.enums[d.display.enum ?? '']?.labels ?? [];
       return (
-        <Pressable {...a11y} style={{ gap: 3, minWidth: 64, opacity: dimmed ? 0.45 : 1 }}>
+        <Pressable {...a11y} style={{ gap: 3, minWidth: 64}}>
           {labels.map((label, i) => (
             <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Dot on={raw === i} small />
+              <View style={fade}><Dot on={raw === i} small /></View>
               <RNText style={{ fontSize: 11, color: raw === i ? (isLive ? ink.accent : ink.text) : ink.secondary }}>{label}</RNText>
+              {i === 0 ? <CandidateDot definition={d} /> : null}
             </View>
           ))}
           {raw === null || raw >= labels.length ? <RNText style={valueStyle}>{text}</RNText> : null}
@@ -157,7 +168,7 @@ function Control({ control, ...props }: Props & { control: PanelControl }) {
     }
     case 'text':
       return (
-        <Pressable {...a11y} style={{ alignSelf: 'center', opacity: dimmed ? 0.45 : 1 }}>
+        <Pressable {...a11y} style={{ alignSelf: 'center'}}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <RNText style={labelStyle}>{control.label}</RNText>
             <CandidateDot definition={d} />
