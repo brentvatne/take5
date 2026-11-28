@@ -2,7 +2,7 @@ import { Host } from '@expo/ui';
 import { Button, ContentUnavailableView, List, Section, TextField, Toggle, useNativeState } from '@expo/ui/swift-ui';
 import { listStyle } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { app, useLibrary } from '../app-model';
 import { capturedOf, titleOf } from '../storage/library';
 import { copyMarkdown, exportActions } from '../ui/exports';
@@ -17,8 +17,18 @@ export default function StoredPatchScreen() {
   const name = useNativeState(stored?.displayName ?? '');
   const tags = useNativeState(stored?.tags.join(', ') ?? '');
   const notes = useNativeState(stored?.notes ?? '');
-  // Tags are saved when the screen closes, as in the SwiftUI version.
-  useEffect(() => () => { if (stored) app.library.update(stored.id, { tags: parseTags(tags.get()) }); }, [stored?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Text is saved when a field loses focus and when the screen closes, not on each keystroke: every save reloads
+  // the library list.
+  const save = () => {
+    if (!stored) return;
+    const displayName = name.get() || null, nextTags = parseTags(tags.get()), nextNotes = notes.get();
+    if (displayName === stored.displayName && nextNotes === stored.notes && nextTags.join(',') === stored.tags.join(',')) return;
+    app.library.update(stored.id, { displayName, tags: nextTags, notes: nextNotes });
+  };
+  const saveRef = useRef(save);
+  useEffect(() => { saveRef.current = save; });
+  useEffect(() => () => saveRef.current(), [stored?.id]);
+  const saveOnBlur = (focused: boolean) => { if (!focused) save(); };
   const captured = stored ? capturedOf(stored) : null;
   if (!stored || !captured) {
     return (
@@ -49,9 +59,9 @@ export default function StoredPatchScreen() {
             query={query}
             header={(
               <Section>
-                <TextField text={name} placeholder={stored.decodedName} onTextChange={t => app.library.update(stored.id, { displayName: t || null })} />
-                <TextField text={tags} placeholder="Tags, comma separated" />
-                <TextField text={notes} placeholder="Notes" axis="vertical" onTextChange={t => app.library.update(stored.id, { notes: t })} />
+                <TextField text={name} placeholder={stored.decodedName} onFocusChange={saveOnBlur} />
+                <TextField text={tags} placeholder="Tags, comma separated" onFocusChange={saveOnBlur} />
+                <TextField text={notes} placeholder="Notes" axis="vertical" onFocusChange={saveOnBlur} />
                 <Toggle label="Favorite" isOn={stored.favorite} onIsOnChange={favorite => app.library.update(stored.id, { favorite })} />
                 <Button label="Open in Patch tab" onPress={() => { if (app.open(stored)) router.navigate('/'); }} />
               </Section>

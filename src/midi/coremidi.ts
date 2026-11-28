@@ -54,7 +54,8 @@ export class CoreMIDITransport implements MIDITransport {
   }
 
   async send(request: ReadOnlyRequest) {
-    // The native module only has read-only functions; this check documents and tests the same rule on this side.
+    // The native module only has read-only functions and checks their bytes itself; this repeats the rule here.
+    // `permits` is tested in src/core; this call and the Swift check are not, since bun cannot load the native module.
     if (!permits(requestBytes(request))) throw new TransportError('blockedByPolicy');
     try {
       switch (request.kind) {

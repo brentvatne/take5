@@ -1,4 +1,3 @@
-import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
 import { base64Decode, base64Encode } from '../core/hex';
 import type { CaptureOrigin } from '../core/export';
 import { Patch } from '../core/patch';
@@ -20,19 +19,39 @@ export type StoredPatch = {
   sourceFile: string | null;
   firmware: string | null;
   schemaVersion: string;
-  sysex: number[];
+  /** The message as captured or imported, base64. Decoded only when a snapshot is opened. */
+  sysexBase64: string;
 };
 
 export const titleOf = (p: StoredPatch) => (p.displayName ? p.displayName : p.decodedName);
 
-/** Decodes with the current schema, so corrected mappings apply to saved patches. */
+const decoded = new Map<string, CapturedPatch | null>();
+
+/**
+ * Decodes with the current schema, so corrected mappings apply to saved patches. A snapshot's SysEx never changes,
+ * so each is decoded once.
+ */
 export function capturedOf(p: StoredPatch): CapturedPatch | null {
-  try {
-    return new CapturedPatch(new Patch(ProgramDump.decode(p.sysex)), p.origin, p.capturedAt ?? p.createdAt, p.firmware, p.sourceFile);
-  } catch {
-    return null;
+  const key = `${p.id}:${p.capturedAt ?? p.createdAt}`;
+  if (!decoded.has(key)) {
+    try {
+      decoded.set(key, new CapturedPatch(new Patch(ProgramDump.decode(base64Decode(p.sysexBase64))), p.origin, p.capturedAt ?? p.createdAt, p.firmware, p.sourceFile));
+    } catch {
+      decoded.set(key, null);
+    }
   }
+  return decoded.get(key)!;
 }
+
+/** The synchronous subset of expo-sqlite's database the library uses, so tests can supply bun:sqlite. */
+export interface SyncDatabase {
+  getFirstSync<T>(sql: string, ...params: SQLParam[]): T | null;
+  getAllSync<T>(sql: string, ...params: SQLParam[]): T[];
+  runSync(sql: string, ...params: SQLParam[]): unknown;
+  execSync(sql: string): void;
+  withTransactionSync(task: () => void): void;
+}
+type SQLParam = string | number | null;
 
 type Row = {
   id: string; decoded_name: string; display_name: string | null; notes: string; tags: string; favorite: number; origin: string;
@@ -58,13 +77,10 @@ const newId = () => `${Date.now().toString(36)}${(counter++).toString(36)}${Math
 
 /** The patch library, in SQLite. Reads are synchronous so screens render saved data on their first frame. */
 export class PatchLibrary {
-  private db: SQLiteDatabase;
   private listeners = new Set<() => void>();
   private cache: StoredPatch[] | null = null;
 
-  /** `name` null opens an in-memory database. */
-  constructor(name: string | null = 'library.db') {
-    this.db = openDatabaseSync(name ?? ':memory:');
+  constructor(private readonly db: SyncDatabase) {
     const version = this.db.getFirstSync<{ user_version: number }>('PRAGMA user_version')?.user_version ?? 0;
     for (let v = version; v < MIGRATIONS.length; v++) {
       this.db.withTransactionSync(() => {
@@ -96,7 +112,7 @@ export class PatchLibrary {
     const p: StoredPatch = {
       id: newId(), decodedName: captured.patch.name, displayName, notes: '', tags, favorite: false, origin: captured.origin,
       address: captured.patch.dump.addressLabel, createdAt: Date.now(), capturedAt: captured.capturedAt, sourceFile: captured.sourceFile,
-      firmware: captured.firmware, schemaVersion: captured.patch.schemaVersion, sysex: [...captured.patch.dump.message],
+      firmware: captured.firmware, schemaVersion: captured.patch.schemaVersion, sysexBase64: base64Encode(captured.patch.dump.message),
     };
     this.insert([p]);
     return p;
@@ -108,7 +124,7 @@ export class PatchLibrary {
     this.insert(patches.map((c, i) => ({
       id: newId(), decodedName: c.patch.name, displayName: null, notes: '', tags: [], favorite: false, origin: c.origin,
       address: c.patch.dump.addressLabel, createdAt: base - i, capturedAt: c.capturedAt, sourceFile: c.sourceFile,
-      firmware: c.firmware, schemaVersion: c.patch.schemaVersion, sysex: [...c.patch.dump.message],
+      firmware: c.firmware, schemaVersion: c.patch.schemaVersion, sysexBase64: base64Encode(c.patch.dump.message),
     })));
   }
 
@@ -119,7 +135,7 @@ export class PatchLibrary {
           `INSERT INTO patches (id, decoded_name, display_name, notes, tags, favorite, origin, address, created_at, captured_at,
             source_file, firmware, schema_version, sysex) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           p.id, p.decodedName, p.displayName, p.notes, JSON.stringify(p.tags), p.favorite ? 1 : 0, p.origin, p.address, p.createdAt,
-          p.capturedAt, p.sourceFile, p.firmware, p.schemaVersion, base64Encode(p.sysex),
+          p.capturedAt, p.sourceFile, p.firmware, p.schemaVersion, p.sysexBase64,
         );
       }
     });
@@ -144,6 +160,6 @@ function fromRow(r: Row): StoredPatch {
   return {
     id: r.id, decodedName: r.decoded_name, displayName: r.display_name, notes: r.notes, tags: JSON.parse(r.tags) as string[],
     favorite: r.favorite !== 0, origin: r.origin as CaptureOrigin, address: r.address, createdAt: r.created_at, capturedAt: r.captured_at,
-    sourceFile: r.source_file, firmware: r.firmware, schemaVersion: r.schema_version, sysex: base64Decode(r.sysex),
+    sourceFile: r.source_file, firmware: r.firmware, schemaVersion: r.schema_version, sysexBase64: r.sysex,
   };
 }
