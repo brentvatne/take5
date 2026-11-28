@@ -6,6 +6,7 @@
     "orientation": "default",
     "scheme": "take5",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.brentvatne.take5inspector",
@@ -15,6 +16,14 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#151517",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 140
+        }
+      ],
       "expo-sqlite",
       "expo-sharing",
       "expo-document-picker",
