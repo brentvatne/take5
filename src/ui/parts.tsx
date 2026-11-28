@@ -1,21 +1,42 @@
 import { Button, Capsule, Circle, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
-  accessibilityIdentifier, accessibilityLabel, background, font, foregroundStyle, frame, lineLimit, monospacedDigit, padding, strikethrough,
+  accessibilityIdentifier, accessibilityLabel, background, font, listStyle, scrollContentBackground, foregroundStyle, frame, lineLimit, monospacedDigit, padding, strikethrough,
   shapes,
 } from '@expo/ui/swift-ui/modifiers';
 import type { ReactElement } from 'react';
+import { useApp } from '../app-model';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { EnvelopeSettings, ModulationRoute, ParameterValue, Patch } from '../core/patch';
 import { confidenceLabel, type MappingConfidence } from '../core/schema';
 import type { LiveChange } from '../session/live';
 import { KnobGlyph } from './knob';
-import { colors, confidenceColor, useInk } from './theme';
+import { colors, confidenceColor } from './theme';
 
 /** The secondary label colour. A hierarchical style would take the tint inside buttons, which SwiftUI's NavigationLink labels do not. */
 export const secondary = foregroundStyle(colors.secondary);
+/** Every list in the app: inset grouped, on the app's background. */
+export const appList = [listStyle('insetGrouped'), scrollContentBackground('hidden'), background(colors.grouped)];
+
 /** Monospaced numbers, as `.font(.system(.subheadline, design: .monospaced)).monospacedDigit()`. */
 export const mono = [font({ textStyle: 'subheadline', design: 'monospaced' }), monospacedDigit()];
+
+/** The connection, as a coloured dot and a word. */
+export function StatusText() {
+  const { session, mode } = useApp();
+  const c = session.connection;
+  const dot = (color: string, filled: boolean, text: string) => (
+    <HStack spacing={4}>
+      <Image systemName={filled ? 'circle.fill' : 'circle'} color={color} modifiers={[font({ size: 7 })]} />
+      <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle(color), lineLimit(1)]}>{text}</Text>
+    </HStack>
+  );
+  switch (c.kind) {
+    case 'connected': return dot(colors.fixture, true, c.source.name);
+    case 'lost': return dot(colors.error, true, c.reason);
+    case 'disconnected': return dot(colors.secondary, false, mode === 'none' ? 'Offline' : 'Not connected');
+  }
+}
 
 export function ConfidenceMark({ confidence }: { confidence: MappingConfidence }) {
   return confidence === 'unknown'
@@ -67,7 +88,7 @@ export function ParameterRow({ value, label, live, detailed = false, onPress }: 
         {live ? (
           <>
             <Text modifiers={[...mono, secondary, strikethrough({ isActive: true, pattern: 'solid' })]}>{value.formatted}</Text>
-            <Text modifiers={[...mono, foregroundStyle(colors.accent)]}>{live.formatted}</Text>
+            <Text modifiers={[...mono, foregroundStyle(colors.live)]}>{live.formatted}</Text>
           </>
         ) : (
           <Text modifiers={[...mono, value.isAvailable ? foregroundStyle(colors.text) : secondary]}>{value.isAvailable ? value.formatted : `— ${value.formatted}`}</Text>
@@ -109,7 +130,7 @@ export function CutoffBar({ value, confidence }: { value: number | null; confide
 }
 
 function Bar({ fraction }: { fraction: number }) {
-  const ink = useInk();
+  const ink = colors;
   return (
     <RNHostView matchContents={{ vertical: true }}>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: ink.secondary + '00', overflow: 'hidden' }}>
@@ -166,7 +187,7 @@ const n = (v: number | null) => (v === null ? '?' : String(v));
  * drawn, and an undecoded delay is left out of the shape and named in the caption.
  */
 export function EnvelopeGraph({ envelopes, overlay = [], height = 120 }: { envelopes: EnvelopeSettings[]; overlay?: EnvelopeSettings[]; height?: number }) {
-  const ink = useInk();
+  const ink = colors;
   const stroke = (i: number) => (ENVELOPE_COLORS[i % 2] === 'accent' ? ink.accent : '#FF9500');
   const all = [...envelopes, ...overlay].filter(drawable);
   const longest = Math.max(1, ...all.map(totalLength));

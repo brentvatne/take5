@@ -5,7 +5,7 @@
     "version": "0.2.0",
     "orientation": "default",
     "scheme": "take5",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.brentvatne.take5inspector",
@@ -18,6 +18,16 @@
       "expo-sqlite",
       "expo-sharing",
       "expo-document-picker",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/saira-semi-condensed/700Bold/SairaSemiCondensed_700Bold.ttf",
+            "./node_modules/@expo-google-fonts/saira-semi-condensed/600SemiBold/SairaSemiCondensed_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/pixelify-sans/500Medium/PixelifySans_500Medium.ttf"
+          ]
+        }
+      ],
       [
         "expo-build-properties",
         {

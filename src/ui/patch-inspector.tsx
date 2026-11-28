@@ -1,6 +1,5 @@
-import { HStack, Picker, Section, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { font, listRowBackground, listRowInsets, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
-import { useState, type ReactNode } from 'react';
+import { HStack, Section, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { font } from '@expo/ui/swift-ui/modifiers';
 import { sectionTitle } from '../core/export';
 import type { ParameterValue, Patch } from '../core/patch';
 import { bundledSchema, unclaimedOffsets } from '../core/schema';
@@ -9,42 +8,28 @@ import { PanelView } from './panel';
 import { ConfidenceMark, CutoffBar, EnvelopeGraph, LFOSummary, mono, NavRow, ParameterRow, RouteRow, secondary } from './parts';
 import { useTabRouter, type PatchSourceId } from './patch-source';
 
+export type PatchView = 'panel' | 'changes' | 'overview' | 'all';
+
+/** The views in the order menus and pickers list them. */
+export const PATCH_VIEWS: { id: PatchView; label: string }[] = [
+  { id: 'panel', label: 'Panel' }, { id: 'changes', label: 'Changes' }, { id: 'overview', label: 'List' }, { id: 'all', label: 'All Parameters' },
+];
+
 /**
- * The list contents for one patch, used for the current capture and for saved snapshots so every source gets the
- * same view. The screen supplies the List and the search query; `header` is shown above the view switcher.
+ * The list contents for one patch, used for the current read and for saved snapshots so every source gets the
+ * same view. The screen supplies the List, the view and the search query.
  */
-export function PatchInspector({ captured, live, source, query, header, headerRow }: {
-  captured: CapturedPatch; live: LiveState | null; source: PatchSourceId; query: string;
-  /** Sections shown above the view switcher. */
-  header?: ReactNode;
-  /** A row shown in the view switcher's section, directly above it. */
-  headerRow?: ReactNode;
+export function PatchInspector({ captured, live, source, query, view }: {
+  captured: CapturedPatch; live: LiveState | null; source: PatchSourceId; query: string; view: PatchView;
 }) {
-  const [mode, setMode] = useState<'panel' | 'changes' | 'overview' | 'all'>('panel');
   const patch = captured.patch;
-  return (
-    <>
-      {header}
-      <Section>
-        {headerRow}
-        <Picker selection={mode} onSelectionChange={setMode} modifiers={[pickerStyle('segmented'), listRowBackground('#00000000'), listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 })]}>
-          <Text modifiers={[tag('panel')]}>Panel</Text>
-          <Text modifiers={[tag('changes')]}>Changes</Text>
-          <Text modifiers={[tag('overview')]}>List</Text>
-          <Text modifiers={[tag('all')]}>All</Text>
-        </Picker>
-      </Section>
-      {query ? <SearchResults patch={patch} live={live} source={source} query={query} />
-        : mode === 'panel' || mode === 'changes' ? (
-          <>
-            <PanelView patch={patch} live={live} source={source} changesOnly={mode === 'changes'} />
-            <ModulationSection patch={patch} source={source} />
-          </>
-        )
-        : mode === 'overview' ? <Overview patch={patch} live={live} source={source} />
-        : <AllParameters patch={patch} live={live} source={source} />}
-    </>
-  );
+  if (query) return <SearchResults patch={patch} live={live} source={source} query={query} />;
+  switch (view) {
+    case 'panel':
+    case 'changes': return <PanelView patch={patch} live={live} source={source} changesOnly={view === 'changes'} />;
+    case 'overview': return <Overview patch={patch} live={live} source={source} />;
+    case 'all': return <AllParameters patch={patch} live={live} source={source} />;
+  }
 }
 
 type Props = { patch: Patch; live: LiveState | null; source: PatchSourceId };
@@ -145,9 +130,18 @@ function SearchResults({ query, ...props }: Props & { query: string }) {
   const q = query.toLowerCase();
   const matches = props.patch.values.filter(v =>
     v.definition.name.toLowerCase().includes(q) || v.id.toLowerCase().includes(q) || v.formatted.toLowerCase().includes(q) || String(v.definition.nrpn ?? -1) === query);
+  const sections = [...new Set(matches.map(v => v.definition.section))];
+  if (sections.length === 0) return <Section><Text modifiers={[secondary]}>No matches</Text></Section>;
   return (
-    <Section title={`${matches.length} matches`}>
-      {matches.map(v => row(v.id, true))}
-    </Section>
+    <>
+      {sections.map(section => {
+        const inSection = matches.filter(v => v.definition.section === section);
+        return (
+          <Section key={section} title={`${inSection.length} ${inSection.length === 1 ? 'match' : 'matches'} in ${sectionTitle(section)}`}>
+            {inSection.map(v => row(v.id, true))}
+          </Section>
+        );
+      })}
+    </>
   );
 }

@@ -1,9 +1,9 @@
 import { Host } from '@expo/ui';
 import { HStack, Image, LabeledContent, List, Section, Spacer, Text } from '@expo/ui/swift-ui';
-import { font, frame, listStyle } from '@expo/ui/swift-ui/modifiers';
+import { font, frame } from '@expo/ui/swift-ui/modifiers';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { bundledSchema, confidenceLabel } from '../core/schema';
-import { ConfidenceMark, mono, secondary } from '../ui/parts';
+import { appList, ConfidenceMark, mono, secondary } from '../ui/parts';
 import { usePatchSource } from '../ui/patch-source';
 import { colors } from '../ui/theme';
 
@@ -22,11 +22,11 @@ export default function ParameterScreen() {
     <>
       <Stack.Screen options={{ title: d.name, headerLargeTitleEnabled: false }} />
       <Host style={{ flex: 1 }}>
-        <List modifiers={[listStyle('insetGrouped')]}>
+        <List modifiers={appList}>
           <Section>
             {row('Value', value.formatted)}
             {row('Raw', value.raw === null ? 'unavailable' : String(value.raw))}
-            {change ? row('Live (since capture)', change.formatted) : null}
+            {change ? row('Live (since the read)', change.formatted) : null}
           </Section>
           <Section title="Mapping">
             <LabeledContent label="Confidence">

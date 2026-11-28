@@ -1,7 +1,7 @@
 import { Host } from '@expo/ui';
 import { Button, HStack, Image, LabeledContent, List, Menu, Picker, Section, Slider, Spacer, Stepper, Text, Toggle, VStack } from '@expo/ui/swift-ui';
 import {
-  accessibilityLabel, buttonStyle, disabled, font, foregroundStyle, frame, listStyle, monospacedDigit, onTapGesture, pickerStyle, tag, textSelection, tint,
+  accessibilityLabel, buttonStyle, disabled, font, foregroundStyle, frame, monospacedDigit, onTapGesture, pickerStyle, tag, textSelection, tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,9 +12,8 @@ import { Patch } from '../core/patch';
 import { SimulatedTake5, type Behaviour, type SimulatedTransport } from '../midi/simulated';
 import { isConnected, LOG_KINDS, type LogEntry, type LogKind } from '../session/session';
 import { shareFile } from '../ui/exports';
-import { mono, SimulatedChip } from '../ui/parts';
+import { appList, mono, SimulatedChip, StatusText } from '../ui/parts';
 import { colors } from '../ui/theme';
-import { StatusText } from './patch';
 
 /** Rows drawn in the log; the list is not virtualized, and the session keeps up to 2,000 entries. */
 const LOG_ROWS = 200;
@@ -52,7 +51,7 @@ export default function MIDIScreen() {
     <>
       <Stack.Screen options={{ title: 'MIDI' }} />
       <Host style={{ flex: 1 }}>
-        <List modifiers={[listStyle('insetGrouped')]}>
+        <List modifiers={appList}>
           <Section title="Connection" footer={<Text>Only messages arriving at the selected input are shown. The app cannot see MIDI that passes through the Take 5 to other devices.</Text>}>
             <HStack>
               {session.isSimulated ? <SimulatedChip /> : null}

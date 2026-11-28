@@ -30,6 +30,8 @@ taplabel() { "$AD" press "label=\"$1\"" >/dev/null 2>&1 || fail "tap $1"; settle
 # The back gesture can fail to dispatch on a simulator; the navigation bar's Back button then does the same.
 goback() { "$AD" back >/dev/null 2>&1 || "$AD" press 'label="Back"' >/dev/null 2>&1 || fail back; }
 seen() { "$AD" find text "$1" exists --first >/dev/null 2>&1; }
+# Chooses an item from the Patch screen's … menu.
+menu() { taplabel More; tap "$1"; }
 # Scrolls until text containing $1 is on screen, looking down first and then up.
 reveal() {
   for dir in down up; do
@@ -63,9 +65,18 @@ for part in 1 2 3 4 5 6 7; do
 done
 
 top
-tap "Changes"
+# The screen's second page: the envelope scope. Tap the screen to flip it, and again to flip back.
+"$AD" press 200 185 >/dev/null 2>&1 || fail "flip screen"; settle
+shot screen-scope
+"$AD" press 200 185 >/dev/null 2>&1 || fail "flip screen back"; settle
+reveal "Cutoff"
+tap "Cutoff"
+shot help-sheet
+taplabel Close
+top
+menu "Changes"
 shot patch-changes
-tap "List"
+menu "List"
 shot patch-list
 for part in oscillators-mixer filter-envelopes lfo-modulation expression-effects arp-voice; do
   "$AD" swipe 200 740 200 420 >/dev/null 2>&1 || true
@@ -74,13 +85,12 @@ for part in oscillators-mixer filter-envelopes lfo-modulation expression-effects
 done
 
 top
-# "All" alone: a text search would also match "All 16 slots".
-"$AD" press 'label="All"' >/dev/null 2>&1 || fail "tap All"; settle
+menu "All Parameters"
 shot all-parameters
 tap "Osc 1 Octave"
 shot parameter-detail
 goback; settle
-tap "List"
+menu "List"
 
 reveal "All 16 slots"
 tap "All 16 slots"
@@ -96,14 +106,18 @@ shot expression
 goback; settle
 top
 
+taplabel More
+shot more-menu
 tap "Export"
 shot export-menu
 tap "Copy Patch as Markdown"
 shot copied-alert
 tap "OK"
 
-taplabel "Save to Library"
+menu "Save to Library"
 shot saved
+menu "Panel"
+
 
 tap "MIDI"
 shot midi
@@ -136,9 +150,9 @@ reveal "Edit buffer dump"
 shot midi-log
 tap "Patch"
 top
-tapid capturePatch
-"$AD" wait text "Synth Glass Pad" 20000 >/dev/null 2>&1 || fail "second capture"
-taplabel "Save to Library"
+tapid readSound
+"$AD" wait text "Synth Glass Pad" 20000 >/dev/null 2>&1 || fail "second read"
+menu "Save to Library"
 
 tap "Library"
 shot library
@@ -160,6 +174,8 @@ tap "Done"
 
 tap "Settings"
 shot settings
+reveal "Panel sections"
+shot settings-panel-sections
 reveal "Mapping assistant"
 tap "Mapping assistant"
 shot mapping-assistant

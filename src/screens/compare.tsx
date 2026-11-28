@@ -1,6 +1,6 @@
 import { Host } from '@expo/ui';
 import { ContentUnavailableView, HStack, Image, LabeledContent, List, Picker, Section, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { font, foregroundStyle, listStyle, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
+import { font, foregroundStyle, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -9,7 +9,7 @@ import { PatchComparison } from '../core/comparison';
 import { jsonComparison, markdownComparison, originLabel } from '../core/export';
 import { capturedOf, titleOf } from '../storage/library';
 import { shareFile } from '../ui/exports';
-import { ConfidenceMark, EnvelopeGraph, mono, secondary } from '../ui/parts';
+import { appList, ConfidenceMark, EnvelopeGraph, mono, secondary } from '../ui/parts';
 import { colors } from '../ui/theme';
 
 /** Rows drawn in the byte list; a non-virtualized list slows down past a few hundred. */
@@ -42,7 +42,7 @@ export default function CompareScreen() {
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <Host style={{ flex: 1 }}>
-        <List modifiers={[listStyle('insetGrouped')]}>
+        <List modifiers={appList}>
           <Section>
             <LabeledContent label="A"><Text modifiers={[secondary]}>{`${titleOf(a)} · ${a.address}`}</Text></LabeledContent>
             <LabeledContent label="B"><Text modifiers={[secondary]}>{`${titleOf(b)} · ${b.address}`}</Text></LabeledContent>

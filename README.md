@@ -1,6 +1,6 @@
 # Take 5 Inspector
 
-An iPhone and iPad app that reads patches from a Sequential Take 5 over USB MIDI and helps you understand, compare and export them. It captures the edit buffer, including unsaved changes, decodes every known parameter, follows knob changes live, and exports Markdown (for pasting into an AI assistant), JSON and the original SysEx. It never writes to the synthesizer.
+An iPhone and iPad app that reads patches from a Sequential Take 5 over USB MIDI and helps you understand, compare and export them. It reads the edit buffer with Read Sound, including unsaved changes, decodes every known parameter, follows knob changes live, and exports Markdown (for pasting into an AI assistant), JSON and the original SysEx. It never writes to the synthesizer.
 
 It is an Expo app for iOS and iPadOS 18 or later; Android is not supported. The decoder has been checked against Sequential's 384 factory programs but not yet against a real Take 5; see [hardware validation](Docs/HARDWARE_VALIDATION.md).
 
@@ -73,7 +73,7 @@ bun analyze coverage
 |---|---|
 | `src/core` | SysEx framing, 7-bit packing, schema-driven decoding, comparison, Markdown and JSON export. No React or native code. |
 | `src/midi` | The transport interface, UMP SysEx assembly, NRPN parsing, the simulated Take 5, and the Core MIDI adapter. |
-| `src/session` | Capture session (timeouts, cancellation, late replies, live NRPN state, diagnostics log). |
+| `src/session` | Read session (timeouts, cancellation, late replies, live NRPN state, diagnostics log). |
 | `src/storage` | The patch library in SQLite. |
 | `src/app`, `src/screens`, `src/ui` | Expo Router routes and screens built from `@expo/ui` SwiftUI views. |
 | `modules/take5-midi` | The Swift Core MIDI module. Its only sends are the four read-only requests; it forwards received UMP words. |

@@ -1,12 +1,13 @@
 import { Host } from '@expo/ui';
-import { Button, ContentUnavailableView, List, Section, TextField, Toggle, useNativeState } from '@expo/ui/swift-ui';
-import { listSectionSpacing, listStyle } from '@expo/ui/swift-ui/modifiers';
+import { Button, ContentUnavailableView, List, Picker, Section, Text, TextField, Toggle, useNativeState } from '@expo/ui/swift-ui';
+import { listRowBackground, listRowInsets, listSectionSpacing, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { app, useLibrary } from '../app-model';
 import { capturedOf, titleOf } from '../storage/library';
 import { copyMarkdown, exportActions } from '../ui/exports';
-import { PatchInspector } from '../ui/patch-inspector';
+import { PATCH_VIEWS, PatchInspector, type PatchView } from '../ui/patch-inspector';
+import { appList } from '../ui/parts';
 
 const parseTags = (s: string) => s.split(',').map(t => t.trim()).filter(Boolean);
 
@@ -14,6 +15,7 @@ export default function StoredPatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const stored = useLibrary().find(p => p.id === id) ?? null;
   const [query, setQuery] = useState('');
+  const [view, setView] = useState<PatchView>('panel');
   const name = useNativeState(stored?.displayName ?? '');
   const tags = useNativeState(stored?.tags.join(', ') ?? '');
   const notes = useNativeState(stored?.notes ?? '');
@@ -51,22 +53,20 @@ export default function StoredPatchScreen() {
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <Host style={{ flex: 1 }}>
-        <List modifiers={[listStyle('insetGrouped'), listSectionSpacing('compact')]}>
-          <PatchInspector
-            captured={captured}
-            live={null}
-            source={stored.id}
-            query={query}
-            header={(
-              <Section>
-                <TextField text={name} placeholder={stored.decodedName} onFocusChange={saveOnBlur} />
-                <TextField text={tags} placeholder="Tags, comma separated" onFocusChange={saveOnBlur} />
-                <TextField text={notes} placeholder="Notes" axis="vertical" onFocusChange={saveOnBlur} />
-                <Toggle label="Favorite" isOn={stored.favorite} onIsOnChange={favorite => app.library.update(stored.id, { favorite })} />
-                <Button label="Open in Patch tab" onPress={() => { if (app.open(stored)) router.navigate('/'); }} />
-              </Section>
-            )}
-          />
+        <List modifiers={[...appList, listSectionSpacing('compact')]}>
+          <Section>
+            <TextField text={name} placeholder={stored.decodedName} onFocusChange={saveOnBlur} />
+            <TextField text={tags} placeholder="Tags, comma separated" onFocusChange={saveOnBlur} />
+            <TextField text={notes} placeholder="Notes" axis="vertical" onFocusChange={saveOnBlur} />
+            <Toggle label="Favorite" isOn={stored.favorite} onIsOnChange={favorite => app.library.update(stored.id, { favorite })} />
+            <Button label="Open in Patch tab" onPress={() => { if (app.open(stored)) router.navigate('/'); }} />
+          </Section>
+          <Section>
+            <Picker selection={view} onSelectionChange={setView} modifiers={[pickerStyle('segmented'), listRowBackground('#00000000'), listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 })]}>
+              {PATCH_VIEWS.map(v => <Text key={v.id} modifiers={[tag(v.id)]}>{v.id === 'all' ? 'All' : v.label}</Text>)}
+            </Picker>
+          </Section>
+          <PatchInspector captured={captured} live={null} source={stored.id} query={query} view={view} />
         </List>
       </Host>
     </>

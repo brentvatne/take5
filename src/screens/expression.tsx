@@ -1,9 +1,9 @@
 import { Host } from '@expo/ui';
 import { LabeledContent, List, Section, Text, VStack } from '@expo/ui/swift-ui';
-import { font, listStyle } from '@expo/ui/swift-ui/modifiers';
+import { font } from '@expo/ui/swift-ui/modifiers';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { EXPRESSION_SOURCES, explainRoute } from '../core/explain';
-import { mono, RouteRow, secondary } from '../ui/parts';
+import { appList, mono, RouteRow, secondary } from '../ui/parts';
 import { usePatchSource } from '../ui/patch-source';
 
 const GROUPS: [string, number[]][] = ([
@@ -23,7 +23,7 @@ export default function ExpressionScreen() {
     <>
       <Stack.Screen options={{ title: 'Expression', headerLargeTitleEnabled: true }} />
       <Host style={{ flex: 1 }}>
-        <List modifiers={[listStyle('insetGrouped')]}>
+        <List modifiers={appList}>
           <Section title="Stored in this patch">
             {row('Pitch bend up', 'bend.up', ' st')}
             {row('Pitch bend down', 'bend.down', ' st')}

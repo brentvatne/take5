@@ -70,6 +70,8 @@ export const panelSections: PanelSection[] = [
       ],
     })),
   },
+  // The modulation matrix: drawn from the patch's routes rather than from controls.
+  { id: 'modulation', title: 'Modulation', rows: [] },
   { id: 'clock', title: 'Clock', rows: [{ controls: [knob('clock.bpm', 'BPM'), knob('clock.divide', 'Clk div')] }] },
   {
     id: 'arp', title: 'Arpeggiator',
@@ -86,20 +88,35 @@ export const panelSections: PanelSection[] = [
     id: 'reverb', title: 'Reverb',
     rows: [
       { controls: [toggle('reverb.on', 'On')] },
-      { controls: [knob('reverb.mix', 'Mix'), knob('reverb.size', 'Size'), knob('reverb.predelay', 'Predelay'), knob('reverb.decay', 'Decay'), knob('reverb.tone', 'Tone')] },
+      // NRPN 57 is "Reverb Size" in the MIDI Implementation; the panel and User's Guide (p. 41) call this knob Damping.
+      { controls: [knob('reverb.mix', 'Mix'), knob('reverb.size', 'Damping'), knob('reverb.predelay', 'Predelay'), knob('reverb.decay', 'Decay'), knob('reverb.tone', 'Tone')] },
     ],
   },
   {
     id: 'character', title: 'Character',
-    rows: [{ controls: [knob('character.overdrive', 'Overdrive'), knob('character.vintage', 'Vintage'), knob('osc1.glideRate', 'Glide'), toggle('glide.on', 'Glide')] }],
+    rows: [{ controls: [knob('character.overdrive', 'Overdrive'), knob('character.vintage', 'Vintage'), knob('osc1.glideRate', 'Glide rate'), toggle('glide.on', 'Glide')] }],
   },
 ];
 
-/** Cards of sections side by side: one arrangement for phone widths, one for wide screens. */
+/** Rows of section cards: one card per row on phones, and rows that copy the panel on wide screens. */
 export const panelCards = {
-  narrow: [['oscillators', 'mixer'], ['filter'], ['envelopes'], ['lfo'], ['clock', 'arp'], ['effect'], ['reverb'], ['character']],
-  wide: [['lfo', 'clock', 'arp', 'effect', 'reverb'], ['oscillators', 'mixer', 'filter', 'envelopes'], ['character']],
+  narrow: ['oscillators', 'mixer', 'filter', 'envelopes', 'lfo', 'modulation', 'clock', 'arp', 'effect', 'reverb', 'character'].map(id => [id]),
+  wide: [['lfo', 'character'], ['clock', 'arp'], ['effect', 'reverb'], ['oscillators', 'mixer', 'filter'], ['envelopes', 'modulation']],
 };
+
+/** What the Effect knobs do for each effect type (User's Guide p. 40), in knob order: Time, Depth/Mix, Fbk/Misc. */
+export const effectRoles: Record<string, [string, string, string]> = {
+  'Stereo Delay': ['Time', 'Mix', 'Feedback'], BBD: ['Time', 'Mix', 'Feedback'], 'Tape Delay 1': ['Time', 'Mix', 'Feedback'],
+  'Tape Delay 2': ['Time', 'Mix', 'Feedback'], Chorus: ['Rate', 'Depth', 'LPF cutoff'], Flanger: ['Rate', 'Depth', 'Feedback'],
+  Phaser: ['Rate', 'Depth', 'Feedback'], 'High-pass Filter': ['Frequency', 'Mix', 'Resonance'], Distortion: ['Gain', 'Output level', 'Tone'],
+  'Ring Mod': ['Carrier freq', 'Mix', 'Pitch track'], 'Rotating Speaker': ['Speed', 'Drive', 'Mic distance'], 'Lo-Fi': ['W&F speed', 'W&F amount', 'Tape drive'],
+};
+
+/** The panel's label for a parameter, such as Damping for Reverb Size; null for parameters not on the panel. */
+export function panelLabel(id: string): string | null {
+  for (const s of panelSections) for (const r of s.rows) for (const c of r.controls) if (c.id === id) return c.label;
+  return null;
+}
 
 export const panelSection = (id: string) => panelSections.find(s => s.id === id)!;
 

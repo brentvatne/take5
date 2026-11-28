@@ -1,12 +1,12 @@
 import { Host } from '@expo/ui';
 import { Button, ContentUnavailableView, HStack, Image, List, Section, Spacer, SwipeActions, Text, VStack } from '@expo/ui/swift-ui';
-import { accessibilityIdentifier, buttonStyle, font, foregroundStyle, lineLimit, listStyle, tint } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityIdentifier, buttonStyle, font, foregroundStyle, lineLimit, tint } from '@expo/ui/swift-ui/modifiers';
 import * as DocumentPicker from 'expo-document-picker';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { shortOriginLabel } from '../core/export';
 import { app, useLibrary } from '../app-model';
-import { Chevron, mono, secondary } from '../ui/parts';
+import { appList, Chevron, mono, secondary } from '../ui/parts';
 import { useTabRouter } from '../ui/patch-source';
 import { colors } from '../ui/theme';
 import { titleOf, type StoredPatch } from '../storage/library';
@@ -54,7 +54,7 @@ export default function LibraryScreen() {
         {patches.length === 0 ? (
           <ContentUnavailableView title="No snapshots" systemImage="books.vertical" description="Save a captured patch or import a .syx file." />
         ) : (
-          <List modifiers={[listStyle('insetGrouped')]}>
+          <List modifiers={appList}>
             {comparing ? (
               <Section>
                 {chosen.length === 2 ? (

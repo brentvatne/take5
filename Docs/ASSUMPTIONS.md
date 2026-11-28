@@ -17,3 +17,4 @@ Each item is a choice the code makes without proof. Hardware validation should c
 13. **The globals dump** is not decoded.
 14. **Envelope graphs** use raw values as relative segment lengths; the time curve is unknown.
 15. **Polyphony** of modulation sources is stated only where the guide names it (LFO 1, pitch bend and mod wheel mono; LFO 2, envelopes, velocity and note number poly).
+16. **NRPN 57 is the panel's Damping knob.** Sequential's MIDI Implementation V2 names it Reverb Size; the panel legend and User's Guide (p. 41) have Damping and no Size. The panel labels it Damping and its help sheet gives the MIDI name. Not yet checked on hardware by turning Damping and watching for NRPN 57.

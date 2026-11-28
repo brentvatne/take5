@@ -25,6 +25,14 @@ export type LogEntry = {
   source: string | null;
 };
 
+/** Why the current patch may no longer match the Take 5. The Patch screen names each one. */
+export const StaleReason = {
+  disconnected: 'Disconnected from the Take 5.',
+  connectionLost: 'Connection lost; the patch on the Take 5 may have changed.',
+  bankSelect: 'Bank select received; the Take 5 may have loaded another program.',
+  programChange: 'Program change received; read again to see the new patch.',
+} as const;
+
 export type ConnectionState =
   | { kind: 'disconnected' }
   | { kind: 'connected'; source: MIDIEndpoint; destination: MIDIEndpoint }
@@ -42,11 +50,11 @@ export class CaptureError extends Error {
 
   static describe(kind: CaptureErrorKind, detail?: string | number): string {
     switch (kind) {
-      case 'busy': return 'A capture is already in progress.';
+      case 'busy': return 'A read is already in progress.';
       case 'notConnected': return 'Connect to a Take 5 first.';
       case 'timedOut': return `No edit buffer arrived within ${Math.floor(Number(detail ?? 0) / 1000)} seconds. Check that MIDI SysEx is on and the SysEx cable is set to USB.`;
-      case 'cancelled': return 'Capture cancelled.';
-      case 'connectionLost': return 'The connection was lost during capture.';
+      case 'cancelled': return 'Read cancelled.';
+      case 'connectionLost': return 'The connection was lost during the read.';
       case 'malformed': return `The Take 5 sent a malformed response: ${detail}.`;
     }
   }
@@ -201,7 +209,7 @@ export class PatchSession {
     this.identity = null;
     this.unansweredRequests = [];
     this.failPending(new CaptureError('connectionLost'));
-    this.invalidateLive('Disconnected from the Take 5.');
+    this.invalidateLive(StaleReason.disconnected);
     this.changed();
   }
 
@@ -257,7 +265,7 @@ export class PatchSession {
     this.pending = null;
     this.isCapturing = false;
     this.lastError = error.message;
-    this.record('Error', 'Status', `Capture failed: ${error.message}`);
+    this.record('Error', 'Status', `Read failed: ${error.message}`);
     p.reject(error);
   }
 
@@ -320,7 +328,7 @@ export class PatchSession {
         this.unansweredRequests = [];
         this.record('Error', 'Status', event.reason);
         this.failPending(new CaptureError('connectionLost'));
-        this.invalidateLive('Connection lost; the patch on the Take 5 may have changed.');
+        this.invalidateLive(StaleReason.connectionLost);
         break;
       case 'error':
         this.record('Error', 'Status', event.message);
@@ -400,9 +408,9 @@ export class PatchSession {
         return;
       }
       this.nrpn.consume(msg.controller, msg.value, key);
-      if (msg.controller === 32 && fromSelected) this.invalidateLive('Bank select received; the Take 5 may have loaded another program.');
+      if (msg.controller === 32 && fromSelected) this.invalidateLive(StaleReason.bankSelect);
     }
-    if (msg.kind === 'programChange' && fromSelected) this.invalidateLive('Program change received; capture again to see the new patch.');
+    if (msg.kind === 'programChange' && fromSelected) this.invalidateLive(StaleReason.programChange);
     this.record('In', kind, describeChannelMessage(msg), [], sourceName, m.timestamp);
   }
 
@@ -428,7 +436,7 @@ export class PatchSession {
     if (definition.scope === 'patch') {
       const stored = definition.nrpnRange !== null && sameRange(definition.nrpnRange, definition.storedRange) && isMapped(definition) ? value : null;
       live.apply(new LiveChange(definition, value, stored, at));
-      if (this.staleReason === null) this.staleReason = 'Changed on the Take 5 since capture.';
+      if (this.staleReason === null) this.staleReason = 'Changed on the Take 5 since the read.';
     }
   }
 

@@ -1,12 +1,13 @@
 import { NativeTabs } from 'expo-router/native-tabs';
+import { colors } from '@/ui/theme';
 
 /** The app opens on the Patch tab. */
 export const unstable_settings = { initialRouteName: '(patch)' };
 
-/** Patch, Library, MIDI and Settings, each its own stack. On iPad the tabs become a sidebar. */
+/** Patch, Library, MIDI and Settings, each its own stack. The selected tab takes the Cutoff orange. */
 export default function TabsLayout() {
   return (
-    <NativeTabs sidebarAdaptable>
+    <NativeTabs iconColor={{ selected: colors.cutoff }} labelStyle={{ selected: { color: colors.cutoff } }}>
       <NativeTabs.Trigger name="(patch)">
         <NativeTabs.Trigger.Label>Patch</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="slider.horizontal.3" />

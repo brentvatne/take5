@@ -1,11 +1,11 @@
 import { Host } from '@expo/ui';
 import { Button, List, Picker, Section, Text, VStack } from '@expo/ui/swift-ui';
-import { buttonStyle, font, listRowBackground, listStyle, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
+import { buttonStyle, font, listRowBackground, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { explainRoute, isPolyphonicSource } from '../core/explain';
 import type { ModulationRoute, Patch } from '../core/patch';
-import { RouteRow, secondary } from '../ui/parts';
+import { appList, RouteRow, secondary } from '../ui/parts';
 import { usePatchSource } from '../ui/patch-source';
 
 type Grouping = 'slot' | 'source' | 'destination';
@@ -31,7 +31,7 @@ export default function ModulationScreen() {
     <>
       <Stack.Screen options={{ title: 'Modulation', headerLargeTitleEnabled: true }} />
       <Host style={{ flex: 1 }}>
-        <List modifiers={[listStyle('insetGrouped')]}>
+        <List modifiers={appList}>
           <Section>
             <Picker selection={grouping} onSelectionChange={setGrouping} modifiers={[pickerStyle('segmented'), listRowBackground('#00000000')]}>
               <Text modifiers={[tag('slot')]}>Slot</Text>
