@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -13,32 +13,63 @@ const SATIN = {
   dark: { top: '#34353B', mid: panel.darkCard, edge: '#25262A', highlight: '#FFFFFF17' },
 } as const;
 
-/** The colour at a surface's top edge, for anything that continues it (the module's overscroll). */
+/**
+ * The colour at the top of a hanging surface, for anything that continues it upward (the module's overscroll), so the
+ * two meet without a seam.
+ */
 export const satinTop = (tone: keyof typeof SATIN) => SATIN[tone].top;
 
 /**
- * A panel surface: a soft radial light from the top centre, a fine highlight along its edge and a shadow beneath, so
- * a card reads as a plate on the panel instead of a flat fill. `corners` sets which corners are rounded.
+ * A panel surface: light from above, a fine highlight along its edge and a shadow beneath, so a card reads as a plate
+ * on the panel instead of a flat fill. `corners` sets which corners are rounded.
+ *
+ * A `hanging` surface runs off the top of the screen (the module): its light falls straight down from the top edge, in
+ * a vertical gradient that starts at `satinTop`, and it has no top highlight, so it continues seamlessly into whatever
+ * extends it upward. Others are lit from the top centre in a radial gradient.
+ *
+ * The gradient is drawn at the measured size and redrawn when the size changes; percentage sizes kept the first
+ * layout's height, leaving a seam when the module grew to fit its keys.
  */
-export function Satin({ tone, style, corners, children }: { tone: keyof typeof SATIN; style?: ViewStyle; corners: ViewStyle; children: ReactNode }) {
+export function Satin({ tone, style, corners, hanging = false, children }: {
+  tone: keyof typeof SATIN; style?: ViewStyle; corners: ViewStyle; hanging?: boolean; children: ReactNode;
+}) {
   const id = svgId(useId());
   const c = SATIN[tone];
+  const [size, setSize] = useState({ width: 0, height: 0 });
   return (
-    <View style={[{ backgroundColor: c.mid, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 7, shadowOffset: { width: 0, height: 5 } }, corners, style]}>
+    <View
+      onLayout={e => {
+        const { width, height } = e.nativeEvent.layout;
+        if (width !== size.width || height !== size.height) setSize({ width, height });
+      }}
+      style={[{ backgroundColor: c.mid, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 7, shadowOffset: { width: 0, height: 5 } }, corners, style]}
+    >
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, corners, { overflow: 'hidden' }]}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <RadialGradient id={id} cx="50%" cy="0%" rx="120%" ry="80%" fx="50%" fy="0%">
-              <Stop offset="0" stopColor={c.top} />
-              <Stop offset="0.55" stopColor={c.mid} />
-              <Stop offset="1" stopColor={c.edge} />
-            </RadialGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill={`url(#${id})`} />
-        </Svg>
+        {size.height > 0 ? (
+          <Svg width={size.width} height={size.height}>
+            <Defs>
+              {hanging ? (
+                <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={c.top} />
+                  <Stop offset="1" stopColor={c.mid} />
+                </LinearGradient>
+              ) : (
+                <RadialGradient id={id} cx="50%" cy="0%" rx="120%" ry="80%" fx="50%" fy="0%">
+                  <Stop offset="0" stopColor={c.top} />
+                  <Stop offset="0.55" stopColor={c.mid} />
+                  <Stop offset="1" stopColor={c.edge} />
+                </RadialGradient>
+              )}
+            </Defs>
+            <Rect width={size.width} height={size.height} fill={`url(#${id})`} />
+          </Svg>
+        ) : null}
       </View>
       {children}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, corners, { borderWidth: 1, borderColor: '#FFFFFF0A', borderTopColor: c.highlight }]} />
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, corners, { borderWidth: 1, borderColor: '#FFFFFF0A', borderTopColor: hanging ? 'transparent' : c.highlight }, hanging && { borderTopWidth: 0 }]}
+      />
     </View>
   );
 }
