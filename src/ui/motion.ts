@@ -18,14 +18,17 @@ export function useReduceMotion(): boolean {
   return reduce;
 }
 
-/** One shared cycle on the UI thread, so every lit element breathes in step: 60% to 100% and back over 2.4 s. */
+/**
+ * One shared cycle on the UI thread, so every lit element breathes in step: 85% to 100% and back over 2.4 s. It stays
+ * bright enough at its lowest that a lit key never looks off.
+ */
 const breath = makeMutable(1);
 let breathing = false;
 function startBreathing() {
   if (breathing) return;
   breathing = true;
   const half = { duration: 1200, easing: Easing.inOut(Easing.sin) };
-  breath.value = withRepeat(withSequence(withTiming(0.6, half), withTiming(1, half)), -1);
+  breath.value = withRepeat(withSequence(withTiming(0.85, half), withTiming(1, half)), -1);
 }
 
 /**
