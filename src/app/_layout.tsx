@@ -1,14 +1,26 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { Observe, ObserveInteractiveMarker, ObserveRoot } from 'expo-observe';
 import { colors } from '@/ui/theme';
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
 import { app, useAppValue } from '@/app-model';
 import { ToastHost } from '@/ui/toast';
 
+// EAS Observe: launch and per-screen timings, Reanimated errors, and the session's events from real devices.
+// Configured before any screen mounts, as the integrations require.
+Observe.configure({
+  integrations: {
+    // `src` is a Library entry's id; the route pattern is enough to tell the screens apart.
+    'expo-router': { filteredParams: ['src'] },
+    'react-native-reanimated': true,
+  },
+});
+app.session.onEvent = (name, attributes) => Observe.logEvent(name, { attributes });
+
 /** The app is dark only; navigation bars and titles follow. */
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.grouped } };
 
-export default function RootLayout() {
+function RootLayout() {
   const message = useAppValue(a => a.message);
   useEffect(() => {
     if (message) Alert.alert('Take 5 Inspector', message, [{ text: 'OK', onPress: () => app.setMessage(null) }]);
@@ -19,6 +31,10 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
       </Stack>
       <ToastHost />
+      {/* Nothing loads before the first screen can be used: the fonts are built into the app, and MIDI waits for a tap. */}
+      <ObserveInteractiveMarker />
     </ThemeProvider>
   );
 }
+
+export default ObserveRoot.wrap(RootLayout);

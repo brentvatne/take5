@@ -33,6 +33,9 @@ export const StaleReason = {
   programChange: 'Program change received; the Take 5 may have loaded another program.',
 } as const;
 
+/** Values an event may carry. Events never carry patch content: no names, programs or parameter values of a sound. */
+export type EventAttributes = Record<string, string | number | boolean>;
+
 export type ConnectionState =
   | { kind: 'disconnected' }
   | { kind: 'connected'; source: MIDIEndpoint; destination: MIDIEndpoint }
@@ -97,6 +100,8 @@ export class PatchSession {
    * on the Take 5 sends both, and turning the program knob sends a burst; one read follows the burst.
    */
   rereadDelay = 300;
+  /** Receives events worth counting across devices: slow messages, data the schema does not expect, and reads. */
+  onEvent: ((name: string, attributes: EventAttributes) => void) | null = null;
 
   private _logPaused = false;
   private pending: Pending | null = null;
@@ -115,6 +120,9 @@ export class PatchSession {
   /** Milliseconds from each recent message's arrival at Core MIDI to the app handling it, newest last. */
   private delays: number[] = [];
   private rereadTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Keys of events sent once per launch, such as one unknown NRPN number. */
+  private reported = new Set<string>();
+  private lastSlowReport = 0;
 
   constructor(readonly schema: ParameterSchema = bundledSchema) {}
 
@@ -235,7 +243,7 @@ export class PatchSession {
   // Capture
 
   /** Requests the edit buffer and waits for the matching response from the connected source. */
-  captureEditBuffer(): Promise<CapturedPatch> {
+  captureEditBuffer(trigger: 'user' | 'programChange' = 'user'): Promise<CapturedPatch> {
     const t = this.transport;
     if (!t || !isConnected(this.connection)) return Promise.reject(new CaptureError('notConnected'));
     if (this.pending) return Promise.reject(new CaptureError('busy'));
@@ -260,6 +268,11 @@ export class PatchSession {
         }
       })();
     });
+    const started = Date.now();
+    promise.then(
+      captured => this.report('read.finished', { trigger, durationMs: Date.now() - started, decoderWarnings: captured.patch.dump.warnings.length }),
+      (error: unknown) => this.report('read.failed', { trigger, reason: error instanceof CaptureError ? error.kind : 'transport' }),
+    );
     return promise;
   }
 
@@ -279,7 +292,7 @@ export class PatchSession {
         return;
       }
       // A failed read is already in the log, and the Patch screen still says the program changed.
-      this.captureEditBuffer().catch(() => {});
+      this.captureEditBuffer('programChange').catch(() => {});
     }, this.rereadDelay);
   }
 
@@ -392,8 +405,14 @@ export class PatchSession {
   }
 
   private handleMessage(m: ReceivedMessage) {
-    this.delays.push(Math.max(0, Date.now() - m.timestamp));
+    const delay = Math.max(0, Date.now() - m.timestamp);
+    this.delays.push(delay);
     if (this.delays.length > 200) this.delays.shift();
+    // A message that waited this long shows as lag on a knob. One report a minute is enough to see how often.
+    if (delay >= 100 && m.timestamp - this.lastSlowReport >= 60_000) {
+      this.lastSlowReport = m.timestamp;
+      this.report('midi.slow_message', { delayMs: delay, medianMs: this.messageDelay!.median, messages: this.delays.length });
+    }
     const fromSelected = m.source === this.selectedSource?.id;
     const sourceName = this.sources.find(s => s.id === m.source)?.name ?? `source ${m.source}`;
     const e = m.event;
@@ -478,6 +497,7 @@ export class PatchSession {
     if (e.kind === 'msbOnly') return;
     if (!definition) {
       this.unknownNRPNs.set(e.parameter, (this.unknownNRPNs.get(e.parameter) ?? 0) + 1);
+      this.reportOnce(`nrpn ${e.parameter}`, 'midi.unknown_nrpn', { nrpn: e.parameter });
       this.record('In', 'NRPN', `NRPN ${e.parameter} (not in schema) = ${e.value ?? e.kind}`, [], sourceName, at);
       return;
     }
@@ -489,12 +509,30 @@ export class PatchSession {
       if (current !== null && current !== undefined) value = current + (e.kind === 'increment' ? 1 : -1);
     }
     this.record('In', 'NRPN', `NRPN ${e.parameter} ${name} = ${value ?? e.kind}`, [], sourceName, at);
+    const range = definition.nrpnRange;
+    if (value !== null && range && (value < range[0] || value > range[1])) {
+      this.reportOnce(`range ${definition.id}`, 'midi.nrpn_out_of_range', { parameter: definition.id, nrpn: e.parameter, value, min: range[0], max: range[1] });
+    }
     if (!fromSelected || value === null || !live) return;
     if (definition.scope === 'patch') {
       const stored = definition.nrpnRange !== null && sameRange(definition.nrpnRange, definition.storedRange) && isMapped(definition) ? value : null;
       live.apply(new LiveChange(definition, value, stored, at));
       if (this.staleReason === null) this.staleReason = 'Changed on the Take 5 since the read.';
     }
+  }
+
+  // Events
+
+  /** Adds the firmware version, when the Take 5 has said it, and whether the Take 5 is the simulator. */
+  private report(name: string, attributes: EventAttributes) {
+    const firmware = this.identity?.versionText;
+    this.onEvent?.(name, { ...attributes, simulated: this.isSimulated, ...(firmware ? { firmware } : {}) });
+  }
+
+  private reportOnce(key: string, name: string, attributes: EventAttributes) {
+    if (this.reported.has(key)) return;
+    this.reported.add(key);
+    this.report(name, attributes);
   }
 
   // Log

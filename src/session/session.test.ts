@@ -225,6 +225,24 @@ describe('Live parameter state', () => {
     expect(session.log.filter(e => e.direction === 'Out').length).toBe(sent);
   });
 
+  test('Events report unexpected data once and carry no patch content', async () => {
+    const { session, transport } = await makeSession();
+    const events: { name: string; attributes: Record<string, unknown> }[] = [];
+    session.onEvent = (name, attributes) => events.push({ name, attributes });
+    await session.captureEditBuffer();
+    transport.sendNRPN(3000, 5);
+    transport.sendNRPN(3000, 6);
+    expect(await waitUntil(() => session.unknownNRPNs.get(3000) === 2)).toBe(true);
+    const cutoff = parameterById('filter.cutoff')!;
+    transport.sendNRPN(cutoff.nrpn!, cutoff.nrpnRange![1] + 5);
+    transport.sendNRPN(cutoff.nrpn!, cutoff.nrpnRange![1] + 6);
+    expect(await waitUntil(() => session.log.filter(e => e.summary.includes(`NRPN ${cutoff.nrpn} `)).length === 2)).toBe(true);
+    expect(events.map(e => e.name)).toEqual(['read.finished', 'midi.unknown_nrpn', 'midi.nrpn_out_of_range']);
+    expect(events[0].attributes).toMatchObject({ trigger: 'user', simulated: true, decoderWarnings: 0 });
+    expect(events[2].attributes).toMatchObject({ parameter: 'filter.cutoff', value: cutoff.nrpnRange![1] + 5 });
+    expect(JSON.stringify(events)).not.toContain('Synth Saw Bass');
+  });
+
   test('Unknown NRPNs appear in diagnostics', async () => {
     const { session, transport } = await makeSession();
     await session.captureEditBuffer();
