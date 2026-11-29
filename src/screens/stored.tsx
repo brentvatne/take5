@@ -1,36 +1,27 @@
 import { Host } from '@expo/ui';
-import { Button, ContentUnavailableView, List, Picker, Section, Text, TextField, Toggle, useNativeState } from '@expo/ui/swift-ui';
-import { listRowBackground, listRowInsets, listSectionSpacing, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { Button, ContentUnavailableView, HStack, List, Picker, Section, Text, VStack } from '@expo/ui/swift-ui';
+import {
+  accessibilityIdentifier, background, buttonStyle, clipShape, contentShape, font, foregroundStyle, frame, listRowBackground, listRowInsets, listRowSeparator,
+  listSectionSpacing, padding, pickerStyle, shapes, tag,
+} from '@expo/ui/swift-ui/modifiers';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { app, useLibrary } from '../app-model';
-import { capturedOf, titleOf } from '../storage/library';
+import { capturedOf, titleOf, type StoredPatch } from '../storage/library';
 import { copyMarkdown, exportActions } from '../ui/exports';
-import { PATCH_VIEWS, PatchInspector, type PatchView } from '../ui/patch-inspector';
+import { tapHaptic } from '../ui/motion';
+import { PatchInspector } from '../ui/patch-inspector';
+import { useTabRouter } from '../ui/patch-source';
 import { appList } from '../ui/parts';
+import { panel } from '../ui/theme';
 
-const parseTags = (s: string) => s.split(',').map(t => t.trim()).filter(Boolean);
+const clearRow = [listRowBackground('#00000000'), listRowSeparator('hidden'), listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 })];
 
+/** A saved snapshot: its name as the title, when it was read, its tags and notes, then the panel or the list. */
 export default function StoredPatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const stored = useLibrary().find(p => p.id === id) ?? null;
-  const [query, setQuery] = useState('');
-  const [view, setView] = useState<PatchView>('panel');
-  const name = useNativeState(stored?.displayName ?? '');
-  const tags = useNativeState(stored?.tags.join(', ') ?? '');
-  const notes = useNativeState(stored?.notes ?? '');
-  // Text is saved when a field loses focus and when the screen closes, not on each keystroke: every save reloads
-  // the library list.
-  const save = () => {
-    if (!stored) return;
-    const displayName = name.get() || null, nextTags = parseTags(tags.get()), nextNotes = notes.get();
-    if (displayName === stored.displayName && nextNotes === stored.notes && nextTags.join(',') === stored.tags.join(',')) return;
-    app.library.update(stored.id, { displayName, tags: nextTags, notes: nextNotes });
-  };
-  const saveRef = useRef(save);
-  useEffect(() => { saveRef.current = save; });
-  useEffect(() => () => saveRef.current(), [stored?.id]);
-  const saveOnBlur = (focused: boolean) => { if (!focused) save(); };
+  const [view, setView] = useState<'panel' | 'overview'>('panel');
   const captured = stored ? capturedOf(stored) : null;
   if (!stored || !captured) {
     return (
@@ -43,8 +34,13 @@ export default function StoredPatchScreen() {
   return (
     <>
       <Stack.Screen options={{ title: titleOf(stored) }} />
-      <Stack.SearchBar placeholder="Search parameters" onChangeText={e => setQuery(e.nativeEvent.text)} />
       <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button
+          icon={stored.favorite ? 'star.fill' : 'star'}
+          tintColor={stored.favorite ? panel.led : undefined}
+          accessibilityLabel="Favorite"
+          onPress={() => app.library.update(stored.id, { favorite: !stored.favorite })}
+        />
         <Stack.Toolbar.Menu icon="square.and.arrow.up" accessibilityLabel="Export">
           <Stack.Toolbar.MenuAction icon="doc.on.doc" onPress={() => copyMarkdown(captured, stored.displayName)}>Copy Patch as Markdown</Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction icon="text.alignleft" onPress={actions.shareMarkdown}>Share Markdown</Stack.Toolbar.MenuAction>
@@ -54,21 +50,42 @@ export default function StoredPatchScreen() {
       </Stack.Toolbar>
       <Host style={{ flex: 1 }}>
         <List modifiers={[...appList, listSectionSpacing('compact')]}>
-          <Section>
-            <TextField text={name} placeholder={stored.decodedName} onFocusChange={saveOnBlur} />
-            <TextField text={tags} placeholder="Tags, comma separated" onFocusChange={saveOnBlur} />
-            <TextField text={notes} placeholder="Notes" axis="vertical" onFocusChange={saveOnBlur} />
-            <Toggle label="Favorite" isOn={stored.favorite} onIsOnChange={favorite => app.library.update(stored.id, { favorite })} />
-            <Button label="Open in Patch tab" onPress={() => { if (app.open(stored)) router.navigate('/'); }} />
-          </Section>
-          <Section>
-            <Picker selection={view} onSelectionChange={setView} modifiers={[pickerStyle('segmented'), listRowBackground('#00000000'), listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 })]}>
-              {PATCH_VIEWS.map(v => <Text key={v.id} modifiers={[tag(v.id)]}>{v.id === 'all' ? 'All' : v.label}</Text>)}
+          {/* A header, not a row: the inset group rounds its first row's corners, which clipped the first letter. */}
+          <Section header={<Summary stored={stored} />}>
+            <Picker selection={view} onSelectionChange={setView} modifiers={[pickerStyle('segmented'), ...clearRow]}>
+              <Text modifiers={[tag('panel')]}>Panel</Text>
+              <Text modifiers={[tag('overview')]}>List</Text>
             </Picker>
           </Section>
-          <PatchInspector captured={captured} live={null} source={stored.id} query={query} view={view} />
+          <PatchInspector captured={captured} live={null} source={stored.id} query="" view={view} />
         </List>
       </Host>
     </>
+  );
+}
+
+const dateText = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** When it was read, its tags and its notes. Tapping opens the details sheet, which edits them. */
+function Summary({ stored }: { stored: StoredPatch }) {
+  const router = useTabRouter();
+  const when = stored.capturedAt ? `Read ${dateText(stored.capturedAt)}` : `Added ${dateText(stored.createdAt)}`;
+  const body = font({ size: 15 });
+  return (
+    <Button
+      onPress={() => { tapHaptic(); router.push('details', { id: stored.id }); }}
+      modifiers={[buttonStyle('plain'), accessibilityIdentifier('storedDetails'), listRowInsets({ top: 0, leading: 0, bottom: 10, trailing: 0 })]}
+    >
+      {/* The whole block is the button, not only its text. */}
+      <VStack alignment="leading" spacing={8} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' }), contentShape(shapes.rectangle())]}>
+        <HStack spacing={6}>
+          <Text modifiers={[body, foregroundStyle(panel.muted)]}>{when}</Text>
+          {stored.tags.map(t => (
+            <Text key={t} modifiers={[font({ size: 13 }), foregroundStyle(panel.value), padding({ horizontal: 9, vertical: 2 }), background('#2A2B30'), clipShape('capsule')]}>{t}</Text>
+          ))}
+        </HStack>
+        {stored.notes ? <Text modifiers={[body, foregroundStyle(panel.value)]}>{stored.notes}</Text> : null}
+      </VStack>
+    </Button>
   );
 }

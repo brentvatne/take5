@@ -153,6 +153,12 @@ shot library
 tap "Synth Glass Pad"
 sleep 1
 shot stored-patch
+# Name, tags, notes and favourite are edited in a sheet.
+tapid storedDetails
+sleep 1
+shot stored-details
+tapid detailsDone
+settle
 # Export lives on a saved patch's screen.
 taplabel Export
 shot export-menu
