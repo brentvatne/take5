@@ -167,7 +167,7 @@ p("character.overdrive", "Overdrive", "character", [44], 35, 67, R127, R127, con
 # Effects
 p("fx.on", "Effect On", "effects", [45], 16, 16, B, B, display="bool", conf=DC, overview=True)
 p("fx.type", "Effect Type", "effects", [46], 17, 17, [0, 8], [0, 12], display="enum", enum="fxType", conf=FS, overview=True,
-  desc="Stored 1-12 in the order of the guide's effect list. 70s Optical, the addendum's Lo-Fi example, stores 12. The NRPN table still prints 0-8.")
+  desc="Stored 1-12 in the order of the guide's effect list. 70s Optical, the addendum's Lo-Fi example, stores 12. The NRPN table prints 0-8, but a Take 5 sends the stored value: choosing High-pass Filter sent 8.")
 # The MIDI Implementation lists NRPN 18 as Depth/Mix and 19 as Time. On a Take 5 the Time knob sends NRPN 18, with
 # values up to 255, and NRPN 19 stops at 127, Depth/Mix's stored maximum, so the two are swapped here. The CC
 # numbers are as documented.
@@ -277,11 +277,12 @@ regions = [
 
 # A Take 5 on firmware 2.1.0 sends these NRPNs on the stored scale, not the MIDI Implementation's: their values
 # passed the documented maximum and reached the stored one (Osc Fine 1400, Shape 254, LFO 2 Frequency 255, Reverb
-# 255, Env 1 Amount 254), and Env 2 Amount stopped at its stored 127.
+# 255, Env 1 Amount 254), and Env 2 Amount stopped at its stored 127. Effect Type sent 8 with High-pass Filter
+# chosen, its stored value.
 for d in params:
     if d["id"] in {"osc1.fine", "osc2.fine", "osc1.shape", "osc2.shape", "filter.resonance", "env1.amount", "env2.amount",
                    "lfo1.frequency", "lfo2.frequency", "lfo1.amount", "lfo2.amount", "fx.time", "fx.misc",
-                   "reverb.size", "reverb.predelay", "reverb.decay", "reverb.tone"}:
+                   "reverb.size", "reverb.predelay", "reverb.decay", "reverb.tone", "fx.type"}:
         d["nrpnRange"] = d["storedRange"]
         if OBS not in d["sources"]:
             d["sources"] = d["sources"] + [OBS]

@@ -201,6 +201,13 @@ describe('Live parameter state', () => {
     expect(captured.patch.modulationRoutes[0].sourceName()).toBe('Pressure');
   });
 
+  test('An effect type chosen on the Take 5 shows its name', async () => {
+    const { session, transport } = await makeSession();
+    await session.captureEditBuffer();
+    transport.turn(parameterById('fx.type')!, 8);
+    expect(await waitUntil(() => session.live?.changes.get('fx.type')?.formatted === 'High-pass Filter')).toBe(true);
+  });
+
   test('Program change invalidates live state', async () => {
     const { session, transport } = await makeSession();
     session.rereadDelay = 60_000;

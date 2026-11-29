@@ -4432,7 +4432,7 @@
    "cc": 17,
    "nrpnRange": [
     0,
-    8
+    12
    ],
    "storedRange": [
     0,
@@ -4453,9 +4453,10 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
-   "description": "Stored 1-12 in the order of the guide's effect list. 70s Optical, the addendum's Lo-Fi example, stores 12. The NRPN table still prints 0-8.",
+   "description": "Stored 1-12 in the order of the guide's effect list. 70s Optical, the addendum's Lo-Fi example, stores 12. The NRPN table prints 0-8, but a Take 5 sends the stored value: choosing High-pass Filter sent 8.",
    "help": {
     "text": "Chooses the effect: Delay, BBD, Tape Delay 1 or 2, Chorus, Flanger, Phaser, HP Filter, Distortion, Ring Mod, Rotating Speaker or Lo-Fi.",
     "quote": "Turn the type knob to select an effect.",
