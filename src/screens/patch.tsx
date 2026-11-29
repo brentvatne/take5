@@ -4,14 +4,14 @@ import { frame, listRowBackground, listRowInsets, listRowSeparator, listSectionM
 import { router, Stack } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { interpolate, useAnimatedReaction, useAnimatedRef, useAnimatedStyle, useDerivedValue, useScrollOffset, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, FadeOut, interpolate, useAnimatedReaction, useAnimatedRef, useAnimatedStyle, useDerivedValue, useScrollOffset, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { app, useAppValue, useLibrary } from '../app-model';
 import { Patch } from '../core/patch';
 import { SimulatedTake5 } from '../midi/simulated';
 import { isConnected } from '../session/session';
-import { pullGlow, selectionHaptic, tapHaptic } from '../ui/motion';
+import { LAUNCH_FADE_MS, pullGlow, selectionHaptic, tapHaptic } from '../ui/motion';
 import { isPhoneLandscape, OledScreen } from '../ui/oled';
 import { LitButton, Printed } from '../ui/finish';
 import { isWideLayout, PanelCards } from '../ui/panel';
@@ -20,6 +20,8 @@ import { PatchInspector } from '../ui/patch-inspector';
 import { colors, fonts, panel } from '../ui/theme';
 
 type View2 = 'panel' | 'overview';
+/** The screen's background at 82%: what shows through is as faint as the old 18% ghost panel. */
+const UNDERLAY = colors.grouped + 'D1';
 const PULL_TO_READ = 72;
 const clearRow = [listRowBackground('#00000000'), listRowSeparator('hidden'), listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 })];
 
@@ -93,10 +95,11 @@ export default function PatchScreen() {
           >
             {module}
             <View style={{ paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }}>
-              {current ? <PanelCards patch={current.patch} live={live} source="current" changesOnly={false} /> : <EmptyState />}
+              {current ? <PanelCards patch={current.patch} live={live} source="current" changesOnly={false} /> : <GhostPanel />}
             </View>
           </Animated.ScrollView>
           <EdgeShadow offset={offset} />
+          {current ? null : <EmptyState />}
           </>
       )}
     </>
@@ -206,21 +209,42 @@ function Key({ label, spoken, id, lit = false, disabled = false, onPress }: {
   );
 }
 
-/** No patch yet: the panel's layout, faded and unread, under a card that connects a Take 5 or opens a sample. */
-function EmptyState() {
-  const connected = useAppValue(a => isConnected(a.session.connection));
-  // Only the layout is drawn: ghost cards show every value as unknown.
+/** No patch yet: only the panel's layout is drawn, and the ghost cards show every value as unknown. */
+function GhostPanel() {
   const layout = useMemo(() => new Patch(SimulatedTake5.syntheticPrograms()[0]), []);
   return (
-    <View>
-      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: 0.18 }}>
-        <PanelCards patch={layout} live={null} source="current" changesOnly={false} ghost />
-      </View>
-      <View style={{
-        position: 'absolute', top: 48, left: 20, right: 20, alignItems: 'center', gap: 12, paddingVertical: 24, paddingHorizontal: 20,
-        borderRadius: 20, backgroundColor: '#1C1C1FF2', borderWidth: 0.5, borderColor: '#FFFFFF26',
-        shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 20, shadowOffset: { width: 0, height: 12 },
-      }}>
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <PanelCards patch={layout} live={null} source="current" changesOnly={false} ghost />
+    </View>
+  );
+}
+
+/**
+ * No patch yet: an underlay dims the screen and the ghost panel, and a card connects a Take 5 or opens a sample. The
+ * underlay is there from the first frame, so nothing behind it shows and then dims; the card rises in once the
+ * launch screen has faded, and fades out when a patch arrives.
+ */
+function EmptyState() {
+  const connected = useAppValue(a => isConnected(a.session.connection));
+  const insets = useSafeAreaInsets();
+  return (
+    <Animated.View
+      exiting={FadeOut.duration(220)}
+      accessibilityViewIsModal
+      style={{
+        position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center',
+        // Centred in the space above the floating tab bar.
+        paddingTop: insets.top, paddingBottom: insets.bottom + 72, paddingHorizontal: 20, backgroundColor: UNDERLAY,
+      }}
+    >
+      <Animated.View
+        entering={FadeInDown.duration(420).delay(LAUNCH_FADE_MS).easing(Easing.out(Easing.cubic))}
+        style={{
+          width: '100%', maxWidth: 400, alignItems: 'center', gap: 12, paddingVertical: 24, paddingHorizontal: 20,
+          borderRadius: 20, backgroundColor: '#1C1C1FF2', borderWidth: 0.5, borderColor: '#FFFFFF26',
+          shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 20, shadowOffset: { width: 0, height: 12 },
+        }}
+      >
         <Text accessibilityRole="header" style={{ fontFamily: fonts.silkscreen, fontSize: 19, lineHeight: 22, color: panel.silkscreen }}>
           {connected ? 'TAKE 5 CONNECTED' : 'PLUG IN A TAKE 5'}
         </Text>
@@ -233,8 +257,8 @@ function EmptyState() {
           <Pill primary label="Connect Take 5" id="emptyConnect" onPress={() => { void app.startHardware().then(found => { if (!found) router.navigate('/settings'); }); }} />
         )}
         <Pill label="Load a sample patch" id="loadSample" onPress={() => router.push('/(tabs)/(patch)/samples')} />
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 }
 

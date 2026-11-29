@@ -1,9 +1,11 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { Observe, ObserveInteractiveMarker, ObserveRoot } from 'expo-observe';
+import * as SplashScreen from 'expo-splash-screen';
 import { colors } from '@/ui/theme';
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
 import { app, useAppValue } from '@/app-model';
+import { LAUNCH_FADE_MS } from '@/ui/motion';
 import { ToastHost } from '@/ui/toast';
 
 // EAS Observe: launch and per-screen timings, Reanimated errors, and the session's events from real devices.
@@ -16,6 +18,9 @@ Observe.configure({
   },
 });
 app.session.onEvent = (name, attributes) => Observe.logEvent(name, { attributes });
+
+// A cut from the launch screen to the app reads as a jolt; a fade hands one to the other.
+SplashScreen.setOptions({ fade: true, duration: LAUNCH_FADE_MS });
 
 /** The app is dark only; navigation bars and titles follow. */
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.grouped } };
