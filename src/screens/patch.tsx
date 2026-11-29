@@ -20,8 +20,6 @@ import { PatchInspector } from '../ui/patch-inspector';
 import { colors, fonts, panel } from '../ui/theme';
 
 type View2 = 'panel' | 'overview';
-/** How far the panel is pulled down: not at all, not far enough to read, or far enough that letting go reads. */
-export type Pull = 'idle' | 'pulling' | 'armed';
 const PULL_TO_READ = 72;
 const clearRow = [listRowBackground('#00000000'), listRowSeparator('hidden'), listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 })];
 
@@ -37,25 +35,27 @@ export default function PatchScreen() {
   const current = session.current;
   const choose = (v: View2) => { if (v !== view) selectionHaptic(); setView(v); };
   // Pull to read: pulling the panel down past PULL_TO_READ and letting go reads the sound, when a Take 5 is there to read.
-  const [pull, setPull] = useState<Pull>('idle');
+  // Only reaching the read point re-renders: everything that follows the pull itself runs on the UI thread.
+  const [armed, setArmed] = useState(false);
   const canRead = isConnected(session.connection) && !session.isCapturing && !!current;
   const onScroll = (y: number) => {
-    const next: Pull = !canRead || y > -12 ? 'idle' : y < -PULL_TO_READ ? 'armed' : 'pulling';
-    if (next === pull) return;
-    if (next === 'armed') selectionHaptic();
-    setPull(next);
+    const next = canRead && y < -PULL_TO_READ;
+    if (next === armed) return;
+    if (next) selectionHaptic();
+    setArmed(next);
   };
   const onRelease = () => {
-    if (pull === 'armed') { tapHaptic(); void app.capture(); }
-    setPull('idle');
+    if (armed) { tapHaptic(); void app.capture(); }
+    setArmed(false);
   };
   // How far the panel is pulled, in PULL_TO_READs (1 is the read point; it keeps growing past it), read on the UI
-  // thread: the screen's backlight and the keys follow it.
+  // thread: the screen's backlight and the keys follow it, and, when a read is possible, a line along the screen's
+  // bottom rule fills toward the read point.
   const scroller = useAnimatedRef<Animated.ScrollView>();
   const offset = useScrollOffset(scroller);
   const pulled = useDerivedValue(() => Math.max(0, -offset.value) / PULL_TO_READ);
   useAnimatedReaction(() => pulled.value, v => { pullGlow.value = v; });
-  const module = <PanelModule view={view} choose={choose} pull={pull} pulled={view === 'panel' ? pulled : undefined} />;
+  const module = <PanelModule view={view} choose={choose} armed={armed} pulled={view === 'panel' ? pulled : undefined} readable={canRead} />;
   // Room to scroll the last card clear of the floating tab bar.
   const bottom = insets.bottom + 72;
   return (
@@ -136,16 +136,18 @@ function EdgeShadow({ offset }: { offset: SharedValue<number> }) {
  * The top of the Patch screen: the display and its keys, straight on the background. On a phone on its side they
  * share a row. The keys appear once there is a patch.
  */
-function PanelModule({ view, choose, pull = 'idle', pulled }: { view: View2; choose: (v: View2) => void; pull?: Pull; pulled?: SharedValue<number> }) {
+function PanelModule({ view, choose, armed = false, pulled, readable = false }: {
+  view: View2; choose: (v: View2) => void; armed?: boolean; pulled?: SharedValue<number>; readable?: boolean;
+}) {
   const { session } = useApp();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const keys = session.current ? <Keys view={view} choose={choose} readArmed={pull === 'armed'} /> : null;
+  const keys = session.current ? <Keys view={view} choose={choose} readArmed={armed} /> : null;
   const side = 12;
   const landscape = isPhoneLandscape(width, height), wide = isWideLayout(width, height);
   // Full width, padded inside; in landscape the four 72 pt keys and their gap share the row.
   const inner = width - insets.left - insets.right - 2 * side;
-  const screen = <OledScreen width={landscape && keys ? inner - 4 * 72 - 16 : inner} pull={pull} pulled={pulled} />;
+  const screen = <OledScreen width={landscape && keys ? inner - 4 * 72 - 16 : inner} pulled={pulled} readable={readable} />;
   return (
     <View style={{
       gap: 14, paddingLeft: insets.left + side, paddingRight: insets.right + side,

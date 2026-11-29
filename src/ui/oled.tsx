@@ -7,7 +7,6 @@ import { panelLabel } from '../core/panel';
 import { formatValue } from '../core/patch';
 import type { CapturedPatch, LiveState } from '../session/live';
 import { StaleReason } from '../session/session';
-import type { Pull } from '../screens/patch';
 import { selectionHaptic } from './motion';
 import { isWideLayout } from './panel';
 import { colors, fonts, panel } from './theme';
@@ -38,7 +37,9 @@ const clock = (ms: number) => { const d = new Date(ms); return `${d.getHours()}:
  * space it fills, given rather than measured: measuring is unreliable inside a SwiftUI list row. `pulled` is how far
  * the panel is pulled down, 1 at the point where letting go reads; the backlight swells with it.
  */
-export function OledScreen({ width: space, pull = 'idle', pulled }: { width: number; pull?: Pull; pulled?: SharedValue<number> }) {
+export function OledScreen({ width: space, pulled, readable = false }: { width: number; pulled?: SharedValue<number>; readable?: boolean }) {
+  // The fill along the bottom rule shows only when letting go would read.
+  const progress = readable ? pulled : undefined;
   const { session } = useApp();
   useLibrary();
   const { width, height } = useWindowDimensions();
@@ -46,13 +47,13 @@ export function OledScreen({ width: space, pull = 'idle', pulled }: { width: num
   if (isWideLayout(width, height)) {
     return (
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Glass width={(space - 12) / 2} pulled={pulled}><PatchPage page={0} paged={false} pull={pull} /></Glass>
+        <Glass width={(space - 12) / 2} pulled={pulled}><PatchPage page={0} paged={false} progress={progress} /></Glass>
         <Glass width={(space - 12) / 2} pulled={pulled}>{current ? <ScopePage captured={current} live={session.live} page={1} paged={false} /> : <View />}</Glass>
       </View>
     );
   }
   // The glass's 1 pt border on each side.
-  const pages = current ? <Pager width={space - 2} captured={current} live={session.live} patchPage={<PatchPage page={0} paged pull={pull} />} /> : <PatchPage page={0} paged={false} pull={pull} />;
+  const pages = current ? <Pager width={space - 2} captured={current} live={session.live} patchPage={<PatchPage page={0} paged progress={progress} />} /> : <PatchPage page={0} paged={false} progress={progress} />;
   if (isPhoneLandscape(width, height)) return <Glass width={space} pulled={pulled}>{pages}</Glass>;
   return <Metrics.Provider value={COMPACT}><Glass width={space} pulled={pulled}>{pages}</Glass></Metrics.Provider>;
 }
@@ -151,9 +152,24 @@ function Dots({ page }: { page: number }) {
   );
 }
 
+/**
+ * How far a pull has gone toward reading, drawn over the bottom rule: it fills from the left and is full at the read
+ * point. Nothing on the screen changes but this line, so the pull never makes the text jump.
+ */
+function PullFill({ progress }: { progress: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleX: Math.min(1, progress.value) }], opacity: progress.value > 0.02 ? 1 : 0 }));
+  return (
+    <Animated.View pointerEvents="none" style={[{
+      position: 'absolute', left: 0, right: 0, top: -1, height: 1, backgroundColor: panel.oledField, transformOrigin: 'left',
+      shadowColor: '#6FA8FF', shadowOpacity: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 0 },
+    }, style]} />
+  );
+}
+
 /** One line per band, truncated; the page reads as one sentence to VoiceOver. */
-function Page({ top, middle, bottom, size, page, paged, label }: {
+function Page({ top, middle, bottom, size, page, paged, label, progress }: {
   top: [ReactNode, ReactNode]; middle: ReactNode; bottom: [ReactNode, ReactNode | null]; size: number; page: number; paged: boolean; label: string;
+  progress?: SharedValue<number>;
 }) {
   const { bandPadding: p, inset } = useContext(Metrics);
   const band = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: 12 };
@@ -166,6 +182,7 @@ function Page({ top, middle, bottom, size, page, paged, label }: {
         <View style={{ flex: 1 }}>{bottom[0]}</View>
         {paged ? <Dots page={page} /> : null}
         {bottom[1] || paged ? <View style={{ flex: 1, alignItems: 'flex-end' }}>{bottom[1]}</View> : null}
+        {progress ? <PullFill progress={progress} /> : null}
       </View>
     </View>
   );
@@ -180,7 +197,7 @@ const field = (f: Field | null, size: number) =>
  */
 let lastShown: string | undefined;
 
-function PatchPage({ page, paged, pull = 'idle' }: { page: number; paged: boolean; pull?: Pull }) {
+function PatchPage({ page, paged, progress }: { page: number; paged: boolean; progress?: SharedValue<number> }) {
   const { session } = useApp();
   const current = session.current;
   const c = session.connection;
@@ -195,9 +212,7 @@ function PatchPage({ page, paged, pull = 'idle' }: { page: number; paged: boolea
     ? '! Program changed' : null;
   const changes = session.live?.changes.size ?? 0;
   let bottom: [Field | null, Field | null];
-  if (pull === 'armed') bottom = [{ text: 'Release to read sound' }, null];
-  else if (pull === 'pulling') bottom = [{ text: 'Pull to read sound' }, null];
-  else if (session.isCapturing) bottom = [{ text: 'Requesting edit buffer' }, null];
+  if (session.isCapturing) bottom = [{ text: 'Requesting edit buffer' }, null];
   else if (c.kind === 'lost') bottom = [{ text: c.reason }, null];
   else if (!current) bottom = [{ text: c.kind === 'connected' ? 'Tap Read Sound to start' : 'Open the demo or connect a Take 5' }, null];
   else if (stale) bottom = [{ text: stale, color: colors.live }, { text: 'Read again' }];
@@ -220,8 +235,9 @@ function PatchPage({ page, paged, pull = 'idle' }: { page: number; paged: boolea
       size={15}
       page={page}
       // A status message (reading, connection lost) takes the whole band.
-      paged={paged && !session.isCapturing && c.kind !== 'lost' && pull === 'idle'}
+      paged={paged && !session.isCapturing && c.kind !== 'lost'}
       label={label}
+      progress={progress}
       top={[field(source, 15), field(time, 15)]}
       middle={(
         // Keyed by what is shown, so a new patch or state fades in like the display refreshing.
