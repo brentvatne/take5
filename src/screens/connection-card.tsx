@@ -1,7 +1,7 @@
 import { Button, Circle, HStack, Image, Menu, Picker, Section, Text, VStack } from '@expo/ui/swift-ui';
 import { buttonStyle, controlSize, font, foregroundStyle, frame, lineLimit, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useEffect, useState } from 'react';
-import { app, useApp } from '../app-model';
+import { app, useAppValue } from '../app-model';
 import type { MIDIEndpoint } from '../midi/messages';
 import { isConnected, type ConnectionState } from '../session/session';
 import { secondary } from '../ui/parts';
@@ -14,16 +14,21 @@ const take5 = (endpoints: MIDIEndpoint[]) => (endpoints.find(e => /take ?5/i.tes
  * connected, Connect finds a Take 5 over Core MIDI; when none is found, the ports menu picks its input and output.
  */
 export function ConnectionCard() {
-  const { session, mode } = useApp();
-  const c = session.connection;
+  const session = app.session;
+  const mode = useAppValue(a => a.mode);
+  const c = useAppValue(a => a.session.connection);
+  const sources = useAppValue(a => a.session.sources);
+  const destinations = useAppValue(a => a.session.destinations);
+  const identity = useAppValue(a => a.session.identity);
+  const simulated = useAppValue(a => a.session.isSimulated);
   const connected = isConnected(c);
   const [source, setSource] = useState<number | null>(null);
   const [destination, setDestination] = useState<number | null>(null);
   useEffect(() => {
     if (mode === 'none') return;
     void session.refreshEndpoints().then(() => {
-      setSource(s => s ?? (c.kind === 'connected' ? c.source.id : take5(session.sources)));
-      setDestination(d => d ?? (c.kind === 'connected' ? c.destination.id : take5(session.destinations)));
+      setSource(s => s ?? (c.kind === 'connected' ? c.source.id : take5(app.session.sources)));
+      setDestination(d => d ?? (c.kind === 'connected' ? c.destination.id : take5(app.session.destinations)));
     });
   }, [session, mode, c]);
 
@@ -51,23 +56,23 @@ export function ConnectionCard() {
       <VStack alignment="leading" spacing={4} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' })]}>
         <HStack spacing={6}>
           <Circle modifiers={[foregroundStyle(dot), frame({ width: 8, height: 8 })]} />
-          <Text modifiers={[font({ textStyle: 'footnote' }), c.kind === 'lost' ? foregroundStyle(colors.error) : secondary]}>{statusText(c, session.isSimulated)}</Text>
+          <Text modifiers={[font({ textStyle: 'footnote' }), c.kind === 'lost' ? foregroundStyle(colors.error) : secondary]}>{statusText(c, simulated)}</Text>
         </HStack>
-        <Text modifiers={[font({ textStyle: 'title2', weight: 'bold' })]}>{connected ? deviceName(session.identity?.isTake5) : 'No Take 5'}</Text>
+        <Text modifiers={[font({ textStyle: 'title2', weight: 'bold' })]}>{connected ? deviceName(identity?.isTake5) : 'No Take 5'}</Text>
         {mode !== 'none' ? (
           <Menu label={(
             <HStack spacing={4}>
-              <Text modifiers={[font({ textStyle: 'subheadline' }), secondary, lineLimit(1)]}>{ports(name(session.sources, source), name(session.destinations, destination))}</Text>
+              <Text modifiers={[font({ textStyle: 'subheadline' }), secondary, lineLimit(1)]}>{ports(name(sources, source), name(destinations, destination))}</Text>
               <Image systemName="chevron.up.chevron.down" size={11} color={colors.secondary} />
             </HStack>
           )}>
             <Picker label="Input" selection={source ?? -1} onSelectionChange={v => pick(v === -1 ? null : v, destination)} modifiers={[pickerStyle('menu')]}>
               <Text modifiers={[tag(-1)]}>None</Text>
-              {session.sources.map(e => <Text key={e.id} modifiers={[tag(e.id)]}>{e.name}</Text>)}
+              {sources.map(e => <Text key={e.id} modifiers={[tag(e.id)]}>{e.name}</Text>)}
             </Picker>
             <Picker label="Output" selection={destination ?? -1} onSelectionChange={v => pick(source, v === -1 ? null : v)} modifiers={[pickerStyle('menu')]}>
               <Text modifiers={[tag(-1)]}>None</Text>
-              {session.destinations.map(e => <Text key={e.id} modifiers={[tag(e.id)]}>{e.name}</Text>)}
+              {destinations.map(e => <Text key={e.id} modifiers={[tag(e.id)]}>{e.name}</Text>)}
             </Picker>
           </Menu>
         ) : null}

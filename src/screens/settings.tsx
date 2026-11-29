@@ -2,7 +2,7 @@ import { Host } from '@expo/ui';
 import { HStack, LabeledContent, List, Section, Stepper, Text, Toggle } from '@expo/ui/swift-ui';
 import { monospacedDigit } from '@expo/ui/swift-ui/modifiers';
 import { Stack } from 'expo-router';
-import { app, useApp } from '../app-model';
+import { app, useAppValue } from '../app-model';
 import { panelSections } from '../core/panel';
 import { bundledSchema, CONFIDENCES, confidenceLabel, patchParameters } from '../core/schema';
 import { appList, ConfidenceMark, NavRow, secondary, StepRow } from '../ui/parts';
@@ -10,7 +10,10 @@ import { useTabRouter } from '../ui/patch-source';
 import { ConnectionCard } from './connection-card';
 
 export default function SettingsScreen() {
-  const { session, hiddenSections } = useApp();
+  // Settings stays mounted in its tab: it follows only what it shows, not every MIDI message.
+  const session = app.session;
+  const hiddenSections = useAppValue(a => a.hiddenSections);
+  const timeout = useAppValue(a => a.session.timeout);
   const router = useTabRouter();
   const patch = patchParameters(bundledSchema);
   const value = (t: string) => <Text modifiers={[secondary]}>{t}</Text>;
@@ -34,7 +37,7 @@ export default function SettingsScreen() {
             ].map((step, i) => <StepRow key={step} n={i + 1}>{step}</StepRow>)}
           </Section>
           <Section title="Reading">
-            <Stepper label={`Timeout ${Math.round(session.timeout / 1000)} s`} value={Math.round(session.timeout / 1000)} min={1} max={30} step={1} onValueChange={s => session.setTimeoutMs(s * 1000)} />
+            <Stepper label={`Timeout ${Math.round(timeout / 1000)} s`} value={Math.round(timeout / 1000)} min={1} max={30} step={1} onValueChange={s => session.setTimeoutMs(s * 1000)} />
           </Section>
           <Section>
             <NavRow label="Diagnostics" id="diagnostics" onPress={() => router.push('diagnostics')} />
