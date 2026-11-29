@@ -1,5 +1,5 @@
 import { RNHostView } from '@expo/ui/swift-ui';
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
@@ -17,15 +17,21 @@ function point(c: number, r: number, angle: number) {
 
 /**
  * Turns to `fraction` (0–1 of the sweep) like a knob being turned: from the bottom of its travel when it first appears
- * (a patch loading), and from where it was when the value changes (a knob turned on the Take 5). Still under Reduce
- * Motion.
+ * (a patch loading), and from where it was when the value changes. A value that changes again within 600 ms is a knob
+ * being turned on the Take 5, sending a stream of values: the pointer then follows each one in 90 ms, so it keeps up
+ * rather than trailing behind a new half-second sweep for every value. Still under Reduce Motion.
  */
 function useTurn(fraction: number) {
   const reduceMotion = useReducedMotion();
   const degrees = useSharedValue(reduceMotion ? -135 + 270 * fraction : -135);
+  const lastChange = useRef(0);
   useEffect(() => {
     const target = -135 + 270 * fraction;
-    degrees.value = reduceMotion ? target : withTiming(target, { duration: 520, easing: Easing.out(Easing.cubic) });
+    const now = Date.now();
+    const streaming = now - lastChange.current < 600;
+    lastChange.current = now;
+    degrees.value = reduceMotion ? target
+      : withTiming(target, streaming ? { duration: 90, easing: Easing.out(Easing.quad) } : { duration: 520, easing: Easing.out(Easing.cubic) });
   }, [degrees, fraction, reduceMotion]);
   return useAnimatedStyle(() => ({ transform: [{ rotate: `${degrees.value}deg` }] }));
 }

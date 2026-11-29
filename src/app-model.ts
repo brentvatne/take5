@@ -166,10 +166,18 @@ class AppModel {
 
 export const app = new AppModel();
 
-/** Re-renders when the app model or the session changes. */
+/** Re-renders when the app model or the session changes, which is on every MIDI message. */
 export function useApp() {
   useSyncExternalStore(app.subscribe, app.getVersion);
   return app;
+}
+
+/**
+ * Re-renders only when `select` returns something else. The model replaces a value rather than changing it in place,
+ * so a selected object stays the same until it changes; select one value per call.
+ */
+export function useAppValue<T>(select: (a: AppModel) => T): T {
+  return useSyncExternalStore(app.subscribe, () => select(app));
 }
 
 export function useLibrary(): StoredPatch[] {

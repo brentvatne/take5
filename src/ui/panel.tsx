@@ -1,11 +1,11 @@
 import { RNHostView, Section, VStack } from '@expo/ui/swift-ui';
 import { listRowBackground, listRowInsets, listRowSeparator } from '@expo/ui/swift-ui/modifiers';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, memo, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Pressable, Text as RNText, useWindowDimensions, View, type LayoutRectangle, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { useApp } from '../app-model';
+import { app } from '../app-model';
 import { effectRoles, isNeutralRaw, knobPosition, movedControlCount, panelCards, panelSection, type PanelControl } from '../core/panel';
 import { formatValue, type Patch } from '../core/patch';
 import { bundledSchema, parameterById } from '../core/schema';
@@ -24,23 +24,38 @@ export const isWideLayout = (width: number, height: number) => width >= 700 && h
 
 const Panel = createContext<Props & { open: (id: string) => void }>(null!);
 
+const noWatch = () => () => {};
+/**
+ * The latest live change to one parameter. A control follows its own parameter, so a knob turned on the Take 5
+ * re-renders that control, not the whole panel.
+ */
+function useLiveChange(live: LiveState | null, id: string) {
+  return useSyncExternalStore(live ? (l: () => void) => live.watch(id, l) : noWatch, () => live?.changes.get(id));
+}
+
 /**
  * The patch drawn as the Take 5's front panel: one card per hardware section, laid out like the panel. With
  * `changesOnly`, controls at 0, off or centre are dimmed. Sections hidden in Settings are left out.
+ *
+ * The cards re-render only when their inputs change: live changes reach the controls that show them (useLiveChange),
+ * and the app's other changes, such as each MIDI message, leave the cards alone.
  */
-export function PanelCards(props: Props) {
+export const PanelCards = memo(function PanelCards(props: Props) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { hiddenSections } = useApp();
+  const hiddenSections = useSyncExternalStore(app.subscribe, () => app.hiddenSections);
   const router = useTabRouter();
   const raw = (id: string) => (props.live ? props.live.currentRaw(id) : props.patch.raw(id));
   // Wide rows wherever they fit, a phone on its side included; the Effect and Reverb row needs about 760 pt.
   const rows = (width - insets.left - insets.right >= 760 ? panelCards.wide : panelCards.narrow)
     .map(row => row.filter(id => !hiddenSections.has(id)))
     .filter(row => row.length > 0);
-  const open = (id: string) => { tapHaptic(); router.push('help', { src: props.source, id }); };
+  const { patch, live, source, changesOnly, ghost } = props;
+  const value = useMemo(() => ({
+    patch, live, source, changesOnly, ghost, open: (id: string) => { tapHaptic(); router.push('help', { src: source, id }); },
+  }), [patch, live, source, changesOnly, ghost, router]);
   return (
-    <Panel.Provider value={{ ...props, open }}>
+    <Panel.Provider value={value}>
       <View style={{ gap: 8 }}>
         {props.changesOnly ? (
           <RNText style={{ fontSize: 15, color: colors.secondary, paddingHorizontal: 4 }}>
@@ -55,7 +70,7 @@ export function PanelCards(props: Props) {
       </View>
     </Panel.Provider>
   );
-}
+});
 
 /** The panel cards as one row of a SwiftUI List, for screens that show them among other list sections. */
 export function PanelView(props: Props) {
@@ -105,7 +120,8 @@ function useValue(id: string) {
   const { patch, live, changesOnly, ghost } = useContext(Panel);
   const d = parameterById(id)!;
   const oldRaw = ghost ? null : patch.raw(id);
-  const change = ghost ? undefined : live?.changes.get(id);
+  const latest = useLiveChange(live, id);
+  const change = ghost ? undefined : latest;
   const raw = change ? live!.currentRaw(id) : oldRaw;
   const text = change ? change.formatted : oldRaw === null ? '—' : formatValue(oldRaw, d);
   const oldText = oldRaw === null ? '—' : formatValue(oldRaw, d);
@@ -233,6 +249,7 @@ function KnobControl({ control, size, width }: { control: Extract<PanelControl, 
 /** The knob's job for the selected effect, in the screen's type; blank for None. Undefined for other knobs. */
 function useEffectRole(id: string): string | null | undefined {
   const { patch, live, ghost } = useContext(Panel);
+  useLiveChange(live, 'fx.type');
   const i = ['fx.time', 'fx.mix', 'fx.misc'].indexOf(id);
   if (i < 0) return undefined;
   const raw = ghost ? null : live ? live.currentRaw('fx.type') : patch.raw('fx.type');

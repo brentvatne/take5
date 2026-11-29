@@ -357,3 +357,18 @@ describe('Import and end-to-end', () => {
     expect(transport.receivedRequests.every(r => requestsEqual(r, Requests.identity) || requestsEqual(r, Requests.editBuffer))).toBe(true);
   });
 });
+
+describe('LiveState.watch', () => {
+  test('tells only the watchers of the parameter that changed, until they unsubscribe', () => {
+    const live = new LiveState(new CapturedPatch(new Patch(SimulatedTake5.syntheticPrograms()[0]), 'simulatedEditBuffer'));
+    const cutoff = parameterById('filter.cutoff')!, resonance = parameterById('filter.resonance')!;
+    let cutoffCalls = 0, resonanceCalls = 0;
+    const stop = live.watch(cutoff.id, () => { cutoffCalls += 1; });
+    live.watch(resonance.id, () => { resonanceCalls += 1; });
+    live.apply(new LiveChange(cutoff, 500, 500, 0));
+    expect([cutoffCalls, resonanceCalls]).toEqual([1, 0]);
+    stop();
+    live.apply(new LiveChange(cutoff, 600, 600, 1));
+    expect(cutoffCalls).toBe(1);
+  });
+});
