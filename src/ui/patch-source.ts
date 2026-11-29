@@ -13,7 +13,7 @@ export function useTabRouter() {
   return {
     push(path: string, params: Record<string, string> = {}) {
       // Detail screens exist in both the Patch and Library stacks; the Library copies are prefixed so URLs stay unique.
-      const name = group === '(library)' && ['parameter', 'modulation', 'expression', 'help'].includes(path) ? `snapshot-${path}` : path;
+      const name = group === '(library)' && ['parameter', 'expression', 'help'].includes(path) ? `snapshot-${path}` : path;
       router.push({ pathname: `/(tabs)/${group}/${name}`, params } as unknown as Href);
     },
   };
