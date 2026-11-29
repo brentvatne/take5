@@ -33,7 +33,7 @@ export const StaleReason = {
   programChange: 'Program change received; the Take 5 may have loaded another program.',
 } as const;
 
-/** Values an event may carry. Events never carry patch content: no names, programs or parameter values of a sound. */
+/** Values an event may carry. Events never carry a patch's name or its whole data, only single parameter values. */
 export type EventAttributes = Record<string, string | number | boolean>;
 
 export type ConnectionState =
@@ -328,10 +328,35 @@ export class PatchSession {
   private resolvePending(p: Pending, captured: CapturedPatch) {
     clearTimeout(p.timer);
     this.pending = null;
+    if (this.live) this.checkLive(this.live, captured);
     this.setCurrent(captured, true);
     this.isCapturing = false;
     this.changed();
     p.resolve(captured);
+  }
+
+  /**
+   * Compares a read with what the knob changes since the previous read predicted, so data from real hardware shows
+   * which NRPN numbers and scales are wrong: a change whose value the read does not confirm, a change on an unknown
+   * scale (shown as "NRPN x") with the stored value it stands for, or a stored value that changed with no NRPN.
+   */
+  private checkLive(live: LiveState, captured: CapturedPatch) {
+    for (const d of this.schema.parameters) {
+      if (d.scope !== 'patch') continue;
+      const change = live.changes.get(d.id);
+      const before = live.base.patch.raw(d.id), after = captured.patch.raw(d.id);
+      if (!change && before === after) continue;
+      const expected = change ? live.currentRaw(d.id) : null;
+      this.report('read.live_check', {
+        parameter: d.id,
+        matched: expected !== null && expected === after,
+        ...(d.nrpn !== null ? { nrpn: d.nrpn } : {}),
+        ...(change ? { nrpnValue: change.nrpnValue } : {}),
+        ...(expected !== null ? { expected } : {}),
+        ...(before !== null ? { before } : {}),
+        ...(after !== null ? { after } : {}),
+      });
+    }
   }
 
   /**
@@ -516,6 +541,13 @@ export class PatchSession {
     if (!fromSelected || value === null || !live) return;
     if (definition.scope === 'patch') {
       const stored = definition.nrpnRange !== null && sameRange(definition.nrpnRange, definition.storedRange) && isMapped(definition) ? value : null;
+      if (stored === null) {
+        this.reportOnce(`unscaled ${definition.id}`, 'midi.nrpn_unscaled', {
+          parameter: definition.id, nrpn: e.parameter, value,
+          ...(definition.nrpnRange ? { nrpnMin: definition.nrpnRange[0], nrpnMax: definition.nrpnRange[1] } : {}),
+          ...(definition.storedRange ? { storedMin: definition.storedRange[0], storedMax: definition.storedRange[1] } : {}),
+        });
+      }
       live.apply(new LiveChange(definition, value, stored, at));
       if (this.staleReason === null) this.staleReason = 'Changed on the Take 5 since the read.';
     }
