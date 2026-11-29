@@ -46,7 +46,7 @@ export default function ExpressionScreen() {
           })}
           <Section title="Not stored in the patch">
             <Text modifiers={[font({ textStyle: 'callout' }), secondary]}>
-              Velocity curve, aftertouch on/off and curve, pedal function and polarity are global settings. Incoming notes, pressure and bends appear in the MIDI tab.
+              Velocity curve, aftertouch on/off and curve, pedal function and polarity are global settings. Incoming notes, pressure and bends appear in Settings → Diagnostics.
             </Text>
           </Section>
         </List>

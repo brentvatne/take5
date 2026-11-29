@@ -84,7 +84,7 @@ class AppModel {
     }
   }
 
-  /** Returns whether a Take 5 was found and connected; when not, the caller shows the MIDI tab to pick endpoints. */
+  /** Returns whether a Take 5 was found and connected; when not, the caller shows Settings, where the connection card picks the ports. */
   async startHardware(): Promise<boolean> {
     this.simulator = null;
     this.mode = 'hardware';
@@ -92,9 +92,9 @@ class AppModel {
       this.hardware ??= new CoreMIDITransport();
       await this.session.attach(this.hardware);
     } catch (e) {
-      // Core MIDI itself failed to start; say so rather than leave an empty MIDI tab.
+      // Core MIDI itself failed to start; say so rather than leave an empty ports menu.
       this.setMessage(e instanceof Error ? e.message : String(e));
-      // The alert explains the problem; picking endpoints in the MIDI tab would not help.
+      // The alert explains the problem; picking ports would not help.
       return true;
     }
     try {

@@ -1,6 +1,6 @@
 import { Button, Capsule, Circle, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
-  accessibilityIdentifier, accessibilityLabel, background, font, listStyle, scrollContentBackground, foregroundStyle, frame, lineLimit, monospacedDigit, padding, strikethrough, tint,
+  accessibilityIdentifier, accessibilityLabel, background, clipShape, font, listStyle, scrollContentBackground, foregroundStyle, frame, lineLimit, monospacedDigit, padding, strikethrough, tint,
 } from '@expo/ui/swift-ui/modifiers';
 import type { ReactElement } from 'react';
 import { View } from 'react-native';
@@ -28,6 +28,16 @@ export function ConfidenceMark({ confidence }: { confidence: MappingConfidence }
 /** The chevron a SwiftUI NavigationLink draws in a list row. */
 export function Chevron() {
   return <Image systemName="chevron.right" color={colors.separator} modifiers={[font({ textStyle: 'footnote', weight: 'semibold' })]} />;
+}
+
+/** One numbered step of instructions, so steps read as things to do rather than settings to change. */
+export function StepRow({ n, children }: { n: number; children: string }) {
+  return (
+    <HStack spacing={12} alignment="top">
+      <Text modifiers={[font({ size: 13, weight: 'semibold' }), monospacedDigit(), foregroundStyle(colors.text), frame({ width: 24, height: 24 }), background('#3A3B41'), clipShape('circle')]}>{String(n)}</Text>
+      <Text>{children}</Text>
+    </HStack>
+  );
 }
 
 /** A row that opens another screen, like a NavigationLink with a text label. */
