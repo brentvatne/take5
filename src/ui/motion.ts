@@ -32,6 +32,12 @@ function startBreathing() {
 }
 
 /**
+ * How far the Patch screen's panel is pulled down past its top, in read distances (1 is where letting go reads; it
+ * keeps growing past that). Lit keys glow brighter with it. Zero everywhere else.
+ */
+export const pullGlow = makeMutable(0);
+
+/**
  * The opacity of a lit key or LED: fades in or out over 200 ms as it turns on or off, and breathes while on. Still at
  * full under Reduce Motion.
  */
