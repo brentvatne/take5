@@ -7,7 +7,7 @@ Each item is a choice the code makes without proof. Hardware validation should c
 3. **Modulation destinations 19–54.** The guide lists 58 names for 56 values. The app drops LFO All Freq and LFO All Amt so that the default Mod Wheel route reads "LFO 1 Amt". These labels are marked with "?".
 4. **Enumeration orders** for envelope routing, glide mode, key mode and arp mode follow the guide's lists and are marked uncertain.
 5. **Scaling between NRPN and stored values** is not converted where the ranges differ (shape, resonance, LFO frequency, reverb parameters, effect type). Live updates for those parameters show the NRPN value only.
-6. **Octave raw values 0–4** are shown as -2 to +2, with raw 2 as 0. The panel's five buttons run -2 to +2 with 0 in the middle, and raw 2 is the most common value in the 128 factory programs (osc 1: 62, osc 2: 44). Not yet checked on hardware, so octave values carry a "?".
+6. **Octave raw values 0–4** are shown as -2 to +2, with raw 2 as 0. The panel's five buttons run -2 to +2 with 0 in the middle, and raw 2 is the most common value in the 128 factory programs (osc 1: 62, osc 2: 44). The octaves shown matched the panel on a Take 5, checked by eye; no capture was kept.
 7. **Noise is bipolar around 63/64.** Which side is white and which pink is not established.
 8. **Env 2 amount stays within 0–127** in factory data although its NRPN range is 0–255; whether it is centred like Env 1 is unknown.
 9. **Envelope delay** has no established offset; 101–106 are candidates.

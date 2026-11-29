@@ -348,6 +348,24 @@
   "confidence": "documentedCandidate"
  },
  {
+  "id": "unison.on",
+  "name": "Unison",
+  "section": "unison",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "unison.voices",
+  "name": "Unison Voice Count",
+  "section": "unison",
+  "confidence": "documentedCandidate"
+ },
+ {
+  "id": "unison.detune",
+  "name": "Unison Detune",
+  "section": "unison",
+  "confidence": "documentedCandidate"
+ },
+ {
   "id": "mod1.source",
   "name": "Mod 1 Source",
   "section": "modulation",

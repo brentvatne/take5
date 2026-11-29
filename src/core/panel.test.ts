@@ -46,11 +46,11 @@ test('moved controls count values away from 0, off or centre', () => {
   expect(movedControlCount(patch, id => (id === 'filter.cutoff' ? 500 : null))).toBe(1);
 });
 
-test('the octave scale is marked as inferred', () => {
+test('octaves read -2 to +2 with raw 2 as 0', () => {
   const octave = parameterById('osc1.octave')!;
-  expect(formatValue(2, octave)).toBe('0 ?');
-  expect(formatValue(0, octave)).toBe('-2 ?');
-  expect(formatValue(4, octave)).toBe('+2 ?');
+  expect(formatValue(2, octave)).toBe('0');
+  expect(formatValue(0, octave)).toBe('-2');
+  expect(formatValue(4, octave)).toBe('+2');
 });
 
 test('every panel control has help text', () => {

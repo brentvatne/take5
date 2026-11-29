@@ -307,8 +307,7 @@
    },
    "display": {
     "kind": "centered",
-    "center": 2,
-    "inferred": true
+    "center": 2
    },
    "confidence": "fixtureSupported",
    "overview": true,
@@ -317,7 +316,7 @@
     "Take 5 MIDI Implementation V2",
     "Factory preset analysis (384 programs)"
    ],
-   "description": "Five octave buttons, -2 to +2 with 0 in the middle; the guide describes a 5-octave range and an octave setting of +2. Raw 2 is taken as 0 (inferred, not hardware-checked): 2 is the most common value in the factory programs.",
+   "description": "Five octave buttons, -2 to +2 with 0 in the middle; the guide describes a 5-octave range and an octave setting of +2. Raw 2 is 0: 2 is the most common value in the factory programs, and the octaves shown matched the panel on a Take 5 (checked by eye, no capture).",
    "help": {
     "text": "Sets Oscillator 1's pitch in octave steps over a 5-octave range. Setting the two oscillators to different octaves makes their combined sound bigger.",
     "quote": "Octave: Sets the base frequency of an oscillator over a 5-octave range.",
@@ -494,8 +493,7 @@
    },
    "display": {
     "kind": "centered",
-    "center": 2,
-    "inferred": true
+    "center": 2
    },
    "confidence": "fixtureSupported",
    "overview": true,
@@ -504,7 +502,7 @@
     "Take 5 MIDI Implementation V2",
     "Factory preset analysis (384 programs)"
    ],
-   "description": "Five octave buttons, -2 to +2 with 0 in the middle; the guide describes a 5-octave range and an octave setting of +2. Raw 2 is taken as 0 (inferred, not hardware-checked): 2 is the most common value in the factory programs.",
+   "description": "Five octave buttons, -2 to +2 with 0 in the middle; the guide describes a 5-octave range and an octave setting of +2. Raw 2 is 0: 2 is the most common value in the factory programs, and the octaves shown matched the panel on a Take 5 (checked by eye, no capture).",
    "help": {
     "text": "Sets Oscillator 2's pitch in octave steps over a 5-octave range. Setting the two oscillators to different octaves makes their combined sound bigger.",
     "quote": "Octave: Sets the base frequency of an oscillator over a 5-octave range.",
@@ -3939,7 +3937,12 @@
    "sources": [
     "Take 5 MIDI Implementation V2",
     "Factory preset analysis (384 programs)"
-   ]
+   ],
+   "help": {
+    "text": "Stacks voices on one note: the Take 5 plays one note at a time, with up to five voices behind it. Pressed while a chord is held, it memorizes the chord.",
+    "quote": "When unison is on, the Take 5 acts like a monophonic synthesizer in that only 1 note can be played at a time.",
+    "page": 38
+   }
   },
   {
    "id": "unison.voices",
@@ -3972,7 +3975,12 @@
     "Take 5 MIDI Implementation V2",
     "Factory preset analysis (384 programs)"
    ],
-   "description": "Raw value; how it maps to the displayed voice count is not established."
+   "description": "Raw value; how it maps to the displayed voice count is not established.",
+   "help": {
+    "text": "How many voices stack on each note in Unison, up to five. Set by holding Unison and turning the value knob. Shown as stored; how it maps to the count on the display is not confirmed.",
+    "quote": "With the unison switch held down, use the value knob to choose the number of voices to stack, then release the Unison switch.",
+    "page": 38
+   }
   },
   {
    "id": "unison.detune",
@@ -4004,7 +4012,12 @@
    "sources": [
     "Take 5 MIDI Implementation V2",
     "Factory preset analysis (384 programs)"
-   ]
+   ],
+   "help": {
+    "text": "How far the stacked Unison voices are detuned from each other: 0 is the least and 7 the most. Set in the program menu.",
+    "quote": "A setting of 0 is minimum detuning. A setting of 7 is maximum detuning.",
+    "page": 38
+   }
   },
   {
    "id": "unison.chord1",

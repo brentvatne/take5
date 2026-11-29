@@ -65,8 +65,8 @@ for n, (o_oct, o_lo, o_hi, o_shape, o_glide, o_key, n_oct, n_fine, n_shape, n_gl
         2: (1, 3, 5, 7, 9, 11, 13, 14, 15, 3, 12, 13, 14, 15, 66, 88)}.items():
     s = "oscillators"
     p(f"osc{n}.octave", f"Osc {n} Octave", s, [o_oct], n_oct, c_oct, [0, 4], [0, 4],
-      display="centered", center=2, inferred=True, conf=FS, overview=True,
-      desc="Five octave buttons, -2 to +2 with 0 in the middle; the guide describes a 5-octave range and an octave setting of +2. Raw 2 is taken as 0 (inferred, not hardware-checked): 2 is the most common value in the factory programs.")
+      display="centered", center=2, conf=FS, overview=True,
+      desc="Five octave buttons, -2 to +2 with 0 in the middle; the guide describes a 5-octave range and an octave setting of +2. Raw 2 is 0: 2 is the most common value in the factory programs, and the octaves shown matched the panel on a Take 5 (checked by eye, no capture).")
     p(f"osc{n}.fine", f"Osc {n} Fine Freq", s, [o_lo, o_hi], n_fine, c_fine, [-700, 700], [0, 1400],
       display="centered", center=700, conf=FS, overview=True,
       desc="Stored as 0-1400 across two bytes; 700 is centre. The guide gives the range as 7 semitones up or down.")
