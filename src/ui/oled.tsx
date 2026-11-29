@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance, type TextStyle } from 'react-native';
-import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, interpolate, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { app, useApp, useLibrary } from '../app-model';
 import { panelLabel } from '../core/panel';
@@ -36,10 +36,9 @@ const clock = (ms: number) => { const d = new Date(ms); return `${d.getHours()}:
  * came from, when it was read, its name, live changes and Library state. Page 2 is the scope: the last knob turned and
  * both envelopes. On a phone the pages swipe or flip on tap; on wide screens they sit side by side. `width` is the
  * space it fills, given rather than measured: measuring is unreliable inside a SwiftUI list row. `pulled` is how far
- * the panel is pulled down, 0 to 1 at the point where letting go reads; the backlight swells with it.
+ * the panel is pulled down, 1 at the point where letting go reads; the backlight swells with it.
  */
 export function OledScreen({ width: space, pull = 'idle', pulled }: { width: number; pull?: Pull; pulled?: SharedValue<number> }) {
-  const light = { pulled, armed: pull === 'armed' };
   const { session } = useApp();
   useLibrary();
   const { width, height } = useWindowDimensions();
@@ -47,68 +46,52 @@ export function OledScreen({ width: space, pull = 'idle', pulled }: { width: num
   if (isWideLayout(width, height)) {
     return (
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Glass width={(space - 12) / 2} {...light}><PatchPage page={0} paged={false} pull={pull} /></Glass>
-        <Glass width={(space - 12) / 2} {...light}>{current ? <ScopePage captured={current} live={session.live} page={1} paged={false} /> : <View />}</Glass>
+        <Glass width={(space - 12) / 2} pulled={pulled}><PatchPage page={0} paged={false} pull={pull} /></Glass>
+        <Glass width={(space - 12) / 2} pulled={pulled}>{current ? <ScopePage captured={current} live={session.live} page={1} paged={false} /> : <View />}</Glass>
       </View>
     );
   }
   // The glass's 1 pt border on each side.
   const pages = current ? <Pager width={space - 2} captured={current} live={session.live} patchPage={<PatchPage page={0} paged pull={pull} />} /> : <PatchPage page={0} paged={false} pull={pull} />;
-  if (isPhoneLandscape(width, height)) return <Glass width={space} {...light}>{pages}</Glass>;
-  return <Metrics.Provider value={COMPACT}><Glass width={space} {...light}>{pages}</Glass></Metrics.Provider>;
+  if (isPhoneLandscape(width, height)) return <Glass width={space} pulled={pulled}>{pages}</Glass>;
+  return <Metrics.Provider value={COMPACT}><Glass width={space} pulled={pulled}>{pages}</Glass></Metrics.Provider>;
 }
 
 /** A phone on its side: the screen and keys share a row so the panel keeps the height. */
 export const isPhoneLandscape = (width: number, height: number) => width > height && !isWideLayout(width, height);
 
 /** The display set into the panel: rounded, with an edge where it meets the panel. */
-function Glass({ width, pulled, armed, children }: { width: number; pulled?: SharedValue<number>; armed: boolean; children: ReactNode }) {
+function Glass({ width, pulled, children }: { width: number; pulled?: SharedValue<number>; children: ReactNode }) {
   const { height } = useContext(Metrics);
   return (
     <View style={{ width, height, backgroundColor: panel.glass, borderWidth: 1, borderColor: '#45464D', borderRadius: 8, overflow: 'hidden' }}>
       {children}
-      {pulled ? <Backlight width={width} height={height} pulled={pulled} armed={armed} /> : null}
+      {pulled ? <Backlight width={width} height={height} pulled={pulled} /> : null}
     </View>
   );
 }
 
 /**
  * Pulling the panel down turns the screen's backlight up: a blue bloom swells from the centre of the glass as the
- * pull nears the point where letting go reads, and on reaching it one bright scanline sweeps down, like the display
- * refreshing. The bloom follows the finger, so it stays under Reduce Motion; the sweep doesn't.
+ * pull nears the point where letting go reads, and keeps brightening and spreading past it.
  */
-function Backlight({ width, height, pulled, armed }: { width: number; height: number; pulled: SharedValue<number>; armed: boolean }) {
-  const reduce = useReducedMotion();
-  const bloom = useAnimatedStyle(() => ({ opacity: pulled.value }));
-  // -1 before the first sweep; 0 to 1 down the glass.
-  const sweep = useSharedValue(-1);
-  useEffect(() => {
-    if (!armed || reduce) return;
-    sweep.value = 0;
-    sweep.value = withTiming(1, { duration: 520, easing: Easing.out(Easing.quad) });
-  }, [armed, reduce, sweep]);
-  const line = useAnimatedStyle(() => ({
-    opacity: sweep.value < 0 ? 0 : 1 - sweep.value,
-    transform: [{ translateY: Math.max(0, sweep.value) * height }],
+function Backlight({ width, height, pulled }: { width: number; height: number; pulled: SharedValue<number> }) {
+  const bloom = useAnimatedStyle(() => ({
+    opacity: interpolate(pulled.value, [0, 1, 2.5], [0, 0.6, 1], 'clamp'),
+    transform: [{ scale: interpolate(pulled.value, [0, 1, 2.5], [0.85, 1, 1.4], 'clamp') }],
   }));
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Animated.View style={[StyleSheet.absoluteFill, bloom]}>
-        <Svg width={width} height={height}>
-          <Defs>
-            <RadialGradient id="backlight" cx="50%" cy="50%" rx="60%" ry="75%">
-              <Stop offset="0" stopColor="#6FA8FF" stopOpacity={0.32} />
-              <Stop offset="1" stopColor="#6FA8FF" stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Rect width={width} height={height} fill="url(#backlight)" />
-        </Svg>
-      </Animated.View>
-      <Animated.View style={[{
-        position: 'absolute', left: 0, right: 0, top: -1, height: 2, backgroundColor: panel.oledName,
-        shadowColor: '#6FA8FF', shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 },
-      }, line]} />
-    </View>
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, bloom]}>
+      <Svg width={width} height={height}>
+        <Defs>
+          <RadialGradient id="backlight" cx="50%" cy="50%" rx="60%" ry="75%">
+            <Stop offset="0" stopColor="#6FA8FF" stopOpacity={0.5} />
+            <Stop offset="1" stopColor="#6FA8FF" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width={width} height={height} fill="url(#backlight)" />
+      </Svg>
+    </Animated.View>
   );
 }
 

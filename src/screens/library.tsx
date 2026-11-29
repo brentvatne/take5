@@ -8,7 +8,7 @@ import { shortOriginLabel } from '../core/export';
 import { app, useLibrary } from '../app-model';
 import { appList, Chevron, mono, secondary } from '../ui/parts';
 import { useTabRouter } from '../ui/patch-source';
-import { colors } from '../ui/theme';
+import { colors, panel } from '../ui/theme';
 import { titleOf, type StoredPatch } from '../storage/library';
 
 type Sort = 'Newest' | 'Name' | 'Address';
@@ -40,7 +40,7 @@ export default function LibraryScreen() {
       <Stack.SearchBar placeholder="Name, tag, note or file" onChangeText={e => setQuery(e.nativeEvent.text)} />
       <Stack.Toolbar placement="right">
         {/* Comparing picks two rows; Done ends it. Compare sits apart from sorting and import. */}
-        <Stack.Toolbar.Button hidden={!comparing} variant="done" onPress={() => { setComparing(false); setSelection([]); }}>Done</Stack.Toolbar.Button>
+        <Stack.Toolbar.Button hidden={!comparing} variant="done" tintColor={panel.led} onPress={() => { setComparing(false); setSelection([]); }}>Done</Stack.Toolbar.Button>
         <Stack.Toolbar.Button
           hidden={comparing}
           separateBackground
@@ -81,7 +81,7 @@ export default function LibraryScreen() {
                       modifiers={[buttonStyle('plain')]}
                     >
                       <HStack>
-                        <Image systemName={selection.includes(p.id) ? 'checkmark.circle.fill' : 'circle'} color={selection.includes(p.id) ? colors.accent : colors.secondary} />
+                        <Image systemName={selection.includes(p.id) ? 'checkmark.circle.fill' : 'circle'} color={selection.includes(p.id) ? panel.led : colors.secondary} />
                         <LibraryRow patch={p} />
                       </HStack>
                     </Button>
@@ -91,7 +91,7 @@ export default function LibraryScreen() {
                     </Button>
                   )}
                   <SwipeActions.Actions edge="leading">
-                    <Button label="Favorite" systemImage={p.favorite ? 'star.slash' : 'star'} onPress={() => app.library.update(p.id, { favorite: !p.favorite })} modifiers={[tint('#FFCC00')]} />
+                    <Button label="Favorite" systemImage={p.favorite ? 'star.slash' : 'star'} onPress={() => app.library.update(p.id, { favorite: !p.favorite })} modifiers={[tint(panel.led)]} />
                   </SwipeActions.Actions>
                   <SwipeActions.Actions edge="trailing">
                     <Button label="Delete" systemImage="trash" role="destructive" onPress={() => app.library.delete(p.id)} />

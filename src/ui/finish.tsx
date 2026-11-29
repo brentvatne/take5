@@ -1,8 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { useLitStyle } from './motion';
+import { pullGlow, useLitStyle } from './motion';
 import { panel } from './theme';
 
 const svgId = (id: string) => `f${id.replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -76,11 +76,13 @@ export function Satin({ tone, style, corners, hanging = false, children }: {
 
 /**
  * A panel key with a translucent red cap. Unlit, the cap is dark with a red cast; lit, it glows from a hot centre and
- * breathes. The light fades in and out rather than switching.
+ * breathes. The light fades in and out rather than switching. Pulling the Patch screen's panel down drives a lit cap
+ * past its full brightness: its centre runs hotter and a wider halo spreads around it.
  */
 export function LitButton({ lit, width = 30, height = 22 }: { lit: boolean; width?: number; height?: number }) {
   const id = svgId(useId());
   const litStyle = useLitStyle(lit);
+  const overdrive = useAnimatedStyle(() => ({ opacity: lit ? Math.min(1, pullGlow.value) : 0 }));
   const shape = { width, height, borderRadius: 5 };
   const bevel = <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 2, backgroundColor: '#00000059' }} />;
   return (
@@ -99,6 +101,10 @@ export function LitButton({ lit, width = 30, height = 22 }: { lit: boolean; widt
         {bevel}
       </View>
       <Animated.View pointerEvents="none" style={[shape, {
+        position: 'absolute', left: 0, top: 0, backgroundColor: '#FF3B2A',
+        shadowColor: '#FF2A1F', shadowOpacity: 1, shadowRadius: 16, shadowOffset: { width: 0, height: 0 },
+      }, overdrive]} />
+      <Animated.View pointerEvents="none" style={[shape, {
         position: 'absolute', left: 0, top: 0, backgroundColor: '#E2261E', borderWidth: 1, borderColor: '#140808',
         shadowColor: '#FF2A1F', shadowOpacity: 0.55, shadowRadius: 7, shadowOffset: { width: 0, height: 0 },
       }, litStyle]}>
@@ -116,6 +122,17 @@ export function LitButton({ lit, width = 30, height = 22 }: { lit: boolean; widt
           <View style={{ position: 'absolute', top: 0, left: 2, right: 2, height: 1, backgroundColor: '#FFB3A6AA' }} />
           {bevel}
         </View>
+      </Animated.View>
+      <Animated.View pointerEvents="none" style={[shape, { position: 'absolute', left: 0, top: 0, overflow: 'hidden' }, overdrive]}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <RadialGradient id={`${id}h`} cx="50%" cy="45%" rx="55%" ry="75%">
+              <Stop offset="0" stopColor="#FFD9CC" stopOpacity={0.85} />
+              <Stop offset="1" stopColor="#FF6A55" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill={`url(#${id}h)`} />
+        </Svg>
       </Animated.View>
     </View>
   );

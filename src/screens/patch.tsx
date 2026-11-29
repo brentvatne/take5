@@ -4,13 +4,14 @@ import { frame, listRowBackground, listRowInsets, listRowSeparator, listSectionM
 import { router, Stack } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedRef, useDerivedValue, useScrollOffset, type SharedValue } from 'react-native-reanimated';
+import Animated, { interpolate, useAnimatedReaction, useAnimatedRef, useAnimatedStyle, useDerivedValue, useScrollOffset, type SharedValue } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { app, useApp, useLibrary } from '../app-model';
 import { Patch } from '../core/patch';
 import { SimulatedTake5 } from '../midi/simulated';
 import { isConnected } from '../session/session';
-import { selectionHaptic, tapHaptic } from '../ui/motion';
+import { pullGlow, selectionHaptic, tapHaptic } from '../ui/motion';
 import { isPhoneLandscape, OledScreen } from '../ui/oled';
 import { LitButton, Satin, satinTop } from '../ui/finish';
 import { isWideLayout, PanelCards } from '../ui/panel';
@@ -48,10 +49,12 @@ export default function PatchScreen() {
     if (pull === 'armed') { tapHaptic(); void app.capture(); }
     setPull('idle');
   };
-  // How far toward PULL_TO_READ the panel is pulled, 0 to 1, read on the UI thread: the screen's backlight follows it.
+  // How far the panel is pulled, in PULL_TO_READs (1 is the read point; it keeps growing past it), read on the UI
+  // thread: the screen's backlight and the keys follow it.
   const scroller = useAnimatedRef<Animated.ScrollView>();
   const offset = useScrollOffset(scroller);
-  const pulled = useDerivedValue(() => Math.min(1, Math.max(0, -offset.value) / PULL_TO_READ));
+  const pulled = useDerivedValue(() => Math.max(0, -offset.value) / PULL_TO_READ);
+  useAnimatedReaction(() => pulled.value, v => { pullGlow.value = v; });
   const module = <PanelModule view={view} choose={choose} pull={pull} pulled={view === 'panel' ? pulled : undefined} />;
   // Room to scroll the last card clear of the floating tab bar.
   const bottom = insets.bottom + 72;
@@ -72,6 +75,7 @@ export default function PatchScreen() {
             </List>
           </Host>
         ) : (
+          <>
           <Animated.ScrollView
             ref={scroller}
             style={{ flex: 1, backgroundColor: colors.grouped }}
@@ -89,8 +93,42 @@ export default function PatchScreen() {
               {current ? <PanelCards patch={current.patch} live={session.live} source="current" changesOnly={false} /> : <EmptyState />}
             </View>
           </Animated.ScrollView>
+          <EdgeShadow offset={offset} />
+          </>
       )}
     </>
+  );
+}
+
+/** The edge shadow's full height, reached when the panel is pulled this far past the read point. */
+const EDGE_SHADOW = 72;
+
+/**
+ * Pulling the panel down past the top of its scroll grows a shadow from the screen's top edge, deeper the further it
+ * is pulled, so the stretch reads as reaching the edge. It follows the finger, so it stays under Reduce Motion.
+ */
+function EdgeShadow({ offset }: { offset: SharedValue<number> }) {
+  const { width } = useWindowDimensions();
+  const style = useAnimatedStyle(() => {
+    const pulled = Math.max(0, -offset.value);
+    return {
+      opacity: interpolate(pulled, [0, 24], [0, 1], 'clamp'),
+      transform: [{ scaleY: interpolate(pulled, [0, PULL_TO_READ + EDGE_SHADOW], [0.2, 1], 'clamp') }],
+    };
+  });
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: EDGE_SHADOW * 2, transformOrigin: 'top' }, style]}>
+      <Svg width={width} height={EDGE_SHADOW * 2}>
+        <Defs>
+          <LinearGradient id="edgeShadow" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#000000" stopOpacity={0.6} />
+            <Stop offset="0.45" stopColor="#000000" stopOpacity={0.2} />
+            <Stop offset="1" stopColor="#000000" stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect width={width} height={EDGE_SHADOW * 2} fill="url(#edgeShadow)" />
+      </Svg>
+    </Animated.View>
   );
 }
 

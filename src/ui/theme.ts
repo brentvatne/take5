@@ -32,7 +32,7 @@ export const panel = {
   knobEdge: '#2C2C30',
   knobCap: '#C4C5CB',
   pointerOnCap: '#1B1B1E',
-  /** A lit LED, and the selected tab. */
+  /** A lit LED, the selected tab, and the app's switches, buttons and selection marks. */
   led: '#FF3B45',
   ledOff: '#5A1A1E',
   octaveLed: '#FFC07A',
