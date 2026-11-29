@@ -51,7 +51,7 @@ describe('Parameter schema', () => {
     // Shapes and Resonance send their stored scale, as observed from a Take 5 on firmware 2.1.0.
     ['osc1.shape', 10, [0, 254]], ['osc2.shape', 15, [0, 254]], ['filter.cutoff', 29, [0, 1023]], ['filter.resonance', 31, [0, 255]],
     ['env1.attack', 42, [0, 127]], ['env1.velocity', 47, [0, 1]], ['env2.attack', 49, [0, 127]], ['env2.velocity', 54, [0, 1]],
-    ['mod1.source', 77, [0, 19]], ['mod1.amount', 93, [0, 255]], ['mod1.destination', 109, [0, 54]],
+    ['mod1.source', 77, [0, 19]], ['mod1.amount', 93, [0, 254]], ['mod1.destination', 109, [0, 54]],
   ];
   for (const [id, nrpn, range] of anchors) {
     test(`Known NRPN anchor ${id}`, () => {
@@ -64,7 +64,7 @@ describe('Parameter schema', () => {
   test('Filter Freq MSB is listed but has no range', () => { expect(parameterByNrpn(30)?.nrpnRange).toBeNull(); });
 
   test('Mod 16 amount uses the amount range, not the misprinted 0-54', () => {
-    expect(parameterById('mod16.amount')?.nrpnRange).toEqual([0, 255]);
+    expect(parameterById('mod16.amount')?.nrpnRange).toEqual([0, 254]);
   });
 
   test('Every NRPN in the official tables is present', () => {

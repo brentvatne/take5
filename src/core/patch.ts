@@ -174,9 +174,15 @@ export class Patch {
   }
 
   get modulationRoutes(): ModulationRoute[] {
+    return this.routesWith(id => this.raw(id));
+  }
+
+  /** The 16 slots with each stored value read through `raw`, such as the live value of a slot changed since the read. */
+  routesWith(raw: (id: string) => number | null): ModulationRoute[] {
     return Array.from({ length: 16 }, (_, i) => {
       const n = i + 1;
-      return new ModulationRoute(n, this.raw(`mod${n}.source`), this.raw(`mod${n}.destination`), this.value(`mod${n}.amount`)?.semantic ?? null);
+      const amount = this.value(`mod${n}.amount`);
+      return new ModulationRoute(n, raw(`mod${n}.source`), raw(`mod${n}.destination`), amount ? new ParameterValue(amount.definition, raw(amount.id), null).semantic : null);
     });
   }
 

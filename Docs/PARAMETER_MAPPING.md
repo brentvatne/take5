@@ -132,52 +132,52 @@ Confidence levels: **fixtureSupported** means the factory programs agree with in
 | ID | Name | Offsets | Encoding | Stored | NRPN | NRPN range | CC | Confidence | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
 | `mod1.source` | Mod 1 Source | 109 | u8 | 0–19 | 77 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod1.amount` | Mod 1 Amount | 125 | u8 | 0–254 | 93 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod1.amount` | Mod 1 Amount | 125 | u8 | 0–254 | 93 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod1.destination` | Mod 1 Destination | 157 | u8 | 0–55 | 109 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod2.source` | Mod 2 Source | 110 | u8 | 0–19 | 78 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod2.amount` | Mod 2 Amount | 126 | u8 | 0–254 | 94 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod2.amount` | Mod 2 Amount | 126 | u8 | 0–254 | 94 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod2.destination` | Mod 2 Destination | 158 | u8 | 0–55 | 110 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod3.source` | Mod 3 Source | 111 | u8 | 0–19 | 79 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod3.amount` | Mod 3 Amount | 127 | u8 | 0–254 | 95 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod3.amount` | Mod 3 Amount | 127 | u8 | 0–254 | 95 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod3.destination` | Mod 3 Destination | 159 | u8 | 0–55 | 111 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod4.source` | Mod 4 Source | 112 | u8 | 0–19 | 80 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod4.amount` | Mod 4 Amount | 128 | u8 | 0–254 | 96 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod4.amount` | Mod 4 Amount | 128 | u8 | 0–254 | 96 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod4.destination` | Mod 4 Destination | 160 | u8 | 0–55 | 112 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod5.source` | Mod 5 Source | 113 | u8 | 0–19 | 81 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod5.amount` | Mod 5 Amount | 129 | u8 | 0–254 | 97 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod5.amount` | Mod 5 Amount | 129 | u8 | 0–254 | 97 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod5.destination` | Mod 5 Destination | 161 | u8 | 0–55 | 113 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod6.source` | Mod 6 Source | 114 | u8 | 0–19 | 82 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod6.amount` | Mod 6 Amount | 130 | u8 | 0–254 | 98 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod6.amount` | Mod 6 Amount | 130 | u8 | 0–254 | 98 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod6.destination` | Mod 6 Destination | 162 | u8 | 0–55 | 114 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod7.source` | Mod 7 Source | 115 | u8 | 0–19 | 83 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod7.amount` | Mod 7 Amount | 131 | u8 | 0–254 | 99 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod7.amount` | Mod 7 Amount | 131 | u8 | 0–254 | 99 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod7.destination` | Mod 7 Destination | 163 | u8 | 0–55 | 115 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod8.source` | Mod 8 Source | 116 | u8 | 0–19 | 84 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod8.amount` | Mod 8 Amount | 132 | u8 | 0–254 | 100 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod8.amount` | Mod 8 Amount | 132 | u8 | 0–254 | 100 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod8.destination` | Mod 8 Destination | 164 | u8 | 0–55 | 116 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod9.source` | Mod 9 Source | 117 | u8 | 0–19 | 85 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod9.amount` | Mod 9 Amount | 133 | u8 | 0–254 | 101 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod9.amount` | Mod 9 Amount | 133 | u8 | 0–254 | 101 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod9.destination` | Mod 9 Destination | 165 | u8 | 0–55 | 117 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod10.source` | Mod 10 Source | 118 | u8 | 0–19 | 86 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod10.amount` | Mod 10 Amount | 134 | u8 | 0–254 | 102 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod10.amount` | Mod 10 Amount | 134 | u8 | 0–254 | 102 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod10.destination` | Mod 10 Destination | 166 | u8 | 0–55 | 118 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod11.source` | Mod 11 Source | 119 | u8 | 0–19 | 87 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod11.amount` | Mod 11 Amount | 135 | u8 | 0–254 | 103 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod11.amount` | Mod 11 Amount | 135 | u8 | 0–254 | 103 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod11.destination` | Mod 11 Destination | 167 | u8 | 0–55 | 119 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod12.source` | Mod 12 Source | 120 | u8 | 0–19 | 88 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod12.amount` | Mod 12 Amount | 136 | u8 | 0–254 | 104 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod12.amount` | Mod 12 Amount | 136 | u8 | 0–254 | 104 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod12.destination` | Mod 12 Destination | 168 | u8 | 0–55 | 120 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod13.source` | Mod 13 Source | 121 | u8 | 0–19 | 89 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod13.amount` | Mod 13 Amount | 137 | u8 | 0–254 | 105 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod13.amount` | Mod 13 Amount | 137 | u8 | 0–254 | 105 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod13.destination` | Mod 13 Destination | 169 | u8 | 0–55 | 121 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod14.source` | Mod 14 Source | 122 | u8 | 0–19 | 90 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod14.amount` | Mod 14 Amount | 138 | u8 | 0–254 | 106 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod14.amount` | Mod 14 Amount | 138 | u8 | 0–254 | 106 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod14.destination` | Mod 14 Destination | 170 | u8 | 0–55 | 122 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod15.source` | Mod 15 Source | 123 | u8 | 0–19 | 91 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod15.amount` | Mod 15 Amount | 139 | u8 | 0–254 | 107 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. |
+| `mod15.amount` | Mod 15 Amount | 139 | u8 | 0–254 | 107 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. |
 | `mod15.destination` | Mod 15 Destination | 171 | u8 | 0–55 | 123 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `mod16.source` | Mod 16 Source | 124 | u8 | 0–19 | 92 | 0–19 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `mod16.amount` | Mod 16 Amount | 140 | u8 | 0–254 | 108 | 0–255 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). 127 is zero. The NRPN table prints 0-54 for slot 16, which is the destination range and a misprint. |
+| `mod16.amount` | Mod 16 Amount | 140 | u8 | 0–254 | 108 | 0–254 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). 127 is zero. The NRPN table prints 0-54 for slot 16, which is the destination range and a misprint. |
 | `mod16.destination` | Mod 16 Destination | 172 | u8 | 0–55 | 124 | 0–54 | – | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 
 ## expression (patch)
@@ -214,7 +214,7 @@ Confidence levels: **fixtureSupported** means the factory programs agree with in
 | ID | Name | Offsets | Encoding | Stored | NRPN | NRPN range | CC | Confidence | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
 | `fx.on` | Effect On | 45 | u8 | 0–1 | 16 | 0–1 | 16 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `fx.type` | Effect Type | 46 | u8 | 0–12 | 17 | 0–8 | 17 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Stored 1-12 in the order of the guide's effect list. 70s Optical, the addendum's Lo-Fi example, stores 12. The NRPN table still prints 0-8. |
+| `fx.type` | Effect Type | 46 | u8 | 0–12 | 17 | 0–12 | 17 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). Stored 1-12 in the order of the guide's effect list. 70s Optical, the addendum's Lo-Fi example, stores 12. The NRPN table prints 0-8, but a Take 5 sends the stored value: choosing High-pass Filter sent 8. |
 | `fx.mix` | Effect Depth/Mix | 47 | u8 | 0–127 | 19 | 0–127 | 18 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
 | `fx.time` | Effect Time | 48 | u8 | 0–255 | 18 | 0–255 | 19 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
 | `fx.misc` | Effect Feedback/Misc | 49 | u8 | 0–255 | 20 | 0–255 | 20 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |

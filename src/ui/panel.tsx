@@ -1,6 +1,6 @@
 import { RNHostView, Section, VStack } from '@expo/ui/swift-ui';
 import { listRowBackground, listRowInsets, listRowSeparator } from '@expo/ui/swift-ui/modifiers';
-import { createContext, memo, useContext, useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, memo, useContext, useEffect, useEffectEvent, useMemo, useReducer, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Pressable, Text as RNText, TextInput, useWindowDimensions, View, type LayoutRectangle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedProps, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -667,18 +667,36 @@ function LFO() {
   );
 }
 
+const MOD_IDS = Array.from({ length: 16 }, (_, i) => ['source', 'destination', 'amount'].map(k => `mod${i + 1}.${k}`)).flat();
+
+/** Renders again when any of `ids` changes on the Take 5, for a view drawn from several parameters. */
+function useLiveIds(ids: readonly string[]) {
+  const { live, ghost } = useContext(Panel);
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (!live || ghost) return;
+    const unwatch = ids.map(id => live.watch(id, bump));
+    return () => unwatch.forEach(u => u());
+  }, [live, ghost, ids]);
+}
+
 /**
  * Active routes as source → destination with a bipolar amount bar, like a patch cable. A source or destination opens
  * the help sheet: a destination that is one parameter opens that parameter's, the rest explain the slot's part.
  */
 function Modulation() {
-  const { patch, source, ghost } = useContext(Panel);
+  const { patch, live, source, ghost } = useContext(Panel);
   const router = useTabRouter();
-  const routes = ghost ? [] : patch.modulationRoutes.filter(r => r.isActive);
+  useLiveIds(MOD_IDS);
+  // A slot changed on the Take 5 since the read shows its live value. One whose new value has no known stored
+  // equivalent shows "?" rather than disappearing; only slots known to be empty are left out.
+  const all = live ? patch.routesWith(id => live.currentRaw(id)) : patch.modulationRoutes;
+  const routes = ghost ? [] : all.filter(r => r.source !== 0 && r.destination !== 0 && r.amount !== 0);
   const total = patch.modulationRoutes.length;
   const right = <Printed style={{ fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{ghost ? '—' : `${routes.length} of ${total}`}</Printed>;
   const term = (r: ModulationRoute, part: 'source' | 'destination') => {
-    const name = part === 'source' ? r.sourceName() : r.destinationName();
+    const value = part === 'source' ? r.source : r.destination;
+    const name = value === null ? '?' : part === 'source' ? r.sourceName() : r.destinationName();
     const id = part === 'destination' && r.destination !== null ? destinationParameter(r.destination) : null;
     return (
       <Pressable
