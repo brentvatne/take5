@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { Easing, makeMutable, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
+/** How long the launch screen takes to fade out; what first appears under it waits this long to animate in. */
+export const LAUNCH_FADE_MS = 300;
+
 /** Light impact, for every button press. */
 export const tapHaptic = () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); };
 /** Selection feedback, for a change of view or screen page. */
