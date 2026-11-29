@@ -45,10 +45,25 @@ export class LiveChange {
 /** The last captured patch plus changes received since. The captured dump is never modified. */
 export class LiveState {
   readonly changes = new Map<string, LiveChange>();
+  private watchers = new Map<string, Set<() => void>>();
 
   constructor(readonly base: CapturedPatch) {}
 
-  apply(change: LiveChange) { this.changes.set(change.definition.id, change); }
+  apply(change: LiveChange) {
+    this.changes.set(change.definition.id, change);
+    this.watchers.get(change.definition.id)?.forEach(l => l());
+  }
+
+  /**
+   * Calls `listener` whenever parameter `id` changes, so a view can follow one parameter instead of re-rendering with
+   * every change. Returns the unsubscribe function.
+   */
+  watch(id: string, listener: () => void): () => void {
+    let set = this.watchers.get(id);
+    if (!set) this.watchers.set(id, (set = new Set()));
+    set.add(listener);
+    return () => { set.delete(listener); };
+  }
 
   /** The latest stored-scale value. Null after a change whose scaling is unknown: the captured value is out of date. */
   currentRaw(id: string): number | null {
