@@ -3,7 +3,8 @@ import { List, RNHostView, Section, Spacer, VStack } from '@expo/ui/swift-ui';
 import { frame, listRowBackground, listRowInsets, listRowSeparator, listSectionMargins, listSectionSpacing, scrollIndicators } from '@expo/ui/swift-ui/modifiers';
 import { router, Stack } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedRef, useDerivedValue, useScrollOffset, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { app, useApp, useLibrary } from '../app-model';
 import { Patch } from '../core/patch';
@@ -47,7 +48,11 @@ export default function PatchScreen() {
     if (pull === 'armed') { tapHaptic(); void app.capture(); }
     setPull('idle');
   };
-  const module = <PanelModule view={view} choose={choose} pull={pull} />;
+  // How far toward PULL_TO_READ the panel is pulled, 0 to 1, read on the UI thread: the screen's backlight follows it.
+  const scroller = useAnimatedRef<Animated.ScrollView>();
+  const offset = useScrollOffset(scroller);
+  const pulled = useDerivedValue(() => Math.min(1, Math.max(0, -offset.value) / PULL_TO_READ));
+  const module = <PanelModule view={view} choose={choose} pull={pull} pulled={view === 'panel' ? pulled : undefined} />;
   // Room to scroll the last card clear of the floating tab bar.
   const bottom = insets.bottom + 72;
   return (
@@ -67,7 +72,8 @@ export default function PatchScreen() {
             </List>
           </Host>
         ) : (
-          <ScrollView
+          <Animated.ScrollView
+            ref={scroller}
             style={{ flex: 1, backgroundColor: colors.grouped }}
             contentInsetAdjustmentBehavior="never"
             showsVerticalScrollIndicator={false}
@@ -82,7 +88,7 @@ export default function PatchScreen() {
             <View style={{ paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }}>
               {current ? <PanelCards patch={current.patch} live={session.live} source="current" changesOnly={false} /> : <EmptyState />}
             </View>
-          </ScrollView>
+          </Animated.ScrollView>
       )}
     </>
   );
@@ -92,7 +98,7 @@ export default function PatchScreen() {
  * The top of the panel: a dark section from the screen's top edge, holding the display and its keys. On a phone on
  * its side they share a row. The keys appear once there is a patch.
  */
-function PanelModule({ view, choose, pull = 'idle' }: { view: View2; choose: (v: View2) => void; pull?: Pull }) {
+function PanelModule({ view, choose, pull = 'idle', pulled }: { view: View2; choose: (v: View2) => void; pull?: Pull; pulled?: SharedValue<number> }) {
   const { session } = useApp();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -101,7 +107,7 @@ function PanelModule({ view, choose, pull = 'idle' }: { view: View2; choose: (v:
   const landscape = isPhoneLandscape(width, height), wide = isWideLayout(width, height);
   // Full width, padded inside; in landscape the four 72 pt keys and their gap share the row.
   const inner = width - insets.left - insets.right - 2 * side;
-  const screen = <OledScreen width={landscape && keys ? inner - 4 * 72 - 16 : inner} pull={pull} />;
+  const screen = <OledScreen width={landscape && keys ? inner - 4 * 72 - 16 : inner} pull={pull} pulled={pulled} />;
   return (
     <Satin tone="dark" hanging corners={{ borderBottomLeftRadius: 18, borderBottomRightRadius: 18 }} style={{
       gap: 14, paddingLeft: insets.left + side, paddingRight: insets.right + side,
