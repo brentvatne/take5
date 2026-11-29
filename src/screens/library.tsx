@@ -1,12 +1,14 @@
 import { Host } from '@expo/ui';
 import { Button, ContentUnavailableView, HStack, Image, List, Section, Spacer, SwipeActions, Text, VStack } from '@expo/ui/swift-ui';
-import { accessibilityIdentifier, buttonStyle, font, foregroundStyle, lineLimit, tint } from '@expo/ui/swift-ui/modifiers';
+import {
+  accessibilityIdentifier, accessibilityLabel, background, buttonStyle, clipShape, contentShape, font, foregroundStyle, lineLimit, padding, shapes, tint,
+} from '@expo/ui/swift-ui/modifiers';
 import * as DocumentPicker from 'expo-document-picker';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { shortOriginLabel } from '../core/export';
 import { app, useLibrary } from '../app-model';
-import { appList, Chevron, mono, secondary } from '../ui/parts';
+import { appList, Chevron, secondary } from '../ui/parts';
 import { useTabRouter } from '../ui/patch-source';
 import { colors, panel } from '../ui/theme';
 import { titleOf, type StoredPatch } from '../storage/library';
@@ -80,14 +82,14 @@ export default function LibraryScreen() {
                       onPress={() => setSelection(selection.includes(p.id) ? selection.filter(id => id !== p.id) : [...selection, p.id].slice(-2))}
                       modifiers={[buttonStyle('plain')]}
                     >
-                      <HStack>
+                      <HStack modifiers={wholeRow}>
                         <Image systemName={selection.includes(p.id) ? 'checkmark.circle.fill' : 'circle'} color={selection.includes(p.id) ? panel.led : colors.secondary} />
                         <LibraryRow patch={p} />
                       </HStack>
                     </Button>
                   ) : (
                     <Button onPress={() => router.push('stored', { id: p.id })} modifiers={[buttonStyle('plain')]}>
-                      <HStack><LibraryRow patch={p} /><Chevron /></HStack>
+                      <HStack modifiers={wholeRow}><LibraryRow patch={p} /><Chevron /></HStack>
                     </Button>
                   )}
                   <SwipeActions.Actions edge="leading">
@@ -106,26 +108,46 @@ export default function LibraryScreen() {
   );
 }
 
+/**
+ * Where a snapshot came from, only when that is unusual: reads from a Take 5 or the simulator say nothing, an import
+ * names its file.
+ */
 function originText(p: StoredPatch) {
-  return p.origin === 'importedFile' && p.sourceFile ? p.sourceFile : shortOriginLabel[p.origin];
+  switch (p.origin) {
+    case 'hardwareEditBuffer':
+    case 'hardwareStoredProgram':
+    case 'simulatedEditBuffer': return null;
+    case 'importedFile': return p.sourceFile ? `From ${p.sourceFile}` : shortOriginLabel[p.origin];
+    default: return shortOriginLabel[p.origin];
+  }
 }
 
+/** The name, a red star for a favourite, then the tags as chips or else the notes' first line, and an unusual origin. */
+/** A plain button reacts only to what it draws; this makes the whole row, gaps included, the button. */
+const wholeRow = [contentShape(shapes.rectangle())];
+
 export function LibraryRow({ patch }: { patch: StoredPatch }) {
+  const note = patch.notes.split('\n')[0].trim();
+  const origin = originText(patch);
+  const detail = [font({ size: 15 }), secondary, lineLimit(1)];
   return (
     <HStack spacing={10}>
-      <VStack alignment="leading" spacing={2}>
-        <HStack spacing={4}>
-          <Text modifiers={[font({ textStyle: 'body', weight: 'medium' }), foregroundStyle(colors.text)]}>{titleOf(patch)}</Text>
-          {patch.favorite ? <Image systemName="star.fill" color="#FFCC00" modifiers={[font({ textStyle: 'caption2' })]} /> : null}
-        </HStack>
+      <VStack alignment="leading" spacing={4}>
         <HStack spacing={6}>
-          <Text modifiers={[...mono, font({ textStyle: 'caption', design: 'monospaced' }), secondary]}>{patch.address}</Text>
-          <Text modifiers={[font({ textStyle: 'caption' }), secondary, lineLimit(1)]}>{originText(patch)}</Text>
-          {patch.tags.length ? <Text modifiers={[font({ textStyle: 'caption' }), secondary, lineLimit(1)]}>{patch.tags.map(t => `#${t}`).join(' ')}</Text> : null}
+          <Text modifiers={[font({ textStyle: 'body' }), foregroundStyle(colors.text), lineLimit(1)]}>{titleOf(patch)}</Text>
+          {patch.favorite ? <Image systemName="star.fill" color={panel.led} modifiers={[font({ size: 11 }), accessibilityLabel('Favorite')]} /> : null}
         </HStack>
+        {patch.tags.length ? (
+          <HStack spacing={6}>
+            {patch.tags.map(t => (
+              <Text key={t} modifiers={[font({ size: 13 }), foregroundStyle(panel.value), lineLimit(1), padding({ horizontal: 9, vertical: 2 }), background('#2A2B30'), clipShape('capsule')]}>{t}</Text>
+            ))}
+          </HStack>
+        ) : note ? <Text modifiers={detail}>{note}</Text> : null}
+        {origin ? <Text modifiers={detail}>{origin}</Text> : null}
       </VStack>
       <Spacer />
-      <Text modifiers={[font({ textStyle: 'caption' }), secondary]}>{new Date(patch.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
+      <Text modifiers={[font({ size: 15 }), secondary]}>{new Date(patch.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</Text>
     </HStack>
   );
 }
