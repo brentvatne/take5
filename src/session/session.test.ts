@@ -243,6 +243,27 @@ describe('Live parameter state', () => {
     expect(JSON.stringify(events)).not.toContain('Synth Saw Bass');
   });
 
+  test('A read checks the knob changes since the previous read', async () => {
+    const { session, transport } = await makeSession();
+    const events: { name: string; attributes: Record<string, unknown> }[] = [];
+    session.onEvent = (name, attributes) => events.push({ name, attributes });
+    await session.captureEditBuffer();
+    transport.turn(parameterById('filter.cutoff')!, 640);
+    const shape = parameterById('osc1.shape')!;
+    transport.sendNRPN(shape.nrpn!, 64);
+    transport.sendNRPN(shape.nrpn!, 65);
+    expect(await waitUntil(() => session.live?.changes.get('osc1.shape')?.nrpnValue === 65)).toBe(true);
+    await session.captureEditBuffer();
+    const unscaled = events.filter(e => e.name === 'midi.nrpn_unscaled');
+    expect(unscaled.map(e => e.attributes.parameter)).toEqual(['osc1.shape']);
+    const checks = Object.fromEntries(events.filter(e => e.name === 'read.live_check').map(e => [e.attributes.parameter, e.attributes]));
+    expect(checks['filter.cutoff']).toMatchObject({ matched: true, nrpnValue: 640, expected: 640, before: 180, after: 640 });
+    // The simulator does not apply a change on an unknown scale, so the read shows the stored value it left alone.
+    expect(checks['osc1.shape']).toMatchObject({ matched: false, nrpnValue: 65 });
+    expect(checks['osc1.shape'].expected).toBeUndefined();
+    expect(Object.keys(checks).sort()).toEqual(['filter.cutoff', 'osc1.shape']);
+  });
+
   test('Unknown NRPNs appear in diagnostics', async () => {
     const { session, transport } = await makeSession();
     await session.captureEditBuffer();
