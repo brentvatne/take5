@@ -63,7 +63,7 @@ function Overview(props: Props) {
         <LFOSummary patch={patch} index={1} />
         <LFOSummary patch={patch} index={2} />
       </Section>
-      <ModulationSection patch={patch} source={source} />
+      <ModulationSection patch={patch} />
       <Section title="Expression">
         {r('bend.up', 'bend.down')}
         <NavRow label="Expression inspector" onPress={() => router.push('expression', { src: source })} />
@@ -75,14 +75,12 @@ function Overview(props: Props) {
   );
 }
 
-function ModulationSection({ patch, source }: { patch: Patch; source: PatchSourceId }) {
-  const router = useTabRouter();
+function ModulationSection({ patch }: { patch: Patch }) {
   const active = patch.modulationRoutes.filter(route => route.isActive);
   return (
     <Section title="Modulation">
       {active.length === 0 ? <Text modifiers={[secondary]}>No active routes</Text> : null}
       {active.map(route => <RouteRow key={route.slot} route={route} />)}
-      <NavRow label="All 16 slots" onPress={() => router.push('modulation', { src: source })} />
     </Section>
   );
 }

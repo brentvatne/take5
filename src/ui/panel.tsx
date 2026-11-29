@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { app } from '../app-model';
 import { effectRoles, isNeutralRaw, knobPosition, movedControlCount, panelCards, panelSection, type PanelControl } from '../core/panel';
-import { formatValue, type Patch } from '../core/patch';
+import { destinationParameter } from '../core/explain';
+import { formatValue, type ModulationRoute, type Patch } from '../core/patch';
 import { bundledSchema, isMapped, parameterById, sameRange, type ParameterDefinition } from '../core/schema';
 import type { LiveChange, LiveState } from '../session/live';
 import { Encoder, Knob } from './knob';
@@ -652,37 +653,53 @@ function LFO() {
   );
 }
 
-/** Active routes as source → destination with a bipolar amount bar, like a patch cable. */
+/**
+ * Active routes as source → destination with a bipolar amount bar, like a patch cable. A source or destination opens
+ * the help sheet: a destination that is one parameter opens that parameter's, the rest explain the slot's part.
+ */
 function Modulation() {
   const { patch, source, ghost } = useContext(Panel);
   const router = useTabRouter();
   const routes = ghost ? [] : patch.modulationRoutes.filter(r => r.isActive);
   const total = patch.modulationRoutes.length;
   const right = <Printed style={{ fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{ghost ? '—' : `${routes.length} of ${total}`}</Printed>;
+  const term = (r: ModulationRoute, part: 'source' | 'destination') => {
+    const name = part === 'source' ? r.sourceName() : r.destinationName();
+    const id = part === 'destination' && r.destination !== null ? destinationParameter(r.destination) : null;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Slot ${r.slot} ${part}, ${name}`}
+        hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
+        onPress={() => { tapHaptic(); router.push('help', id ? { src: source, id } : { src: source, slot: String(r.slot), part }); }}
+        style={{ flexShrink: 1 }}
+      >
+        <Silk text={name} />
+      </Pressable>
+    );
+  };
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Modulation, ${routes.length} of ${total} slots active`} onPress={() => { tapHaptic(); router.push('modulation', { src: source }); }} style={{ flexGrow: 1 }}>
-      <DarkCard title="Modulation" right={right}>
-        <View>
-          {routes.map(r => (
-            <View key={r.slot} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 36, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: '#FFFFFF12' }}>
-              <Printed style={{ width: 16, fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{String(r.slot)}</Printed>
-              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <View style={{ flexShrink: 1 }}><Silk text={r.sourceName()} /></View>
-                <Svg width={18} height={8} viewBox="0 0 18 8"><Path d="M0 4H16M12 1L16 4L12 7" fill="none" stroke="#C5C6CF" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" /></Svg>
-                <View style={{ flexShrink: 1 }}><Silk text={r.destinationName()} /></View>
-              </View>
-              <AmountBar amount={r.amount} />
-              <Printed style={{ width: 34, textAlign: 'right', fontFamily: fonts.mono, fontSize: 12, color: panel.value }}>
-                {r.amount === null ? '?' : r.amount > 0 ? `+${r.amount}` : String(r.amount)}
-              </Printed>
+    <DarkCard title="Modulation" right={right}>
+      <View>
+        {routes.map(r => (
+          <View key={r.slot} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 36, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: '#FFFFFF12' }}>
+            <Printed style={{ width: 16, fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{String(r.slot)}</Printed>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 }}>
+              {term(r, 'source')}
+              <Svg width={18} height={8} viewBox="0 0 18 8"><Path d="M0 4H16M12 1L16 4L12 7" fill="none" stroke="#C5C6CF" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" /></Svg>
+              {term(r, 'destination')}
             </View>
-          ))}
-          <Printed style={{ paddingTop: 10, paddingHorizontal: 4, fontSize: 12, color: panel.muted }}>
-            {ghost ? '—' : routes.length === total ? 'No empty slots' : `${total - routes.length} empty slots`}
-          </Printed>
-        </View>
-      </DarkCard>
-    </Pressable>
+            <AmountBar amount={r.amount} />
+            <Printed style={{ width: 34, textAlign: 'right', fontFamily: fonts.mono, fontSize: 12, color: panel.value }}>
+              {r.amount === null ? '?' : r.amount > 0 ? `+${r.amount}` : String(r.amount)}
+            </Printed>
+          </View>
+        ))}
+        <Printed style={{ paddingTop: 10, paddingHorizontal: 4, fontSize: 12, color: panel.muted }}>
+          {ghost ? '—' : routes.length === total ? 'No empty slots' : `${total - routes.length} empty slots`}
+        </Printed>
+      </View>
+    </DarkCard>
   );
 }
 

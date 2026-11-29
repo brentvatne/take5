@@ -34,6 +34,7 @@ export default function SettingsScreen() {
               'Set MIDI Sysex Cable to USB.',
               'Set MIDI Out Select to USB or All.',
               'Set MIDI Param Send to NRPN, so knob turns show live.',
+              'Set MIDI Program Send to On, so a new program is read when you select it.',
               "Connect the Take 5's USB port straight to the iPhone or iPad with a data cable.",
             ].map((step, i) => <StepRow key={step} n={i + 1}>{step}</StepRow>)}
           </Section>
