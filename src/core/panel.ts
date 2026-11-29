@@ -103,10 +103,15 @@ export const panelSections: PanelSection[] = [
   },
 ];
 
-/** Rows of section cards: one card per row on phones, and rows that copy the panel on wide screens. */
+/**
+ * Rows of section cards: one card per row on phones. On wider screens the rows group cards as the panel does, with
+ * the sound's path first (oscillators to envelopes and modulation), then the rest. At medium width (an iPad held
+ * upright) the Envelopes card takes a row of its own, as wide as the panel's envelope section.
+ */
 export const panelCards = {
   narrow: ['oscillators', 'mixer', 'filter', 'envelopes', 'lfo', 'modulation', 'clock', 'arp', 'effect', 'reverb', 'character'].map(id => [id]),
-  wide: [['lfo', 'character'], ['clock', 'arp'], ['effect', 'reverb'], ['oscillators', 'mixer', 'filter'], ['envelopes', 'modulation']],
+  medium: [['oscillators', 'mixer', 'filter'], ['envelopes'], ['modulation'], ['lfo', 'character'], ['clock', 'arp'], ['effect', 'reverb']],
+  wide: [['oscillators', 'mixer', 'filter'], ['envelopes', 'modulation'], ['lfo', 'character'], ['clock', 'arp'], ['effect', 'reverb']],
 };
 
 /** What the Effect knobs do for each effect type (User's Guide p. 40), in knob order: Time, Depth/Mix, Fbk/Misc. */

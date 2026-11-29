@@ -79,8 +79,11 @@ export const PanelCards = memo(function PanelCards(props: Props) {
   const values = useSyncExternalStore(app.subscribe, () => app.knobValuesShown);
   const router = useTabRouter();
   const raw = (id: string) => (props.live ? props.live.currentRaw(id) : props.patch.raw(id));
-  // Wide rows wherever they fit, a phone on its side included; the Effect and Reverb row needs about 760 pt.
-  const rows = (width - insets.left - insets.right >= 760 ? panelCards.wide : panelCards.narrow)
+  // Wide rows wherever they fit, a phone on its side included; the Effect and Reverb row needs about 760 pt, and
+  // Envelopes beside Modulation about 1000.
+  const usable = width - insets.left - insets.right;
+  const layout = usable >= 1000 ? 'wide' : usable >= 760 ? 'medium' : 'narrow';
+  const rows = panelCards[layout]
     .map(row => row.filter(id => !hiddenSections.has(id)))
     .filter(row => row.length > 0);
   const { patch, live, source, changesOnly, ghost } = props;
@@ -97,7 +100,7 @@ export const PanelCards = memo(function PanelCards(props: Props) {
         ) : null}
         {rows.map(row => (
           <View key={row.join()} style={{ flexDirection: 'row', gap: 8 }}>
-            {row.map(id => <View key={id} style={{ flexGrow: 1 }}><SectionCard id={id} /></View>)}
+            {row.map(id => <View key={id} style={{ flexGrow: 1 }}><SectionCard id={id} wide={layout !== 'narrow'} /></View>)}
           </View>
         ))}
       </View>
@@ -116,12 +119,12 @@ export function PanelView(props: Props) {
   );
 }
 
-function SectionCard({ id }: { id: string }) {
+function SectionCard({ id, wide }: { id: string; wide: boolean }) {
   switch (id) {
     case 'oscillators': return <Oscillators />;
     case 'mixer': return <Mixer />;
     case 'filter': return <Filter />;
-    case 'envelopes': return <Envelopes />;
+    case 'envelopes': return <Envelopes column={wide} />;
     case 'lfo': return <LFO />;
     case 'modulation': return <Modulation />;
     case 'clock': return <DarkCard title="Clock"><Row>{controls('clock').map(c => <Control key={c.id} control={c} width={90} />)}</Row></DarkCard>;
@@ -585,40 +588,51 @@ function Filter() {
 const ENV_DESTINATIONS: Record<number, string[]> = { 1: ['Filter', 'Aux'], 2: ['Amp', 'Filter+Amp', 'Filter+Gate'] };
 const litDestination = (n: number, routing: number | null) => (routing === null ? -1 : n === 1 ? (routing === 0 ? 0 : 1) : routing);
 
-function Envelopes() {
+/**
+ * Each envelope's knobs, with the destinations its routing lights. With `column` (wider screens) the destination LEDs
+ * stand in a bracketed column left of the knobs, as on the panel; otherwise they run in a line above them.
+ */
+function Envelopes({ column }: { column: boolean }) {
   const routing = useValue('env.routing');
-  const head = (n: number) => (
-    <Pressed id="env.routing" label={`Env ${n} routing, ${ENV_DESTINATIONS[n][litDestination(n, routing.raw)] ?? 'unknown'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 4 }}>
-      <Silk text={`Env ${n}`} />
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {ENV_DESTINATIONS[n].map((dest, i) => {
-          const lit = i === litDestination(n, routing.raw);
-          const text = <Printed style={{ fontFamily: fonts.silkscreenSemibold, fontSize: 11, lineHeight: 13, color: routing.isLive && lit ? colors.live : panel.silkscreen }}>{dest}</Printed>;
-          // Every label gets the same 2 pt above and below, whether or not the dotted underline takes the space below,
-          // so the lit one doesn't sit higher. The LED rises 2 pt to the middle of the capitals, which ride high in
-          // Saira's line box.
-          const underlined = lit && routing.candidate;
-          return (
-            <View key={dest} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <View style={{ marginBottom: 4 }}><LED lit={lit} /></View>
-              <View style={{ paddingTop: 2, paddingBottom: underlined ? 0 : 2 }}>
-                {underlined ? <Unconfirmed candidate>{text}</Unconfirmed> : text}
-              </View>
-            </View>
-          );
-        })}
+  const destinations = (n: number) => ENV_DESTINATIONS[n].map((dest, i) => {
+    const lit = i === litDestination(n, routing.raw);
+    const text = <Printed style={{ fontFamily: fonts.silkscreenSemibold, fontSize: 11, lineHeight: 13, color: routing.isLive && lit ? colors.live : panel.silkscreen }}>{dest}</Printed>;
+    // Every label gets the same 2 pt above and below, whether or not the dotted underline takes the space below,
+    // so the lit one doesn't sit higher. The LED rises 2 pt to the middle of the capitals, which ride high in
+    // Saira's line box.
+    const underlined = lit && routing.candidate;
+    return (
+      <View key={dest} style={{ flexDirection: 'row', alignItems: 'center', gap: column ? 6 : 4 }}>
+        <View style={{ marginBottom: 4 }}><LED lit={lit} /></View>
+        <View style={{ paddingTop: 2, paddingBottom: underlined ? 0 : 2 }}>
+          {underlined ? <Unconfirmed candidate>{text}</Unconfirmed> : text}
+        </View>
       </View>
-    </Pressed>
-  );
+    );
+  });
+  const label = (n: number) => `Env ${n} routing, ${ENV_DESTINATIONS[n][litDestination(n, routing.raw)] ?? 'unknown'}`;
+  const knobs = (n: number) => panelSection('envelopes').rows[n - 1].controls.map(c => <Control key={c.id} control={c} size={36} width={58} />);
   return (
     <VoiceCard title="Envelopes">
       <View style={{ gap: 12 }}>
-        {[1, 2].map(n => (
+        {[1, 2].map(n => column ? (
+          <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressed id="env.routing" label={label(n)} style={{ width: 92, gap: 6, paddingLeft: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <View style={{ width: 7, height: 1, backgroundColor: panel.muted }} />
+                <Silk text={`Env ${n}`} />
+              </View>
+              <View style={{ gap: 3, borderLeftWidth: 1, borderLeftColor: panel.muted, paddingLeft: 8, paddingVertical: 2 }}>{destinations(n)}</View>
+            </Pressed>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>{knobs(n)}</View>
+          </View>
+        ) : (
           <View key={n} style={{ gap: 12 }}>
-            {head(n)}
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 2 }}>
-              {panelSection('envelopes').rows[n - 1].controls.map(c => <Control key={c.id} control={c} size={36} width={58} />)}
-            </View>
+            <Pressed id="env.routing" label={label(n)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 4 }}>
+              <Silk text={`Env ${n}`} />
+              <View style={{ flexDirection: 'row', gap: 10 }}>{destinations(n)}</View>
+            </Pressed>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 2 }}>{knobs(n)}</View>
           </View>
         ))}
         {/* No Env Routing key: on the Take 5 it only steps through the routings and never lights, so it shows nothing
