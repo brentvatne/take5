@@ -107,6 +107,8 @@ export class PatchSession {
   private nextCaptureID = 0;
   private readonly logLimit = 2000;
   private listeners = new Set<() => void>();
+  /** Milliseconds from each recent message's arrival at Core MIDI to the app handling it, newest last. */
+  private delays: number[] = [];
 
   constructor(readonly schema: ParameterSchema = bundledSchema) {}
 
@@ -341,7 +343,19 @@ export class PatchSession {
     return this.connection.kind === 'connected' ? this.connection.source : null;
   }
 
+  /**
+   * How long recent messages waited between arriving at Core MIDI and the app handling them: the median and the
+   * slowest of the last 200. A long wait means the app is behind; a short one puts any lag before the message arrived.
+   */
+  get messageDelay(): { median: number; slowest: number; count: number } | null {
+    if (this.delays.length === 0) return null;
+    const sorted = [...this.delays].sort((a, b) => a - b);
+    return { median: sorted[Math.floor(sorted.length / 2)], slowest: sorted[sorted.length - 1], count: sorted.length };
+  }
+
   private handleMessage(m: ReceivedMessage) {
+    this.delays.push(Math.max(0, Date.now() - m.timestamp));
+    if (this.delays.length > 200) this.delays.shift();
     const fromSelected = m.source === this.selectedSource?.id;
     const sourceName = this.sources.find(s => s.id === m.source)?.name ?? `source ${m.source}`;
     const e = m.event;
@@ -457,16 +471,20 @@ export class PatchSession {
 
   diagnosticsText(): string {
     const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    // Messages to the millisecond, to show how fast the Take 5 sends them.
+    const precise = (ms: number) => new Date(ms).toISOString();
+    const delay = this.messageDelay;
     const c = this.connection;
     const connection = c.kind === 'connected' ? `connected (in ${c.source.name}, out ${c.destination.name})` : c.kind === 'lost' ? `lost: ${c.reason}` : 'disconnected';
     const lines = [
       'Take 5 Inspector diagnostics', `Generated: ${iso(Date.now())}`,
       `Transport: ${this.transport?.kind ?? 'none'}`, `Connection: ${connection}`,
       `Identity: ${this.identity ? hexString(this.identity.bytes) : 'none'}`, `Schema: ${this.schema.schemaVersion}`,
-      `Unknown NRPNs: ${[...this.unknownNRPNs.entries()].sort((a, b) => a[0] - b[0]).map(([k, v]) => `${k}×${v}`).join(', ')}`, '',
+      `Unknown NRPNs: ${[...this.unknownNRPNs.entries()].sort((a, b) => a[0] - b[0]).map(([k, v]) => `${k}×${v}`).join(', ')}`,
+      `Delay: ${delay ? `median ${delay.median} ms, slowest ${delay.slowest} ms, last ${delay.count} messages` : 'none'}`, '',
     ];
     for (const e of this.log) {
-      lines.push(`${iso(e.timestamp)}  ${e.direction}  ${e.kind}  ${e.summary}${e.source ? `  [${e.source}]` : ''}`);
+      lines.push(`${precise(e.timestamp)}  ${e.direction}  ${e.kind}  ${e.summary}${e.source ? `  [${e.source}]` : ''}`);
       if (e.bytes.length) lines.push('    ' + hexString(e.bytes.slice(0, 64)) + (e.bytes.length > 64 ? ` … (${e.bytes.length} bytes)` : ''));
     }
     return lines.join('\n');

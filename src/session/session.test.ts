@@ -223,9 +223,9 @@ class ScriptedTransport implements MIDITransport {
   async connect() {}
   async disconnect() {}
   async send(request: ReadOnlyRequest) { this.hub.emit({ kind: 'sent', request, destination: 1, at: Date.now() }); }
-  receive(bytes: number[], startedAt = Date.now()) {
+  receive(bytes: number[], startedAt = Date.now(), timestamp = Date.now()) {
     const event: MIDIEvent = bytes[0] === 0xf0 ? { kind: 'sysex', bytes } : bytes[0] >= 0xf8 ? { kind: 'system', status: bytes[0], data: [] } : { kind: 'channel', message: parseChannelBytes(bytes)! };
-    this.hub.emit({ kind: 'received', message: { source: 1, group: 0, timestamp: Date.now(), startedAt, event } });
+    this.hub.emit({ kind: 'received', message: { source: 1, group: 0, timestamp, startedAt, event } });
   }
 }
 
@@ -241,6 +241,20 @@ async function scriptedSession(timeoutMs = 100) {
 }
 
 describe('Reply ordering and render volume', () => {
+  test('Message delay measures the wait from arrival at Core MIDI to handling', async () => {
+    const { session, transport } = await scriptedSession(1000);
+    expect(session.messageDelay).toBeNull();
+    const now = Date.now();
+    transport.receive([0xb0, 7, 100], now, now - 40);
+    transport.receive([0xb0, 7, 101], now, now - 10);
+    transport.receive([0xb0, 7, 102], now, now - 20);
+    const delay = session.messageDelay!;
+    expect(delay.count).toBe(3);
+    expect(delay.median).toBeGreaterThanOrEqual(20);
+    expect(delay.median).toBeLessThan(40);
+    expect(delay.slowest).toBeGreaterThanOrEqual(40);
+  });
+
   test('A reply that began before a retry does not answer it, even after its own request aged out', async () => {
     const { session, transport } = await scriptedSession(100);
     expect(await outcome(session.captureEditBuffer())).toBe('timedOut');

@@ -33,6 +33,7 @@ export default function DiagnosticsScreen() {
     return () => clearInterval(timer);
   }, []);
   const rows = pairRequests(session.log.filter(e => filter === 'all' || e.kind === filter));
+  const delay = session.messageDelay;
   return (
     <>
       <Stack.Screen options={{ title: 'Diagnostics' }} />
@@ -53,7 +54,7 @@ export default function DiagnosticsScreen() {
           {simulator ? <SimulatorPanel simulator={simulator} /> : null}
           <Section
             title="Messages"
-            footer={<Text>Only messages arriving at the selected input are shown. The app cannot see MIDI that passes through the Take 5 to other devices.</Text>}
+            footer={<Text>Only messages arriving at the selected input are shown. The app cannot see MIDI that passes through the Take 5 to other devices. Delay is how long the last 200 messages waited for the app after they arrived: the median and the slowest.</Text>}
           >
             <Picker selection={filter} onSelectionChange={setFilter} modifiers={[pickerStyle('segmented')]}>
               <Text modifiers={[tag('all')]}>All</Text>
@@ -68,6 +69,9 @@ export default function DiagnosticsScreen() {
               <Button label="Clear" onPress={() => session.clearLog()} modifiers={[buttonStyle('borderless')]} />
               <Button systemImage="square.and.arrow.up" label="" onPress={() => { void shareFile('take5-diagnostics.txt', session.diagnosticsText(), 'text/plain'); }} modifiers={[buttonStyle('borderless'), accessibilityLabel('Share the log')]} />
             </HStack>
+            <LabeledContent label="Delay">
+              <Text modifiers={[secondary, monospacedDigit()]}>{delay ? `${delay.median} ms · slowest ${delay.slowest} ms` : '—'}</Text>
+            </LabeledContent>
             {rows.length > LOG_ROWS ? <Text modifiers={[font({ textStyle: 'caption' }), secondary]}>{`Showing the latest ${LOG_ROWS} of ${rows.length}. Share the log for all of them.`}</Text> : null}
             {rows.length === 0 ? <Text modifiers={[secondary]}>No messages</Text> : null}
             {rows.slice(-LOG_ROWS).reverse().map(r => <LogRowView key={r.entry.id} row={r} now={now} />)}
