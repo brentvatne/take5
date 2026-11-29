@@ -15,6 +15,8 @@ The transport accepts only these, and `OutboundPolicy` rechecks the bytes before
 
 Program dumps, edit-buffer dumps, NRPN, CC, program change and any other SysEx are rejected. There is no user-facing way to send arbitrary bytes.
 
+The edit buffer request goes out when the user reads, and 300 ms after the last Program Change or Bank Select from the Take 5 when the patch shown was read from it. The Take 5 sends Program Change only with MIDI Program Send on.
+
 ## Program data
 
 | | Stored program (type 02) | Edit buffer (type 03) |

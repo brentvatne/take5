@@ -27,7 +27,7 @@ Scripts/fetch_fixtures.sh
 <details>
 <summary><strong>Connecting a Take 5</strong></summary>
 
-On the Take 5, press GLOBALS and set MIDI Sysex On, MIDI Sysex Cable to USB, MIDI Out Select to USB or All, and MIDI Param Send to NRPN for live updates. Connect its USB port straight to the iPhone or iPad. MIDI Param Receive is not needed.
+On the Take 5, press GLOBALS and set MIDI Sysex On, MIDI Sysex Cable to USB, MIDI Out Select to USB or All, MIDI Param Send to NRPN for live updates, and MIDI Program Send On so the app reads the new patch when you change programs. Connect its USB port straight to the iPhone or iPad. MIDI Param Receive is not needed.
 
 </details>
 

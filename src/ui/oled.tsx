@@ -207,6 +207,7 @@ function PatchPage({ page, paged, progress }: { page: number; paged: boolean; pr
   const following = useAppValue(a => !!a.session.live);
   const isCapturing = useAppValue(a => a.session.isCapturing);
   const staleReason = useAppValue(a => a.session.staleReason);
+  const rereading = useAppValue(a => a.session.rereadScheduled);
   const changes = useAppValue(a => a.session.live?.changes.size ?? 0);
   const saved = useAppValue(a => (current ? a.isSaved(current) : false));
   const source: Field = c.kind === 'lost' ? { text: '! Connection lost', color: colors.error }
@@ -222,7 +223,8 @@ function PatchPage({ page, paged, progress }: { page: number; paged: boolean; pr
   if (isCapturing) bottom = [{ text: 'Requesting edit buffer' }, null];
   else if (c.kind === 'lost') bottom = [{ text: c.reason }, null];
   else if (!current) bottom = [{ text: c.kind === 'connected' ? 'Tap Read Sound to start' : 'Open the demo or connect a Take 5' }, null];
-  else if (stale) bottom = [{ text: stale, color: colors.live }, { text: 'Read again' }];
+  // The app reads the new program itself shortly after; "Read again" stays if that read fails.
+  else if (stale) bottom = [{ text: stale, color: colors.live }, rereading ? null : { text: 'Read again' }];
   else {
     bottom = [
       changes > 0 ? { text: `${changes} live ${changes === 1 ? 'change' : 'changes'}` } : null,

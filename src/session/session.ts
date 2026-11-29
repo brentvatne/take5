@@ -30,7 +30,7 @@ export const StaleReason = {
   disconnected: 'Disconnected from the Take 5.',
   connectionLost: 'Connection lost; the patch on the Take 5 may have changed.',
   bankSelect: 'Bank select received; the Take 5 may have loaded another program.',
-  programChange: 'Program change received; read again to see the new patch.',
+  programChange: 'Program change received; the Take 5 may have loaded another program.',
 } as const;
 
 export type ConnectionState =
@@ -92,6 +92,11 @@ export class PatchSession {
   timeout = 5000;
   /** Increments on every change, for useSyncExternalStore. */
   version = 0;
+  /**
+   * How long to wait after the last Program Change or Bank Select before reading the new patch. Selecting a program
+   * on the Take 5 sends both, and turning the program knob sends a burst; one read follows the burst.
+   */
+  rereadDelay = 300;
 
   private _logPaused = false;
   private pending: Pending | null = null;
@@ -109,6 +114,7 @@ export class PatchSession {
   private listeners = new Set<() => void>();
   /** Milliseconds from each recent message's arrival at Core MIDI to the app handling it, newest last. */
   private delays: number[] = [];
+  private rereadTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(readonly schema: ParameterSchema = bundledSchema) {}
 
@@ -210,6 +216,7 @@ export class PatchSession {
     this.connection = { kind: 'disconnected' };
     this.identity = null;
     this.unansweredRequests = [];
+    this.cancelReread();
     this.failPending(new CaptureError('connectionLost'));
     this.invalidateLive(StaleReason.disconnected);
     this.changed();
@@ -232,6 +239,8 @@ export class PatchSession {
     const t = this.transport;
     if (!t || !isConnected(this.connection)) return Promise.reject(new CaptureError('notConnected'));
     if (this.pending) return Promise.reject(new CaptureError('busy'));
+    // A read the user asks for replaces the automatic one.
+    this.cancelReread();
     this.isCapturing = true;
     this.changed();
     const id = ++this.nextCaptureID;
@@ -253,6 +262,34 @@ export class PatchSession {
     });
     return promise;
   }
+
+  /**
+   * Reads the edit buffer again once a burst of program changes ends, when the patch shown was read from this Take 5.
+   * A read still running may answer with the old program, so the new read waits for it.
+   */
+  private scheduleReread() {
+    const origin = this.current?.origin;
+    if (origin !== 'hardwareEditBuffer' && origin !== 'simulatedEditBuffer') return;
+    this.cancelReread();
+    this.rereadTimer = setTimeout(() => {
+      this.rereadTimer = null;
+      if (!isConnected(this.connection)) return;
+      if (this.pending) {
+        this.scheduleReread();
+        return;
+      }
+      // A failed read is already in the log, and the Patch screen still says the program changed.
+      this.captureEditBuffer().catch(() => {});
+    }, this.rereadDelay);
+  }
+
+  private cancelReread() {
+    if (this.rereadTimer !== null) clearTimeout(this.rereadTimer);
+    this.rereadTimer = null;
+  }
+
+  /** Whether a read follows a program change that just arrived. */
+  get rereadScheduled() { return this.rereadTimer !== null; }
 
   cancelCapture() { this.failPending(new CaptureError('cancelled')); }
 
@@ -328,6 +365,7 @@ export class PatchSession {
         this.connection = { kind: 'lost', reason: event.reason };
         this.identity = null;
         this.unansweredRequests = [];
+        this.cancelReread();
         this.record('Error', 'Status', event.reason);
         this.failPending(new CaptureError('connectionLost'));
         this.invalidateLive(StaleReason.connectionLost);
@@ -422,10 +460,15 @@ export class PatchSession {
         return;
       }
       this.nrpn.consume(msg.controller, msg.value, key);
-      if (msg.controller === 32 && fromSelected) this.invalidateLive(StaleReason.bankSelect);
+      if (msg.controller === 32 && fromSelected) this.programChanged(StaleReason.bankSelect);
     }
-    if (msg.kind === 'programChange' && fromSelected) this.invalidateLive(StaleReason.programChange);
+    if (msg.kind === 'programChange' && fromSelected) this.programChanged(StaleReason.programChange);
     this.record('In', kind, describeChannelMessage(msg), [], sourceName, m.timestamp);
+  }
+
+  private programChanged(reason: string) {
+    this.invalidateLive(reason);
+    this.scheduleReread();
   }
 
   private handleNRPN(e: NRPNEvent, sourceName: string, fromSelected: boolean, at: number) {

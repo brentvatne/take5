@@ -11,7 +11,7 @@ import { jsonPatch, markdownComparison, markdownPatch } from '../core/export';
 import { patchesInFile } from '../core/importer';
 import { Patch } from '../core/patch';
 import { parameterById } from '../core/schema';
-import { ProgramDump, requestBytes, requestsEqual, Requests, type ReadOnlyRequest } from '../core/sysex';
+import { ProgramDump, requestBytes, requestLabel, requestsEqual, Requests, type ReadOnlyRequest } from '../core/sysex';
 import { immediateBehaviour, SimulatedTake5, SimulatedTransport, type Behaviour } from '../midi/simulated';
 import { parseChannelBytes, type MIDIEvent } from '../midi/messages';
 import { EventHub, type MIDITransport } from '../midi/transport';
@@ -183,6 +183,7 @@ describe('Live parameter state', () => {
 
   test('Program change invalidates live state', async () => {
     const { session, transport } = await makeSession();
+    session.rereadDelay = 60_000;
     await session.captureEditBuffer();
     transport.turn(parameterById('filter.cutoff')!, 300);
     expect(await waitUntil(() => (session.live?.changes.size ?? 0) > 0)).toBe(true);
@@ -193,6 +194,35 @@ describe('Live parameter state', () => {
     transport.turn(parameterById('filter.cutoff')!, 444);
     expect(await waitUntil(() => session.log.some(e => e.summary.includes('= 444')))).toBe(true);
     expect(session.live).toBeNull();
+    await session.disconnect();
+  });
+
+  test('A burst of program changes is followed by one read of the new patch', async () => {
+    const { session, transport } = await makeSession();
+    session.rereadDelay = 50;
+    await session.captureEditBuffer();
+    const reads = () => session.log.filter(e => e.direction === 'Out' && e.summary === requestLabel(Requests.editBuffer)).length;
+    expect(reads()).toBe(1);
+    transport.selectProgram(2);
+    transport.selectProgram(3);
+    expect(session.rereadScheduled).toBe(true);
+    expect(await waitUntil(() => session.current?.patch.name === 'Synth Pluck Arp')).toBe(true);
+    expect(session.live).not.toBeNull();
+    expect(session.staleReason).toBeNull();
+    await new Promise(r => setTimeout(r, 120));
+    expect(reads()).toBe(2);
+  });
+
+  test('A program change does not read when the patch shown did not come from the Take 5', async () => {
+    const { session, transport } = await makeSession();
+    session.rereadDelay = 20;
+    session.show(new CapturedPatch(new Patch(SimulatedTake5.syntheticPrograms()[4]), 'importedFile'));
+    const sent = session.log.filter(e => e.direction === 'Out').length;
+    transport.selectProgram(3);
+    expect(await waitUntil(() => session.log.some(e => e.kind === 'Program'))).toBe(true);
+    expect(session.rereadScheduled).toBe(false);
+    await new Promise(r => setTimeout(r, 60));
+    expect(session.log.filter(e => e.direction === 'Out').length).toBe(sent);
   });
 
   test('Unknown NRPNs appear in diagnostics', async () => {
