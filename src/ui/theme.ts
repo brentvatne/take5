@@ -14,7 +14,7 @@ export const colors = {
   text: '#FFFFFF',
   /** A value changed on the Take 5 since it was read. */
   live: '#FFB37A',
-  /** The Cutoff ring, the only orange on the panel, and the selected tab. */
+  /** The Cutoff ring, the only orange on the panel. */
   cutoff: '#F0782D',
 } as const;
 
@@ -32,6 +32,7 @@ export const panel = {
   knobEdge: '#2C2C30',
   knobCap: '#C4C5CB',
   pointerOnCap: '#1B1B1E',
+  /** A lit LED, and the selected tab. */
   led: '#FF3B45',
   ledOff: '#5A1A1E',
   octaveLed: '#FFC07A',
