@@ -13,7 +13,7 @@ import { Patch } from '../core/patch';
 import { parameterById } from '../core/schema';
 import { ProgramDump, requestBytes, requestLabel, requestsEqual, Requests, type ReadOnlyRequest } from '../core/sysex';
 import { immediateBehaviour, SimulatedTake5, SimulatedTransport, type Behaviour } from '../midi/simulated';
-import { parseChannelBytes, type MIDIEvent } from '../midi/messages';
+import { parseChannelBytes, TransportError, type MIDIEndpoint, type MIDIEvent } from '../midi/messages';
 import { EventHub, type MIDITransport } from '../midi/transport';
 import { CapturedPatch, LiveChange, LiveState } from './live';
 import { CaptureError, isConnected, PatchSession } from './session';
@@ -122,6 +122,15 @@ describe('Capture sessions', () => {
     transport.setBehaviour(immediateBehaviour());
     await session.connectAutomatically();
     expect((await session.captureEditBuffer()).patch.name).toBe('Synth Saw Bass');
+  });
+
+  test('Connecting automatically ignores a port that is not a Take 5, even the only one', async () => {
+    const transport = new ScriptedTransport();
+    transport.endpoint.name = 'Network Session 1';
+    const session = new PatchSession();
+    await session.attach(transport);
+    await expect(session.connectAutomatically()).rejects.toThrow(TransportError.describe('endpointNotFound'));
+    expect(isConnected(session.connection)).toBe(false);
   });
 
   test('Captured state is required before claiming a capture', async () => {
@@ -320,7 +329,7 @@ describe('Live parameter state', () => {
 class ScriptedTransport implements MIDITransport {
   readonly kind = 'hardware' as const;
   private hub = new EventHub();
-  readonly endpoint = { id: 1, name: 'Take 5', manufacturer: null, isSimulated: false };
+  readonly endpoint: MIDIEndpoint = { id: 1, name: 'Take 5', manufacturer: null, isSimulated: false };
   subscribe(listener: Parameters<EventHub['subscribe']>[0]) { return this.hub.subscribe(listener); }
   async sources() { return [this.endpoint]; }
   async destinations() { return [this.endpoint]; }

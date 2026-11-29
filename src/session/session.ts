@@ -221,11 +221,14 @@ export class PatchSession {
     void this.requestIdentity();
   }
 
-  /** Picks the endpoints named Take 5 (or the simulator) when there is exactly one obvious choice. */
+  /**
+   * Connects to the endpoints named Take 5 (or the simulator). Any other port, even the only one, is left for the
+   * user to pick: iOS always lists its network session, which would connect with nothing to answer.
+   */
   async connectAutomatically() {
     await this.refreshEndpoints();
-    const src = this.sources.find(looksLikeTake5) ?? (this.sources.length === 1 ? this.sources[0] : undefined);
-    const dst = this.destinations.find(looksLikeTake5) ?? (this.destinations.length === 1 ? this.destinations[0] : undefined);
+    const src = this.sources.find(looksLikeTake5);
+    const dst = this.destinations.find(looksLikeTake5);
     if (!src || !dst) throw new TransportError('endpointNotFound');
     await this.connect(src, dst);
   }
