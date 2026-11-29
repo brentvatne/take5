@@ -1,7 +1,7 @@
 import { RNHostView, Section, VStack } from '@expo/ui/swift-ui';
 import { listRowBackground, listRowInsets, listRowSeparator } from '@expo/ui/swift-ui/modifiers';
-import { createContext, useContext, type ReactNode } from 'react';
-import { Pressable, Text as RNText, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import { Pressable, Text as RNText, useWindowDimensions, View, type LayoutRectangle, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -380,7 +380,9 @@ const Column = ({ children }: { children: ReactNode }) => <View style={{ alignIt
 function Oscillators() {
   // Every control sits in a cell of the same height, bottom-aligned, so Octave, Pitch and Shape line up across each
   // row; Sync sits in its own column, centred between the two rows, as on the panel. The column is only as wide as
-  // its label, and the width left over spreads Octave and Pitch, so Sync doesn't sit in a gap of its own.
+  // its label, and the width left over spreads Octave and Pitch, so Sync doesn't sit in a gap of its own. They grow
+  // into spare width, up to 240 pt so a wide card keeps them together, and never shrink below their content, which in
+  // a narrow card would slide them under Sync.
   const cell = (child: ReactNode) => <View style={{ height: 100, justifyContent: 'flex-end' }}>{child}</View>;
   const row = (n: number) => (
     <View key={n} style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
@@ -393,8 +395,8 @@ function Oscillators() {
   );
   return (
     <VoiceCard title="Oscillators">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <View style={{ flex: 1, gap: 10 }}>{row(1)}{row(2)}</View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <View style={{ flexGrow: 1, maxWidth: 240, gap: 10 }}>{row(1)}{row(2)}</View>
         <Control control={find('oscillators', 'osc.sync')} width={60} />
         <View style={{ gap: 10 }}>
           {cell(<Control control={find('oscillators', 'osc1.shape')} width={74} />)}
@@ -406,14 +408,42 @@ function Oscillators() {
 }
 
 function Mixer() {
+  // Where the OSC 2 knob and the FM button landed, for the line between them.
+  const [column, setColumn] = useState<LayoutRectangle | null>(null);
+  const [osc2, setOsc2] = useState<LayoutRectangle | null>(null);
+  const [fm, setFM] = useState<LayoutRectangle | null>(null);
   return (
     <VoiceCard title="Mixer">
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-        <Column><Control control={find('mixer', 'mixer.osc1')} /><Control control={find('mixer', 'mixer.osc2')} /></Column>
-        <Control control={find('mixer', 'osc.fm')} width={64} />
+        <View onLayout={e => setColumn(e.nativeEvent.layout)}>
+          <Column>
+            <Control control={find('mixer', 'mixer.osc1')} />
+            <View onLayout={e => setOsc2(e.nativeEvent.layout)}><Control control={find('mixer', 'mixer.osc2')} /></View>
+          </Column>
+        </View>
+        <View onLayout={e => setFM(e.nativeEvent.layout)}><Control control={find('mixer', 'osc.fm')} width={64} /></View>
         <Column><Control control={find('mixer', 'mixer.sub')} /><Control control={find('mixer', 'mixer.noise')} /></Column>
+        {column && osc2 && fm ? <FMLine column={column} osc2={osc2} fm={fm} /> : null}
       </View>
     </VoiceCard>
+  );
+}
+
+/**
+ * The line printed on the panel from Osc 2 to FM 2→1: right from the OSC 2 label, then up to an arrow under the FM
+ * label. Faint, so it reads as a guide rather than a control. The offsets follow the controls' layout: a knob's label
+ * line is centred 50 pt below its top, and Saira's capitals ride 2 pt above that; the FM label and its underline end
+ * 59 pt below the button's top.
+ */
+function FMLine({ column, osc2, fm }: { column: LayoutRectangle; osc2: LayoutRectangle; fm: LayoutRectangle }) {
+  const startX = column.x + osc2.x + osc2.width / 2 + 19, y = column.y + osc2.y + 48;
+  const endX = fm.x + fm.width / 2, tip = fm.y + 62;
+  const width = endX + 6, height = y + 2;
+  return (
+    <Svg pointerEvents="none" width={width} height={height} style={{ position: 'absolute', left: 0, top: 0, opacity: 0.45 }}>
+      <Path d={`M${startX} ${y}H${endX}V${tip + 4}`} fill="none" stroke={panel.silkscreen} strokeWidth={1.3} strokeLinejoin="round" />
+      <Path d={`M${endX - 3.5} ${tip + 6}L${endX} ${tip}L${endX + 3.5} ${tip + 6}Z`} fill={panel.silkscreen} />
+    </Svg>
   );
 }
 
