@@ -7,13 +7,13 @@ import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { interpolate, useAnimatedReaction, useAnimatedRef, useAnimatedStyle, useDerivedValue, useScrollOffset, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { app, useApp, useLibrary } from '../app-model';
+import { app, useAppValue, useLibrary } from '../app-model';
 import { Patch } from '../core/patch';
 import { SimulatedTake5 } from '../midi/simulated';
 import { isConnected } from '../session/session';
 import { pullGlow, selectionHaptic, tapHaptic } from '../ui/motion';
 import { isPhoneLandscape, OledScreen } from '../ui/oled';
-import { LitButton } from '../ui/finish';
+import { LitButton, Printed } from '../ui/finish';
 import { isWideLayout, PanelCards } from '../ui/panel';
 import { appList } from '../ui/parts';
 import { PatchInspector } from '../ui/patch-inspector';
@@ -28,16 +28,19 @@ const clearRow = [listRowBackground('#00000000'), listRowSeparator('hidden'), li
  * screen and the keys that read, save and switch between the Panel and List views.
  */
 export default function PatchScreen() {
-  const { session } = useApp();
+  // Only what the screen draws itself: a MIDI message reaches the controls, screen and list rows that show it.
+  const current = useAppValue(a => a.session.current);
+  const live = useAppValue(a => a.session.live);
+  const connection = useAppValue(a => a.session.connection);
+  const isCapturing = useAppValue(a => a.session.isCapturing);
   useLibrary();
   const insets = useSafeAreaInsets();
   const [view, setView] = useState<View2>('panel');
-  const current = session.current;
   const choose = (v: View2) => { if (v !== view) selectionHaptic(); setView(v); };
   // Pull to read: pulling the panel down past PULL_TO_READ and letting go reads the sound, when a Take 5 is there to read.
   // Only reaching the read point re-renders: everything that follows the pull itself runs on the UI thread.
   const [armed, setArmed] = useState(false);
-  const canRead = isConnected(session.connection) && !session.isCapturing && !!current;
+  const canRead = isConnected(connection) && !isCapturing && !!current;
   const onScroll = (y: number) => {
     const next = canRead && y < -PULL_TO_READ;
     if (next === armed) return;
@@ -68,7 +71,7 @@ export default function PatchScreen() {
               <Section modifiers={[listSectionMargins({ edges: 'all', length: 0 })]}>
                 <VStack modifiers={clearRow}><RNHostView matchContents={{ vertical: true }}>{module}</RNHostView></VStack>
               </Section>
-              <PatchInspector captured={current} live={session.live} source="current" query="" view="overview" />
+              <PatchInspector captured={current} live={live} source="current" query="" view="overview" />
               <Section modifiers={[listSectionMargins({ edges: 'all', length: 0 })]}>
                 <Spacer modifiers={[...clearRow, frame({ height: bottom })]} />
               </Section>
@@ -90,7 +93,7 @@ export default function PatchScreen() {
           >
             {module}
             <View style={{ paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }}>
-              {current ? <PanelCards patch={current.patch} live={session.live} source="current" changesOnly={false} /> : <EmptyState />}
+              {current ? <PanelCards patch={current.patch} live={live} source="current" changesOnly={false} /> : <EmptyState />}
             </View>
           </Animated.ScrollView>
           <EdgeShadow offset={offset} />
@@ -139,10 +142,10 @@ function EdgeShadow({ offset }: { offset: SharedValue<number> }) {
 function PanelModule({ view, choose, armed = false, pulled, readable = false }: {
   view: View2; choose: (v: View2) => void; armed?: boolean; pulled?: SharedValue<number>; readable?: boolean;
 }) {
-  const { session } = useApp();
+  const current = useAppValue(a => a.session.current);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const keys = session.current ? <Keys view={view} choose={choose} readArmed={armed} /> : null;
+  const keys = current ? <Keys view={view} choose={choose} readArmed={armed} /> : null;
   const side = 12;
   const landscape = isPhoneLandscape(width, height), wide = isWideLayout(width, height);
   // Full width, padded inside; in landscape the four 72 pt keys and their gap share the row.
@@ -163,16 +166,18 @@ function PanelModule({ view, choose, armed = false, pulled, readable = false }: 
 
 /** Read (Cancel while reading), Save, and the Panel and List views. A lit key is on: following, saved, or the view shown. */
 function Keys({ view, choose, readArmed }: { view: View2; choose: (v: View2) => void; readArmed: boolean }) {
-  const { session } = useApp();
-  const current = session.current;
-  const connected = isConnected(session.connection);
-  const saved = current ? app.isSaved(current) : false;
+  const session = app.session;
+  const current = useAppValue(a => a.session.current);
+  const following = useAppValue(a => !!a.session.live);
+  const connected = useAppValue(a => isConnected(a.session.connection));
+  const isCapturing = useAppValue(a => a.session.isCapturing);
+  const saved = useAppValue(a => (current ? a.isSaved(current) : false));
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-      {session.isCapturing ? (
+      {isCapturing ? (
         <Key label="Cancel" spoken="Cancel reading" id="cancelRead" lit onPress={() => session.cancelCapture()} />
       ) : (
-        <Key label="Read" spoken="Read Sound" id="readSound" lit={(!!session.live && connected) || readArmed} disabled={!connected} onPress={() => { void app.capture(); }} />
+        <Key label="Read" spoken="Read Sound" id="readSound" lit={(following && connected) || readArmed} disabled={!connected} onPress={() => { void app.capture(); }} />
       )}
       <Key label="Save" spoken={saved ? 'Saved to Library' : 'Save to Library'} id="save" lit={saved} disabled={!current || saved} onPress={() => { if (current) app.saveSnapshot(current); }} />
       <Key label="Panel" spoken="Panel view" id="panelView" lit={view === 'panel'} onPress={() => choose('panel')} />
@@ -196,15 +201,14 @@ function Key({ label, spoken, id, lit = false, disabled = false, onPress }: {
       style={{ width: 72, alignItems: 'center', gap: 6, opacity: disabled && !lit ? 0.35 : 1 }}
     >
       <LitButton lit={lit} width={44} height={26} />
-      <Text style={{ fontFamily: fonts.silkscreen, fontSize: 12, lineHeight: 14, color: panel.silkscreen }}>{label.toUpperCase()}</Text>
+      <Printed style={{ fontFamily: fonts.silkscreen, fontSize: 12, lineHeight: 14, color: panel.silkscreen }}>{label.toUpperCase()}</Printed>
     </Pressable>
   );
 }
 
 /** No patch yet: the panel's layout, faded and unread, under a card that connects a Take 5 or opens a sample. */
 function EmptyState() {
-  const { session } = useApp();
-  const connected = isConnected(session.connection);
+  const connected = useAppValue(a => isConnected(a.session.connection));
   // Only the layout is drawn: ghost cards show every value as unknown.
   const layout = useMemo(() => new Patch(SimulatedTake5.syntheticPrograms()[0]), []);
   return (

@@ -406,6 +406,27 @@
   "page": 51
  },
  {
+  "id": "unison.on",
+  "name": "Unison",
+  "help": "Stacks voices on one note: the Take 5 plays one note at a time, with up to five voices behind it. Pressed while a chord is held, it memorizes the chord.",
+  "quote": "When unison is on, the Take 5 acts like a monophonic synthesizer in that only 1 note can be played at a time.",
+  "page": 38
+ },
+ {
+  "id": "unison.voices",
+  "name": "Unison Voice Count",
+  "help": "How many voices stack on each note in Unison, up to five. Set by holding Unison and turning the value knob. Shown as stored; how it maps to the count on the display is not confirmed.",
+  "quote": "With the unison switch held down, use the value knob to choose the number of voices to stack, then release the Unison switch.",
+  "page": 38
+ },
+ {
+  "id": "unison.detune",
+  "name": "Unison Detune",
+  "help": "How far the stacked Unison voices are detuned from each other: 0 is the least and 7 the most. Set in the program menu.",
+  "quote": "A setting of 0 is minimum detuning. A setting of 7 is maximum detuning.",
+  "page": 38
+ },
+ {
   "id": "mod1.source",
   "name": "Mod 1 Source",
   "help": "What does the modulating in this slot, such as an LFO, an envelope, the Mod wheel, velocity, aftertouch or a pedal. Each of the 16 slots routes one source to one destination.",

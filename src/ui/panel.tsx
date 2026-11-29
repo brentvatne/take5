@@ -1,17 +1,17 @@
 import { RNHostView, Section, VStack } from '@expo/ui/swift-ui';
 import { listRowBackground, listRowInsets, listRowSeparator } from '@expo/ui/swift-ui/modifiers';
-import { createContext, memo, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Pressable, Text as RNText, useWindowDimensions, View, type LayoutRectangle, type ViewStyle } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { createContext, memo, useContext, useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Pressable, Text as RNText, TextInput, useWindowDimensions, View, type LayoutRectangle, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedProps, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { app } from '../app-model';
 import { effectRoles, isNeutralRaw, knobPosition, movedControlCount, panelCards, panelSection, type PanelControl } from '../core/panel';
 import { formatValue, type Patch } from '../core/patch';
-import { bundledSchema, parameterById } from '../core/schema';
-import type { LiveState } from '../session/live';
+import { bundledSchema, isMapped, parameterById, sameRange, type ParameterDefinition } from '../core/schema';
+import type { LiveChange, LiveState } from '../session/live';
 import { Encoder, Knob } from './knob';
-import { LitButton, Satin } from './finish';
+import { LitButton, Printed, Satin } from './finish';
 import { tapHaptic, useLitStyle } from './motion';
 import { useTabRouter, type PatchSourceId } from './patch-source';
 import { colors, fonts, panel } from './theme';
@@ -22,15 +22,46 @@ type Props = { patch: Patch; live: LiveState | null; source: PatchSourceId; chan
 /** Screens at least this wide and tall (iPad) show both screen pages side by side. */
 export const isWideLayout = (width: number, height: number) => width >= 700 && height >= 600;
 
-const Panel = createContext<Props & { open: (id: string) => void }>(null!);
+/** `values`: print each knob's value under it (Settings › Knob values). */
+const Panel = createContext<Props & { open: (id: string) => void; values: boolean }>(null!);
 
 const noWatch = () => () => {};
+
+/** How long a stream of values must pause before the control showing them renders again. */
+const SETTLE_MS = 150;
+
 /**
- * The latest live change to one parameter. A control follows its own parameter, so a knob turned on the Take 5
- * re-renders that control, not the whole panel.
+ * The latest live change to one parameter, for a React render: a control follows its own parameter, so a knob turned
+ * on the Take 5 renders that control, not the whole panel. It renders on the first value after a pause and again
+ * once the values stop for SETTLE_MS; in between, useLiveStream carries each value to the pointer and value text.
  */
-function useLiveChange(live: LiveState | null, id: string) {
-  return useSyncExternalStore(live ? (l: () => void) => live.watch(id, l) : noWatch, () => live?.changes.get(id));
+export function useLiveChange(live: LiveState | null, id: string) {
+  const subscribe = useMemo(() => live ? (render: () => void) => {
+    let last = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unwatch = live.watch(id, () => {
+      const now = Date.now();
+      clearTimeout(timer);
+      if (now - last > SETTLE_MS) render();
+      else timer = setTimeout(render, SETTLE_MS);
+      last = now;
+    });
+    return () => { clearTimeout(timer); unwatch(); };
+  } : noWatch, [live, id]);
+  return useSyncExternalStore(subscribe, () => live?.changes.get(id));
+}
+
+/** Calls `listener` with every live value of `id` as it arrives, outside React, for parts drawn on the UI thread. */
+function useLiveStream(id: string, listener: (change: LiveChange) => void) {
+  const { live, ghost } = useContext(Panel);
+  const onChange = useEffectEvent(listener);
+  useEffect(() => {
+    if (!live || ghost) return;
+    return live.watch(id, () => {
+      const change = live.changes.get(id);
+      if (change) onChange(change);
+    });
+  }, [live, ghost, id]);
 }
 
 /**
@@ -44,6 +75,7 @@ export const PanelCards = memo(function PanelCards(props: Props) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const hiddenSections = useSyncExternalStore(app.subscribe, () => app.hiddenSections);
+  const values = useSyncExternalStore(app.subscribe, () => app.knobValuesShown);
   const router = useTabRouter();
   const raw = (id: string) => (props.live ? props.live.currentRaw(id) : props.patch.raw(id));
   // Wide rows wherever they fit, a phone on its side included; the Effect and Reverb row needs about 760 pt.
@@ -52,8 +84,8 @@ export const PanelCards = memo(function PanelCards(props: Props) {
     .filter(row => row.length > 0);
   const { patch, live, source, changesOnly, ghost } = props;
   const value = useMemo(() => ({
-    patch, live, source, changesOnly, ghost, open: (id: string) => { tapHaptic(); router.push('help', { src: source, id }); },
-  }), [patch, live, source, changesOnly, ghost, router]);
+    patch, live, source, changesOnly, ghost, values, open: (id: string) => { tapHaptic(); router.push('help', { src: source, id }); },
+  }), [patch, live, source, changesOnly, ghost, values, router]);
   return (
     <Panel.Provider value={value}>
       <View style={{ gap: 8 }}>
@@ -105,7 +137,12 @@ function SectionCard({ id }: { id: string }) {
           <Row>{panelSection('reverb').rows[1].controls.map(c => <Control key={c.id} control={c} size={38} width={68} />)}</Row>
         </DarkCard>
       );
-    case 'character': return <DarkCard title="Character"><Row>{controls('character').map(c => <Control key={c.id} control={c} width={80} />)}</Row></DarkCard>;
+    case 'character':
+      return (
+        <DarkCard title="Character">
+          <View style={{ gap: 18 }}>{panelSection('character').rows.map((r, i) => <Row key={i}>{r.controls.map(c => <Control key={c.id} control={c} width={80} />)}</Row>)}</View>
+        </DarkCard>
+      );
     default: return null;
   }
 }
@@ -137,7 +174,7 @@ const mono = { fontFamily: fonts.mono, fontSize: 12, lineHeight: 14, color: pane
  * 2 pt to centre the capitals on the key.
  */
 function Silk({ text, size = 12, inline = false }: { text: string; size?: number; inline?: boolean }) {
-  return <RNText style={[silk(size), inline && { marginTop: 2 }]} numberOfLines={1}>{text.toUpperCase()}</RNText>;
+  return <Printed style={[silk(size), inline && { marginTop: 2 }]} numberOfLines={1}>{text.toUpperCase()}</Printed>;
 }
 
 /** A fine dotted underline marks a candidate (documented, unconfirmed) mapping. */
@@ -155,19 +192,70 @@ function Unconfirmed({ candidate, children }: { candidate: boolean; children: Re
 }
 const DOTS = Array.from({ length: 60 }, (_, i) => i);
 
-/** One line: the value, or after a live change old→new with the old value grey, in the same slot so rows never grow. */
-function Value({ id }: { id: string }) {
+/**
+ * One line: the value, or after a live change old→new with the old value grey, in the same slot so rows never grow.
+ * With `stream`, the new value is drawn by the UI thread as each one arrives, in a slot as wide as the longest the
+ * parameter can show, so the row holds still while a knob turns.
+ */
+function Value({ id, stream }: { id: string; stream?: SharedValue<string> }) {
   const v = useValue(id);
-  const pair = `${v.oldText}→${v.text}`;
+  const chars = stream ? widestValue(v.d) : v.text.length;
+  const paired = v.isLive && v.oldText.length + 1 + chars <= 9;
+  const fresh = stream ? <StreamText text={stream} chars={chars} align={paired ? 'left' : 'center'} /> : <Printed style={{ color: colors.live }}>{v.text}</Printed>;
   return (
     <Unconfirmed candidate={v.candidate}>
-      {v.isLive && pair.length <= 9 ? (
-        <RNText style={mono} numberOfLines={1}><RNText style={{ color: panel.muted }}>{v.oldText}</RNText><RNText style={{ color: colors.live }}>{`→${v.text}`}</RNText></RNText>
+      {paired ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Printed style={mono} numberOfLines={1}><Printed style={{ color: panel.muted }}>{v.oldText}</Printed><Printed style={{ color: colors.live }}>→</Printed></Printed>
+          {stream ? fresh : <Printed style={mono} numberOfLines={1}>{fresh}</Printed>}
+        </View>
+      ) : v.isLive ? (
+        stream ? fresh : <Printed style={mono} numberOfLines={1}>{fresh}</Printed>
       ) : (
-        <RNText style={[mono, v.isLive && { color: colors.live }]} numberOfLines={1}>{v.text}</RNText>
+        <Printed style={mono} numberOfLines={1}>{v.text}</Printed>
       )}
     </Unconfirmed>
   );
+}
+
+/** The width of one character of the value font, ui-monospace (SF Mono) at 12 pt, with a little to spare. */
+const MONO_CHAR = 7.4;
+const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
+
+/** Text set by the UI thread: a read-only field whose text follows `text` without a React render. */
+function StreamText({ text, chars, align }: { text: SharedValue<string>; chars: number; align: 'left' | 'center' }) {
+  // `text` is TextInput's native prop; it is not in the component's props type.
+  const props = useAnimatedProps(() => ({ text: text.value, defaultValue: text.value }) as object);
+  return (
+    <AnimatedTextInput
+      editable={false}
+      pointerEvents="none"
+      accessible={false}
+      allowFontScaling={false}
+      caretHidden
+      scrollEnabled={false}
+      animatedProps={props}
+      style={[mono, { color: colors.live, width: chars * MONO_CHAR, height: mono.lineHeight, padding: 0, textAlign: align }]}
+    />
+  );
+}
+
+/** The most characters a parameter's value can take, live values in the MIDI scale included. */
+const widest = new Map<string, number>();
+function widestValue(d: ParameterDefinition): number {
+  let n = widest.get(d.id);
+  if (n === undefined) {
+    const texts: string[] = [];
+    const add = (range: [number, number] | null, text: (raw: number) => string) => {
+      if (range) for (let raw = range[0]; raw <= range[1]; raw++) texts.push(text(raw));
+    };
+    add(d.storedRange, raw => formatValue(raw, d));
+    // A live value is shown in the MIDI scale only when the scales differ (LiveChange.formatted).
+    if (!(d.nrpnRange && sameRange(d.nrpnRange, d.storedRange) && isMapped(d))) add(d.nrpnRange, raw => `NRPN ${raw}`);
+    n = Math.max(1, ...texts.map(t => t.length));
+    widest.set(d.id, n);
+  }
+  return n;
 }
 
 function spoken(id: string, v: ReturnType<typeof useValue>, label: string) {
@@ -211,7 +299,17 @@ const markText = { position: 'absolute' as const, fontFamily: fonts.silkscreenSe
 
 function KnobControl({ control, size, width }: { control: Extract<PanelControl, { kind: 'knob' }>; size: number; width: number }) {
   const v = useValue(control.id);
+  const { values } = useContext(Panel);
   const pos = knobPosition(v.d, v.raw);
+  // Each value of a knob turned on the Take 5 goes straight to the UI thread: the pointer turns and the text changes
+  // without a React render. -1 is a value the knob cannot place.
+  const follow = useSharedValue(-1);
+  const text = useSharedValue(v.text);
+  useEffect(() => { text.set(v.text); }, [text, v.text]);
+  useLiveStream(control.id, change => {
+    follow.set(knobPosition(v.d, change.storedRaw)?.value ?? -1);
+    text.set(change.formatted);
+  });
   const ghost = v.isLive ? knobPosition(v.d, v.oldRaw)?.value ?? null : undefined;
   // Oscillator Shape knobs carry the waveforms they morph through, as printed on the panel: sine at the start,
   // sawtooth upper left, wide pulse upper right, narrow pulse at the end.
@@ -220,12 +318,12 @@ function KnobControl({ control, size, width }: { control: Extract<PanelControl, 
   const marks = MARKS[control.id];
   const knob = marks ? (
     <View style={{ width: size, height: size }}>
-      <Knob size={size} position={pos?.value ?? null} ghost={ghost} />
-      {marks.top ? <RNText style={[markText, { top: -12, left: 0, right: 0, textAlign: 'center' }]}>{marks.top}</RNText> : null}
-      <RNText style={[markText, { top: size - 9, right: size - 2 }]}>{marks.start}</RNText>
-      <RNText style={[markText, { top: size - 9, left: size - 2 }]}>{marks.end}</RNText>
+      <Knob size={size} position={pos?.value ?? null} ghost={ghost} follow={follow} />
+      {marks.top ? <Printed style={[markText, { top: -12, left: 0, right: 0, textAlign: 'center' }]}>{marks.top}</Printed> : null}
+      <Printed style={[markText, { top: size - 9, right: size - 2 }]}>{marks.start}</Printed>
+      <Printed style={[markText, { top: size - 9, left: size - 2 }]}>{marks.end}</Printed>
     </View>
-  ) : <Knob size={size} position={pos?.value ?? null} ghost={ghost} ring={!!control.large} />;
+  ) : <Knob size={size} position={pos?.value ?? null} ghost={ghost} ring={!!control.large} follow={follow} />;
   return (
     <Pressed id={control.id} label={spoken(control.id, v, control.label)} style={{ width: control.large ? 110 : Math.max(width, isShape ? size + 34 : 0), alignItems: 'center', gap: 3 }}>
       <View style={v.dimmed ? { opacity: 0.3 } : null}>
@@ -239,9 +337,10 @@ function KnobControl({ control, size, width }: { control: Extract<PanelControl, 
           </View>
         ) : knob}
       </View>
-      <Silk text={control.label} size={control.large ? 13 : 12} />
-      {role !== undefined ? <RNText style={oledSmall} numberOfLines={1}>{role?.toUpperCase() ?? ' '}</RNText> : null}
-      <Value id={control.id} />
+      {/* Without the value line, the label carries the candidate mark. */}
+      <Unconfirmed candidate={!values && v.candidate}><Silk text={control.label} size={control.large ? 13 : 12} /></Unconfirmed>
+      {role !== undefined ? <Printed style={oledSmall} numberOfLines={1}>{role?.toUpperCase() ?? ' '}</Printed> : null}
+      {values ? <Value id={control.id} stream={text} /> : null}
     </Pressed>
   );
 }
@@ -265,13 +364,14 @@ const oledSmall = {
 
 function OctaveControl({ control, width }: { control: PanelControl; width: number }) {
   const v = useValue(control.id);
+  const { values } = useContext(Panel);
   const range = v.d.storedRange;
   const index = v.raw !== null && range ? v.raw - range[0] : null;
   return (
     <Pressed id={control.id} label={spoken(control.id, v, `${v.d.name}`)} style={{ width, alignItems: 'center', gap: 2 }}>
       <View style={v.dimmed ? { opacity: 0.3 } : null}><Encoder index={index} /></View>
-      <Silk text={control.label} />
-      <Value id={control.id} />
+      <Unconfirmed candidate={!values && v.candidate}><Silk text={control.label} /></Unconfirmed>
+      {values ? <Value id={control.id} /> : null}
     </Pressed>
   );
 }
@@ -292,6 +392,7 @@ function LED({ lit, color = panel.led }: { lit: boolean; color?: string }) {
 
 function ToggleControl({ control, box, width }: { control: PanelControl; box: number; width: number }) {
   const v = useValue(control.id);
+  const { values } = useContext(Panel);
   // Only 1 is On; any other value is unknown and draws neither lit nor plainly off.
   const unknown = v.raw !== 0 && v.raw !== 1;
   return (
@@ -299,7 +400,7 @@ function ToggleControl({ control, box, width }: { control: PanelControl; box: nu
       {/* Close to the module's keys in size, so a lone button holds its column between rows of knobs. */}
       <View style={[{ height: box, justifyContent: 'center' }, (v.dimmed || unknown) && { opacity: 0.3 }]}><LitButton lit={v.raw === 1} width={40} height={26} /></View>
       <Unconfirmed candidate={v.candidate}><Silk text={control.label} /></Unconfirmed>
-      <View style={{ height: 14 }} />
+      <View style={{ height: values ? 14 : 0 }} />
     </Pressed>
   );
 }
@@ -332,7 +433,7 @@ function ShapeChoice({ control }: { control: PanelControl }) {
               <LED lit={i === v.raw} />
               {LFO_GLYPHS[l] ? (
                 <Svg width={14} height={11} viewBox="0 0 14 11"><Path d={LFO_GLYPHS[l]} fill="none" stroke={panel.silkscreen} strokeWidth={1.3} strokeLinejoin="round" strokeLinecap="round" /></Svg>
-              ) : <RNText style={{ fontFamily: fonts.silkscreenSemibold, fontSize: 11, color: panel.silkscreen }}>{l}</RNText>}
+              ) : <Printed style={{ fontFamily: fonts.silkscreenSemibold, fontSize: 11, color: panel.silkscreen }}>{l}</Printed>}
             </View>
           ))}
         </View>
@@ -341,22 +442,26 @@ function ShapeChoice({ control }: { control: PanelControl }) {
   );
 }
 
-/** The effect type on a small screen; fixed width, sized for "Rotating Speaker", so switching type moves nothing. */
+/** A value on a small screen: the effect type, sized for "Rotating Speaker" so switching type moves nothing, or a number. */
 function TypeReadout({ control, box }: { control: PanelControl; box: number }) {
   const v = useValue(control.id);
+  const { values } = useContext(Panel);
+  // The effect type names need the width; a number needs only a few characters.
+  const glass = control.id === 'fx.type' ? 128 : 56;
   return (
-    <Pressed id={control.id} label={spoken(control.id, v, 'Effect type')} style={{ width: 136, flexShrink: 0, alignItems: 'center', gap: 3 }}>
+    <Pressed id={control.id} label={spoken(control.id, v, control.id === 'fx.type' ? 'Effect type' : control.label)} style={{ width: glass + 8, flexShrink: 0, alignItems: 'center', gap: 3 }}>
       <View style={{ height: box, justifyContent: 'center' }}>
-        <View style={{ width: 128, paddingVertical: 3, borderRadius: 2, backgroundColor: panel.glass }}>
-          <RNText numberOfLines={1} style={{
+        <View style={{ width: glass, paddingVertical: 3, borderRadius: 2, backgroundColor: panel.glass }}>
+          <Printed numberOfLines={1} style={{
             textAlign: 'center', fontFamily: fonts.oled, fontSize: 14, lineHeight: 17, color: v.isLive ? colors.live : panel.oledName,
             textShadowColor: panel.oledNameGlow, textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 },
-          }}>{v.text}</RNText>
+          }}>{v.text}</Printed>
         </View>
       </View>
       <Unconfirmed candidate={v.candidate}><Silk text={control.label} /></Unconfirmed>
-      {/* The role line and value slot of the knobs beside it, so the labels share a baseline. */}
-      <View style={{ height: 13 + 3 + 14 }} />
+      {/* The slot below the label of the controls beside it, so the labels share a baseline: the effect type sits
+          among knobs with a role line and a value, the unison readouts among buttons. */}
+      <View style={{ height: (control.id === 'fx.type' ? 13 + 3 : 0) + (values ? 14 : 0) }} />
     </Pressed>
   );
 }
@@ -487,7 +592,7 @@ function Envelopes() {
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {ENV_DESTINATIONS[n].map((dest, i) => {
           const lit = i === litDestination(n, routing.raw);
-          const text = <RNText style={{ fontFamily: fonts.silkscreenSemibold, fontSize: 11, lineHeight: 13, color: routing.isLive && lit ? colors.live : panel.silkscreen }}>{dest}</RNText>;
+          const text = <Printed style={{ fontFamily: fonts.silkscreenSemibold, fontSize: 11, lineHeight: 13, color: routing.isLive && lit ? colors.live : panel.silkscreen }}>{dest}</Printed>;
           // Every label gets the same 2 pt above and below, whether or not the dotted underline takes the space below,
           // so the lit one doesn't sit higher. The LED rises 2 pt to the middle of the capitals, which ride high in
           // Saira's line box.
@@ -515,10 +620,8 @@ function Envelopes() {
             </View>
           </View>
         ))}
-        <Pressed id="env.routing" label="Env routing" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 }}>
-          <LitButton lit={false} />
-          <Silk text="Env routing" inline />
-        </Pressed>
+        {/* No Env Routing key: on the Take 5 it only steps through the routings and never lights, so it shows nothing
+            the destination LEDs above don't. */}
       </View>
     </VoiceCard>
   );
@@ -555,28 +658,28 @@ function Modulation() {
   const router = useTabRouter();
   const routes = ghost ? [] : patch.modulationRoutes.filter(r => r.isActive);
   const total = patch.modulationRoutes.length;
-  const right = <RNText style={{ fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{ghost ? '—' : `${routes.length} of ${total}`}</RNText>;
+  const right = <Printed style={{ fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{ghost ? '—' : `${routes.length} of ${total}`}</Printed>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Modulation, ${routes.length} of ${total} slots active`} onPress={() => { tapHaptic(); router.push('modulation', { src: source }); }} style={{ flexGrow: 1 }}>
       <DarkCard title="Modulation" right={right}>
         <View>
           {routes.map(r => (
             <View key={r.slot} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 36, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: '#FFFFFF12' }}>
-              <RNText style={{ width: 16, fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{String(r.slot)}</RNText>
+              <Printed style={{ width: 16, fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{String(r.slot)}</Printed>
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 }}>
                 <View style={{ flexShrink: 1 }}><Silk text={r.sourceName()} /></View>
                 <Svg width={18} height={8} viewBox="0 0 18 8"><Path d="M0 4H16M12 1L16 4L12 7" fill="none" stroke="#C5C6CF" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" /></Svg>
                 <View style={{ flexShrink: 1 }}><Silk text={r.destinationName()} /></View>
               </View>
               <AmountBar amount={r.amount} />
-              <RNText style={{ width: 34, textAlign: 'right', fontFamily: fonts.mono, fontSize: 12, color: panel.value }}>
+              <Printed style={{ width: 34, textAlign: 'right', fontFamily: fonts.mono, fontSize: 12, color: panel.value }}>
                 {r.amount === null ? '?' : r.amount > 0 ? `+${r.amount}` : String(r.amount)}
-              </RNText>
+              </Printed>
             </View>
           ))}
-          <RNText style={{ paddingTop: 10, paddingHorizontal: 4, fontSize: 12, color: panel.muted }}>
+          <Printed style={{ paddingTop: 10, paddingHorizontal: 4, fontSize: 12, color: panel.muted }}>
             {ghost ? '—' : routes.length === total ? 'No empty slots' : `${total - routes.length} empty slots`}
-          </RNText>
+          </Printed>
         </View>
       </DarkCard>
     </Pressable>

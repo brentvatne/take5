@@ -16,6 +16,17 @@ const HIDDEN_SECTIONS_KEY = 'take5.hiddenPanelSections';
 /** Panel sections hidden until the user turns them on in Settings. */
 const DEFAULT_HIDDEN_SECTIONS = ['clock', 'arp'];
 
+const KNOB_VALUES_KEY = 'take5.knobValuesShown';
+
+/** Whether the panel prints each knob's value under it; on unless turned off in Settings. */
+function storedKnobValuesShown(): boolean {
+  try {
+    return Storage.getItemSync(KNOB_VALUES_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 function storedHiddenSections(): Set<string> {
   try {
     const stored = Storage.getItemSync(HIDDEN_SECTIONS_KEY);
@@ -48,6 +59,7 @@ class AppModel {
   message: string | null = opened.problem;
   /** Panel section ids not drawn in the Panel view. */
   hiddenSections = storedHiddenSections();
+  knobValuesShown = storedKnobValuesShown();
   /** The library entry saved from (or opened as) a patch, by `CapturedPatch.id`. */
   private savedAs: { capturedId: string; storedId: string } | null = null;
   private version = 0;
@@ -127,6 +139,12 @@ class AppModel {
     this.setMessage(reports.join('\n'));
   }
 
+  setKnobValuesShown(shown: boolean) {
+    this.knobValuesShown = shown;
+    Storage.setItemSync(KNOB_VALUES_KEY, String(shown));
+    this.changed();
+  }
+
   setSectionHidden(id: string, hidden: boolean) {
     const next = new Set(this.hiddenSections);
     if (hidden) next.add(id); else next.delete(id);
@@ -170,6 +188,13 @@ export const app = new AppModel();
 export function useApp() {
   useSyncExternalStore(app.subscribe, app.getVersion);
   return app;
+}
+
+const unsubscribed = () => () => {};
+
+/** Re-renders on every change, as useApp does, but only while `active`: for views that show live changes as they come. */
+export function useAppWhile(active: boolean) {
+  useSyncExternalStore(active ? app.subscribe : unsubscribed, () => (active ? app.getVersion() : 0));
 }
 
 /**

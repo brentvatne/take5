@@ -3,6 +3,7 @@ import { font } from '@expo/ui/swift-ui/modifiers';
 import { sectionTitle } from '../core/export';
 import type { ParameterValue, Patch } from '../core/patch';
 import { bundledSchema, unclaimedOffsets } from '../core/schema';
+import { useAppWhile } from '../app-model';
 import type { CapturedPatch, LiveState } from '../session/live';
 import { PanelView } from './panel';
 import { ConfidenceMark, CutoffBar, EnvelopeGraph, LFOSummary, mono, NavRow, ParameterRow, RouteRow, secondary } from './parts';
@@ -17,6 +18,7 @@ export type PatchView = 'panel' | 'changes' | 'overview' | 'all';
 export function PatchInspector({ captured, live, source, query, view }: {
   captured: CapturedPatch; live: LiveState | null; source: PatchSourceId; query: string; view: PatchView;
 }) {
+  useAppWhile(!!live);
   const patch = captured.patch;
   if (query) return <SearchResults patch={patch} live={live} source={source} query={query} />;
   switch (view) {

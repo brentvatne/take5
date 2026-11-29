@@ -1,7 +1,7 @@
 import { RNHostView } from '@expo/ui/swift-ui';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId } from 'react';
 import { View } from 'react-native';
-import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { knobPosition } from '../core/panel';
 import type { ParameterDefinition } from '../core/schema';
@@ -17,28 +17,32 @@ function point(c: number, r: number, angle: number) {
 
 /**
  * Turns to `fraction` (0–1 of the sweep) like a knob being turned: from the bottom of its travel when it first appears
- * (a patch loading), and from where it was when the value changes. A value that changes again within 600 ms is a knob
- * being turned on the Take 5, sending a stream of values: the pointer then follows each one in 90 ms, so it keeps up
- * rather than trailing behind a new half-second sweep for every value. Still under Reduce Motion.
+ * (a patch loading), and from where it was when the value changes. A `live` value comes from a knob being turned on the
+ * Take 5, a stream of values: the pointer follows each in 60 ms, about the gap between them, so it keeps pace with the
+ * hand instead of sweeping after it. Still under Reduce Motion.
  */
-function useTurn(fraction: number) {
+function useTurn(fraction: number, live: boolean, follow?: SharedValue<number>) {
   const reduceMotion = useReducedMotion();
   const degrees = useSharedValue(reduceMotion ? -135 + 270 * fraction : -135);
-  const lastChange = useRef(0);
   useEffect(() => {
     const target = -135 + 270 * fraction;
-    const now = Date.now();
-    const streaming = now - lastChange.current < 600;
-    lastChange.current = now;
     degrees.value = reduceMotion ? target
-      : withTiming(target, streaming ? { duration: 90, easing: Easing.out(Easing.quad) } : { duration: 520, easing: Easing.out(Easing.cubic) });
-  }, [degrees, fraction, reduceMotion]);
+      : withTiming(target, live ? { duration: 60, easing: Easing.out(Easing.quad) } : { duration: 520, easing: Easing.out(Easing.cubic) });
+  }, [degrees, fraction, live, reduceMotion]);
+  // Values streamed between renders turn the pointer on the UI thread; -1 is a value the knob cannot place.
+  useAnimatedReaction(() => follow?.value ?? -1, (next, previous) => {
+    if (next < 0 || next === previous || previous === null) return;
+    const target = -135 + 270 * next;
+    degrees.set(reduceMotion ? target : withTiming(target, { duration: 60, easing: Easing.out(Easing.quad) }));
+  }, [follow, reduceMotion]);
   return useAnimatedStyle(() => ({ transform: [{ rotate: `${degrees.value}deg` }] }));
 }
 
 /** A pointer drawn at 12 o'clock on a layer the size of the knob, rotated about its centre. */
-function Pointer({ size, fraction, children }: { size: number; fraction: number; children: React.ReactNode }) {
-  const style = useTurn(fraction);
+function Pointer({ size, fraction, live, follow, children }: {
+  size: number; fraction: number; live: boolean; follow?: SharedValue<number>; children: React.ReactNode;
+}) {
+  const style = useTurn(fraction, live, follow);
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size }, style]}>
       <Svg width={size} height={size}>{children}</Svg>
@@ -52,11 +56,11 @@ function Pointer({ size, fraction, children }: { size: number; fraction: number;
  * Cutoff knob, drawn like the app icon. A null position draws a dashed outline with no pointer, so an unknown value never
  * looks like zero. Without `ticks` (list rows) only the knob itself is drawn.
  */
-export function Knob({ size, position, ghost, ring = false, ticks = true }: {
-  size: number; position: number | null; ghost?: number | null; ring?: boolean; ticks?: boolean;
+export function Knob({ size, position, ghost, ring = false, ticks = true, follow }: {
+  size: number; position: number | null; ghost?: number | null; ring?: boolean; ticks?: boolean; follow?: SharedValue<number>;
 }) {
   const gradient = `k${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  if (ring) return <CutoffKnob size={size} position={position} ghost={ghost} id={gradient} />;
+  if (ring) return <CutoffKnob size={size} position={position} ghost={ghost} id={gradient} follow={follow} />;
   const c = size / 2;
   const body = ticks ? c * 0.66 : c - 0.5, cap = body * 0.62;
   const tickColor = ring ? colors.cutoff : panel.tick;
@@ -91,7 +95,7 @@ export function Knob({ size, position, ghost, ring = false, ticks = true }: {
         // Drawn pointing up; the layer turns it.
         const p = pointer(0.5);
         return (
-          <Pointer size={size} fraction={position}>
+          <Pointer size={size} fraction={position} live={ghost !== undefined} follow={follow}>
             <Line x1={p.capFrom.x} y1={p.capFrom.y} x2={p.capTo.x} y2={p.capTo.y} stroke={panel.pointerOnCap} strokeWidth={round(width)} strokeLinecap="round" />
             <Line x1={p.from.x} y1={p.from.y} x2={p.to.x} y2={p.to.y} stroke="#FFFFFF" strokeWidth={round(width)} strokeLinecap="round" />
           </Pointer>
@@ -105,7 +109,7 @@ export function Knob({ size, position, ghost, ring = false, ticks = true }: {
  * The Cutoff knob, drawn like the app icon: orange ticks outside an orange ring, a shaded black body and grey cap, and
  * a short grey indicator stub at the cap's edge.
  */
-function CutoffKnob({ size, position, ghost, id }: { size: number; position: number | null; ghost?: number | null; id: string }) {
+function CutoffKnob({ size, position, ghost, id, follow }: { size: number; position: number | null; ghost?: number | null; id: string; follow?: SharedValue<number> }) {
   const c = size / 2;
   // Proportions measured from assets/icon.png, scaled so the ticks' outer ends touch the edge.
   const body = c * 0.62, cap = c * 0.395, stroke = round(size * 0.037);
@@ -149,7 +153,7 @@ function CutoffKnob({ size, position, ghost, id }: { size: number; position: num
         // The stub starts at the cap's edge, so it can turn on a layer above the cap.
         const p = { from: point(c, cap * 1.02, 0), to: point(c, cap * 1.25, 0) };
         return (
-          <Pointer size={size} fraction={position}>
+          <Pointer size={size} fraction={position} live={ghost !== undefined} follow={follow}>
             <Line x1={p.from.x} y1={p.from.y} x2={p.to.x} y2={p.to.y} stroke={panel.knobCap} strokeWidth={stroke} strokeLinecap="round" />
           </Pointer>
         );

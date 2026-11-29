@@ -26,6 +26,7 @@ export type PanelSection = {
 
 const knob = (id: string, label: string, large = false): PanelControl => ({ kind: 'knob', id, label, large });
 const toggle = (id: string, label: string): PanelControl => ({ kind: 'toggle', id, label });
+const readout = (id: string, label: string): PanelControl => ({ kind: 'text', id, label });
 
 export const panelSections: PanelSection[] = [
   {
@@ -80,7 +81,7 @@ export const panelSections: PanelSection[] = [
   {
     id: 'effect', title: 'Effect',
     rows: [
-      { controls: [toggle('fx.on', 'On'), { kind: 'text', id: 'fx.type', label: 'Type' }, toggle('fx.sync', 'Clk sync')] },
+      { controls: [toggle('fx.on', 'On'), readout('fx.type', 'Type'), toggle('fx.sync', 'Clk sync')] },
       { controls: [knob('fx.time', 'Time'), knob('fx.mix', 'Depth/Mix'), knob('fx.misc', 'Fbk/Misc')] },
     ],
   },
@@ -94,7 +95,11 @@ export const panelSections: PanelSection[] = [
   },
   {
     id: 'character', title: 'Character',
-    rows: [{ controls: [knob('character.overdrive', 'Overdrive'), knob('character.vintage', 'Vintage'), knob('osc1.glideRate', 'Glide rate'), toggle('glide.on', 'Glide')] }],
+    rows: [
+      { controls: [knob('character.overdrive', 'Overdrive'), knob('character.vintage', 'Vintage'), knob('osc1.glideRate', 'Glide rate')] },
+      // Unison sits beside Glide, as on the panel's bottom row; voice count and detune are set in the Take 5's menu.
+      { controls: [toggle('glide.on', 'Glide'), toggle('unison.on', 'Unison'), readout('unison.voices', 'Voices'), readout('unison.detune', 'Detune')] },
+    ],
   },
 ];
 
