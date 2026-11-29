@@ -190,6 +190,17 @@ describe('Live parameter state', () => {
     expect(live.inferredPatch.raw('osc2.octave')).toBeNull();
   });
 
+  test('Modulation routes follow slot changes since the read', async () => {
+    const { session, transport } = await makeSession();
+    const captured = await session.captureEditBuffer();
+    expect(captured.patch.modulationRoutes[0].sourceName()).toBe('Pressure');
+    transport.turn(parameterById('mod1.source')!, 9);
+    expect(await waitUntil(() => session.live?.currentRaw('mod1.source') === 9)).toBe(true);
+    const live = session.live!;
+    expect(captured.patch.routesWith(id => live.currentRaw(id))[0].sourceName()).toBe('Mod Wheel');
+    expect(captured.patch.modulationRoutes[0].sourceName()).toBe('Pressure');
+  });
+
   test('Program change invalidates live state', async () => {
     const { session, transport } = await makeSession();
     session.rereadDelay = 60_000;

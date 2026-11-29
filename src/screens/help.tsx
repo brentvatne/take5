@@ -30,7 +30,7 @@ export default function HelpSheet() {
   const { captured, live } = usePatchSource(src ?? 'current');
   const patch = captured?.patch;
   if (patch && slot && part) {
-    const route = patch.modulationRoutes.find(r => r.slot === Number(slot));
+    const route = (live ? patch.routesWith(id => live.currentRaw(id)) : patch.modulationRoutes).find(r => r.slot === Number(slot));
     const value = patch.value(`mod${slot}.${part}`);
     if (route && value) {
       const d = value.definition;
@@ -41,7 +41,7 @@ export default function HelpSheet() {
       const destinations = bundledSchema.enums.modDestination;
       const uncertain = part === 'destination' && n !== null && !!destinations && enumIsUncertain(destinations, n);
       const poly = part === 'source' && n !== null ? isPolyphonicSource(n) : null;
-      const text = n === null ? 'Unavailable in this read.'
+      const text = n === null ? (live?.changes.has(d.id) ? 'Changed on the Take 5 since the read, to a value the app cannot convert yet.' : 'Unavailable in this read.')
         : part === 'source' ? sourceBehaviour(n)
           : [destinationEffect(n), uncertain ? 'The guide lists more destinations than the Take 5 has, so this name is not confirmed.' : null].filter(Boolean).join(' ');
       return (
