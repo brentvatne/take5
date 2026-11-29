@@ -54,8 +54,7 @@ shot() { n=$((n + 1)); name=$(printf '%02d-%s' "$n" "$1"); "$AD" screenshot "$OU
 "$AD" wait text "Load a sample patch" 20000 >/dev/null 2>&1 || fail "empty patch screen"
 shot empty
 tapid loadSample
-shot sample-sheet
-taplabel Close
+shot sample
 
 # The simulated Take 5 drives the rest: it answers Read Sound and turns knobs.
 tab "Settings"

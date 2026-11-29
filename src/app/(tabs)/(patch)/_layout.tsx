@@ -7,7 +7,6 @@ export default function Layout() {
   return (
     <Stack screenOptions={stackOptions}>
       <Stack.Screen name="help" options={helpSheetOptions} />
-      <Stack.Screen name="samples" options={helpSheetOptions} />
     </Stack>
   );
 }
