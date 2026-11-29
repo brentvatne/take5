@@ -264,6 +264,41 @@ describe('Live parameter state', () => {
     expect(Object.keys(checks).sort()).toEqual(['filter.cutoff', 'osc1.shape']);
   });
 
+  test('A check read follows the knobs and changes nothing the screen shows', async () => {
+    const { session, transport } = await makeSession();
+    session.checkDelay = 30;
+    const events: { name: string; attributes: Record<string, unknown> }[] = [];
+    session.onEvent = (name, attributes) => events.push({ name, attributes });
+    const shown = await session.captureEditBuffer();
+    let capturing = false;
+    session.subscribe(() => { capturing ||= session.isCapturing; });
+    const checks = () => events.filter(e => e.name === 'read.live_check').map(e => e.attributes);
+    transport.turn(parameterById('filter.cutoff')!, 640);
+    expect(await waitUntil(() => checks().length === 1)).toBe(true);
+    expect(checks()[0]).toMatchObject({ parameter: 'filter.cutoff', matched: true, before: 180, after: 640 });
+    expect(events.some(e => e.name === 'read.finished' && e.attributes.trigger === 'check')).toBe(true);
+    expect(session.current).toBe(shown);
+    expect(session.live?.currentRaw('filter.cutoff')).toBe(640);
+    expect(capturing).toBe(false);
+    // The next check compares with this one, so only the newly turned knob is reported.
+    transport.turn(parameterById('mixer.noise')!, 1);
+    expect(await waitUntil(() => checks().length === 2)).toBe(true);
+    expect(checks()[1]).toMatchObject({ parameter: 'mixer.noise', matched: true, after: 1 });
+  });
+
+  test('A read during a check read replaces it', async () => {
+    const { session, transport } = await makeSession(behaviour({ latencyMs: 150 }), 2000);
+    session.checkDelay = 10;
+    await session.captureEditBuffer();
+    transport.turn(parameterById('filter.cutoff')!, 640);
+    const requests = () => session.log.filter(e => e.direction === 'Out' && e.summary === requestLabel(Requests.editBuffer)).length;
+    expect(await waitUntil(() => requests() === 2)).toBe(true);
+    const read = await session.captureEditBuffer();
+    expect(read.patch.raw('filter.cutoff')).toBe(640);
+    expect(session.current).toBe(read);
+    expect(session.lastError).toBeNull();
+  });
+
   test('Unknown NRPNs appear in diagnostics', async () => {
     const { session, transport } = await makeSession();
     await session.captureEditBuffer();

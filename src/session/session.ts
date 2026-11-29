@@ -70,7 +70,11 @@ type Pending = {
   /** Replies whose first packet arrived before this belong to an earlier request. */
   requestedAt: number;
   timer: ReturnType<typeof setTimeout>;
+  /** A check read: in the background, compared with the knob changes, never shown. */
+  check: boolean;
 };
+
+type ReadTrigger = 'user' | 'programChange' | 'check';
 
 /**
  * Connection, capture and live state for one Take 5. A plain class: React reads it with
@@ -100,6 +104,11 @@ export class PatchSession {
    * on the Take 5 sends both, and turning the program knob sends a burst; one read follows the burst.
    */
   rereadDelay = 300;
+  /**
+   * How long after the last knob change to make a check read: a read in the background that the screen never shows,
+   * compared with the knob changes so the events show which NRPN numbers and scales are wrong.
+   */
+  checkDelay = 1500;
   /** Receives events worth counting across devices: slow messages, data the schema does not expect, and reads. */
   onEvent: ((name: string, attributes: EventAttributes) => void) | null = null;
 
@@ -120,6 +129,9 @@ export class PatchSession {
   /** Milliseconds from each recent message's arrival at Core MIDI to the app handling it, newest last. */
   private delays: number[] = [];
   private rereadTimer: ReturnType<typeof setTimeout> | null = null;
+  private checkTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The last check read and when it was requested; later checks compare with it, not with the read shown. */
+  private checked: { patch: Patch; at: number } | null = null;
   /** Keys of events sent once per launch, such as one unknown NRPN number. */
   private reported = new Set<string>();
   private lastSlowReport = 0;
@@ -225,6 +237,7 @@ export class PatchSession {
     this.identity = null;
     this.unansweredRequests = [];
     this.cancelReread();
+    this.cancelCheck();
     this.failPending(new CaptureError('connectionLost'));
     this.invalidateLive(StaleReason.disconnected);
     this.changed();
@@ -244,20 +257,28 @@ export class PatchSession {
 
   /** Requests the edit buffer and waits for the matching response from the connected source. */
   captureEditBuffer(trigger: 'user' | 'programChange' = 'user'): Promise<CapturedPatch> {
-    const t = this.transport;
-    if (!t || !isConnected(this.connection)) return Promise.reject(new CaptureError('notConnected'));
+    if (!this.transport || !isConnected(this.connection)) return Promise.reject(new CaptureError('notConnected'));
+    // A check read gives way to a read that shows. Its reply, if it still comes, answers an earlier request and is ignored.
+    if (this.pending?.check) this.fail(this.pending.id, new CaptureError('cancelled'));
     if (this.pending) return Promise.reject(new CaptureError('busy'));
-    // A read the user asks for replaces the automatic one.
+    // A read the user asks for replaces the automatic ones.
     this.cancelReread();
+    this.cancelCheck();
     this.isCapturing = true;
     this.changed();
+    return this.request(trigger);
+  }
+
+  private request(trigger: ReadTrigger): Promise<CapturedPatch> {
+    const t = this.transport!;
+    const check = trigger === 'check';
     const id = ++this.nextCaptureID;
     const timeout = this.timeout;
     const promise = new Promise<CapturedPatch>((resolve, reject) => {
       // Registered before the request goes out, so a fast reply cannot be missed.
       // The deadline runs from registration, not from when `send` returns.
       const timer = setTimeout(() => this.fail(id, new CaptureError('timedOut', timeout)), timeout);
-      this.pending = { id, resolve, reject, requestedAt: Date.now(), timer };
+      this.pending = { id, resolve, reject, requestedAt: Date.now(), timer, check };
       void (async () => {
         this.unansweredRequests.push(Date.now());
         try {
@@ -296,6 +317,26 @@ export class PatchSession {
     }, this.rereadDelay);
   }
 
+  /** Makes a check read once the knobs have been still for `checkDelay`, after any read already running. */
+  private scheduleCheck() {
+    this.cancelCheck();
+    this.checkTimer = setTimeout(() => {
+      this.checkTimer = null;
+      if (!isConnected(this.connection) || !this.live) return;
+      if (this.pending) {
+        this.scheduleCheck();
+        return;
+      }
+      // A failed check changes nothing the user sees; read.failed reports it.
+      this.request('check').catch(() => {});
+    }, this.checkDelay);
+  }
+
+  private cancelCheck() {
+    if (this.checkTimer !== null) clearTimeout(this.checkTimer);
+    this.checkTimer = null;
+  }
+
   private cancelReread() {
     if (this.rereadTimer !== null) clearTimeout(this.rereadTimer);
     this.rereadTimer = null;
@@ -315,9 +356,13 @@ export class PatchSession {
     if (!p || p.id !== id) return;
     clearTimeout(p.timer);
     this.pending = null;
-    this.isCapturing = false;
-    this.lastError = error.message;
-    this.record('Error', 'Status', `Read failed: ${error.message}`);
+    if (p.check) {
+      this.record('Info', 'Status', `Check read stopped: ${error.message}`);
+    } else {
+      this.isCapturing = false;
+      this.lastError = error.message;
+      this.record('Error', 'Status', `Read failed: ${error.message}`);
+    }
     p.reject(error);
   }
 
@@ -329,6 +374,11 @@ export class PatchSession {
     clearTimeout(p.timer);
     this.pending = null;
     if (this.live) this.checkLive(this.live, captured);
+    if (p.check) {
+      this.checked = { patch: captured.patch, at: p.requestedAt };
+      p.resolve(captured);
+      return;
+    }
     this.setCurrent(captured, true);
     this.isCapturing = false;
     this.changed();
@@ -336,15 +386,17 @@ export class PatchSession {
   }
 
   /**
-   * Compares a read with what the knob changes since the previous read predicted, so data from real hardware shows
-   * which NRPN numbers and scales are wrong: a change whose value the read does not confirm, a change on an unknown
-   * scale (shown as "NRPN x") with the stored value it stands for, or a stored value that changed with no NRPN.
+   * Compares a read with what the knob changes since the previous read or check predicted, so data from real hardware
+   * shows which NRPN numbers and scales are wrong: a change whose value the read does not confirm, a change on an
+   * unknown scale (shown as "NRPN x") with the stored value it stands for, or a stored value that changed with no NRPN.
    */
   private checkLive(live: LiveState, captured: CapturedPatch) {
+    const since = this.checked ?? { patch: live.base.patch, at: -Infinity };
     for (const d of this.schema.parameters) {
       if (d.scope !== 'patch') continue;
-      const change = live.changes.get(d.id);
-      const before = live.base.patch.raw(d.id), after = captured.patch.raw(d.id);
+      const latest = live.changes.get(d.id);
+      const change = latest && latest.receivedAt >= since.at ? latest : undefined;
+      const before = since.patch.raw(d.id), after = captured.patch.raw(d.id);
       if (!change && before === after) continue;
       const expected = change ? live.currentRaw(d.id) : null;
       this.report('read.live_check', {
@@ -375,6 +427,7 @@ export class PatchSession {
   private setCurrent(captured: CapturedPatch, tracksLive: boolean) {
     this.current = captured;
     this.live = tracksLive ? new LiveState(captured) : null;
+    this.checked = null;
     this.staleReason = null;
   }
 
@@ -404,6 +457,7 @@ export class PatchSession {
         this.identity = null;
         this.unansweredRequests = [];
         this.cancelReread();
+        this.cancelCheck();
         this.record('Error', 'Status', event.reason);
         this.failPending(new CaptureError('connectionLost'));
         this.invalidateLive(StaleReason.connectionLost);
@@ -549,6 +603,7 @@ export class PatchSession {
         });
       }
       live.apply(new LiveChange(definition, value, stored, at));
+      this.scheduleCheck();
       if (this.staleReason === null) this.staleReason = 'Changed on the Take 5 since the read.';
     }
   }
