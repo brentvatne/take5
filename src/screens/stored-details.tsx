@@ -48,14 +48,14 @@ export default function StoredDetailsSheet() {
         </Pressable>
       </View>
       <Host style={{ flex: 1 }}>
-        <List modifiers={[listStyle('insetGrouped'), scrollContentBackground('hidden'), background(SHEET)]}>
+        <List modifiers={[listStyle('insetGrouped'), scrollContentBackground('hidden'), background(SHEET), tint(panel.led)]}>
           <Section>
             <TextField text={name} placeholder={stored.decodedName} onFocusChange={saveOnBlur} />
             <TextField text={tags} placeholder="Tags, comma separated" onFocusChange={saveOnBlur} />
             <TextField text={notes} placeholder="Notes" axis="vertical" onFocusChange={saveOnBlur} />
           </Section>
           <Section>
-            <Toggle label="Favorite" isOn={stored.favorite} onIsOnChange={favorite => app.library.update(stored.id, { favorite })} modifiers={[tint(panel.led)]} />
+            <Toggle label="Favorite" isOn={stored.favorite} onIsOnChange={favorite => app.library.update(stored.id, { favorite })} />
             <LabeledContent label={stored.capturedAt ? 'Read' : 'Added'}>
               <Text>{dateTime(stored.capturedAt ?? stored.createdAt)}</Text>
             </LabeledContent>

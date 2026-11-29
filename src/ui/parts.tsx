@@ -1,6 +1,6 @@
 import { Button, Capsule, Circle, HStack, Image, RNHostView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
-  accessibilityIdentifier, accessibilityLabel, background, font, listStyle, scrollContentBackground, foregroundStyle, frame, lineLimit, monospacedDigit, padding, strikethrough,
+  accessibilityIdentifier, accessibilityLabel, background, font, listStyle, scrollContentBackground, foregroundStyle, frame, lineLimit, monospacedDigit, padding, strikethrough, tint,
 } from '@expo/ui/swift-ui/modifiers';
 import type { ReactElement } from 'react';
 import { View } from 'react-native';
@@ -9,12 +9,12 @@ import type { EnvelopeSettings, ModulationRoute, ParameterValue, Patch } from '.
 import { confidenceLabel, type MappingConfidence } from '../core/schema';
 import type { LiveChange } from '../session/live';
 import { KnobGlyph } from './knob';
-import { colors, confidenceColor } from './theme';
+import { colors, confidenceColor, panel } from './theme';
 
 /** The secondary label colour. A hierarchical style would take the tint inside buttons, which SwiftUI's NavigationLink labels do not. */
 export const secondary = foregroundStyle(colors.secondary);
-/** Every list in the app: inset grouped, on the app's background. */
-export const appList = [listStyle('insetGrouped'), scrollContentBackground('hidden'), background(colors.grouped)];
+/** Every list in the app: inset grouped, on the app's background, with switches and buttons in the LED red. */
+export const appList = [listStyle('insetGrouped'), scrollContentBackground('hidden'), background(colors.grouped), tint(panel.led)];
 
 /** Monospaced numbers, as `.font(.system(.subheadline, design: .monospaced)).monospacedDigit()`. */
 export const mono = [font({ textStyle: 'subheadline', design: 'monospaced' }), monospacedDigit()];

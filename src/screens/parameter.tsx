@@ -5,7 +5,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { bundledSchema, confidenceLabel } from '../core/schema';
 import { appList, ConfidenceMark, mono, secondary } from '../ui/parts';
 import { usePatchSource } from '../ui/patch-source';
-import { colors } from '../ui/theme';
+import { panel } from '../ui/theme';
 
 const range = (r: number[] | null) => (r ? `${r[0]}–${r[1]}` : null);
 
@@ -49,7 +49,7 @@ export default function ParameterScreen() {
                   <Text modifiers={[...mono, secondary, frame({ width: 32, alignment: 'trailing' })]}>{String(i)}</Text>
                   <Text>{label}</Text>
                   <Spacer />
-                  {i === value.raw ? <Image systemName="checkmark" color={colors.accent} /> : null}
+                  {i === value.raw ? <Image systemName="checkmark" color={panel.led} /> : null}
                 </HStack>
               ))}
               <Text modifiers={[font({ textStyle: 'caption' }), secondary]}>{e.note}</Text>
