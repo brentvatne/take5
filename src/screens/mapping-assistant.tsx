@@ -9,7 +9,7 @@ import { bundledSchema, patchParameters } from '../core/schema';
 import type { CapturedPatch } from '../session/live';
 import { isConnected } from '../session/session';
 import { shareFile } from '../ui/exports';
-import { appList, secondary } from '../ui/parts';
+import { appList, secondary, StepRow } from '../ui/parts';
 import { colors } from '../ui/theme';
 
 type Record = {
@@ -70,10 +70,14 @@ export default function MappingAssistant() {
       <Stack.Screen options={{ title: 'Mapping assistant' }} />
       <Host style={{ flex: 1 }}>
         <List modifiers={appList}>
-          <Section>
-            <Text modifiers={[font({ textStyle: 'callout' })]}>
-              1. Load an initialized patch on the Take 5. 2. Pick a parameter. 3. Read a baseline. 4. Change only that parameter on the Take 5. 5. Read again. Repeat at minimum, middle and maximum.
-            </Text>
+          <Section footer={<Text>Repeat at the minimum, middle and maximum.</Text>}>
+            {[
+              'Load an initialized patch on the Take 5.',
+              'Pick a parameter below.',
+              'Read a baseline.',
+              'Change only that parameter on the Take 5.',
+              'Read again.',
+            ].map((step, i) => <StepRow key={step} n={i + 1}>{step}</StepRow>)}
             {session.isSimulated ? <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle(colors.candidate)]}>Connected to the simulator: results are not hardware evidence.</Text> : null}
           </Section>
           <Section title="Parameter">

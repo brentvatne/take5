@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 import { jsonPatch, markdownPatch } from '../core/export';
 import type { CapturedPatch, LiveState } from '../session/live';
+import { showToast } from './toast';
 
 export const safeFileName = (s: string) => s.replace(/[^\p{L}\p{N}-]/gu, '_').replace(/^_+|_+$/g, '') || 'patch';
 
@@ -18,9 +19,10 @@ export async function shareFile(name: string, content: string | number[], mimeTy
 
 export async function copyMarkdown(captured: CapturedPatch, displayName: string | null = null, live: LiveState | null = null) {
   await Clipboard.setStringAsync(markdownPatch(captured.patch, captured.exportContext(displayName)));
-  Alert.alert('Copied', live && live.changes.size > 0
-    ? 'Changes made on the Take 5 since the read are not in a plain patch export. Read Sound again for an exact copy.'
-    : 'Paste it into any document or assistant.');
+  // A warning the reader must see stays an alert; a plain copy only needs a passing confirmation.
+  if (live && live.changes.size > 0) {
+    Alert.alert('Copied', 'Changes made on the Take 5 since the read are not in a plain patch export. Read Sound again for an exact copy.');
+  } else showToast('Copied');
 }
 
 export async function copyLiveMarkdown(live: LiveState) {

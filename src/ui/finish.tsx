@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { pullGlow, useLitStyle } from './motion';
 import { panel } from './theme';
 
@@ -9,29 +9,19 @@ const svgId = (id: string) => `f${id.replace(/[^a-zA-Z0-9]/g, '')}`;
 
 /** Satin metal lit from above: lighter at the top centre, falling off to the edges. */
 const SATIN = {
-  voice: { top: '#5C5E68', mid: panel.voiceCard, edge: '#45474F', highlight: '#FFFFFF1F' },
+  voice: { top: '#474A54', mid: panel.voiceCard, edge: '#33353C', highlight: '#FFFFFF1A' },
   dark: { top: '#34353B', mid: panel.darkCard, edge: '#25262A', highlight: '#FFFFFF17' },
 } as const;
-
-/**
- * The colour at the top of a hanging surface, for anything that continues it upward (the module's overscroll), so the
- * two meet without a seam.
- */
-export const satinTop = (tone: keyof typeof SATIN) => SATIN[tone].top;
 
 /**
  * A panel surface: light from above, a fine highlight along its edge and a shadow beneath, so a card reads as a plate
  * on the panel instead of a flat fill. `corners` sets which corners are rounded.
  *
- * A `hanging` surface runs off the top of the screen (the module): its light falls straight down from the top edge, in
- * a vertical gradient that starts at `satinTop`, and it has no top highlight, so it continues seamlessly into whatever
- * extends it upward. Others are lit from the top centre in a radial gradient.
- *
- * The gradient is drawn at the measured size and redrawn when the size changes; percentage sizes kept the first
- * layout's height, leaving a seam when the module grew to fit its keys.
+ * The gradient is drawn at the measured size and redrawn when the size changes; percentage sizes keep the first
+ * layout's height when a card grows.
  */
-export function Satin({ tone, style, corners, hanging = false, children }: {
-  tone: keyof typeof SATIN; style?: ViewStyle; corners: ViewStyle; hanging?: boolean; children: ReactNode;
+export function Satin({ tone, style, corners, children }: {
+  tone: keyof typeof SATIN; style?: ViewStyle; corners: ViewStyle; children: ReactNode;
 }) {
   const id = svgId(useId());
   const c = SATIN[tone];
@@ -48,18 +38,11 @@ export function Satin({ tone, style, corners, hanging = false, children }: {
         {size.height > 0 ? (
           <Svg width={size.width} height={size.height}>
             <Defs>
-              {hanging ? (
-                <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={c.top} />
-                  <Stop offset="1" stopColor={c.mid} />
-                </LinearGradient>
-              ) : (
-                <RadialGradient id={id} cx="50%" cy="0%" rx="120%" ry="80%" fx="50%" fy="0%">
-                  <Stop offset="0" stopColor={c.top} />
-                  <Stop offset="0.55" stopColor={c.mid} />
-                  <Stop offset="1" stopColor={c.edge} />
-                </RadialGradient>
-              )}
+              <RadialGradient id={id} cx="50%" cy="0%" rx="120%" ry="80%" fx="50%" fy="0%">
+                <Stop offset="0" stopColor={c.top} />
+                <Stop offset="0.55" stopColor={c.mid} />
+                <Stop offset="1" stopColor={c.edge} />
+              </RadialGradient>
             </Defs>
             <Rect width={size.width} height={size.height} fill={`url(#${id})`} />
           </Svg>
@@ -68,17 +51,25 @@ export function Satin({ tone, style, corners, hanging = false, children }: {
       {children}
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, corners, { borderWidth: 1, borderColor: '#FFFFFF0A', borderTopColor: hanging ? 'transparent' : c.highlight }, hanging && { borderTopWidth: 0 }]}
+        style={[StyleSheet.absoluteFill, corners, { borderWidth: 1, borderColor: '#FFFFFF0A', borderTopColor: c.highlight }]}
       />
     </View>
   );
 }
 
 /**
- * A panel key with a translucent red cap. Unlit, the cap is dark with a red cast; lit, it glows from a hot centre and
+ * A panel key. Unlit, it is the panel's grey rubber, moulded with a fine grid; lit, it glows red from a hot centre and
  * breathes. The light fades in and out rather than switching. Pulling the Patch screen's panel down drives a lit cap
  * past its full brightness: its centre runs hotter and a wider halo spreads around it.
  */
+/** The rubber's moulded grid: lines 3 pt apart inside a plain 4 pt border. */
+function grid(width: number, height: number) {
+  let d = '';
+  for (let x = 4; x <= width - 4; x += 3) d += `M${x} 4V${height - 5}`;
+  for (let y = 4; y <= height - 5; y += 3) d += `M4 ${y}H${width - 4}`;
+  return d;
+}
+
 export function LitButton({ lit, width = 30, height = 22 }: { lit: boolean; width?: number; height?: number }) {
   const id = svgId(useId());
   const litStyle = useLitStyle(lit);
@@ -91,11 +82,12 @@ export function LitButton({ lit, width = 30, height = 22 }: { lit: boolean; widt
         <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
           <Defs>
             <LinearGradient id={`${id}u`} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#4D3231" />
-              <Stop offset="1" stopColor="#352221" />
+              <Stop offset="0" stopColor="#5E5E63" />
+              <Stop offset="1" stopColor="#47474C" />
             </LinearGradient>
           </Defs>
           <Rect width="100%" height="100%" fill={`url(#${id}u)`} />
+          <Path d={grid(width, height)} stroke="#00000040" strokeWidth={0.6} />
         </Svg>
         <View style={{ position: 'absolute', top: 0, left: 2, right: 2, height: 1, backgroundColor: '#FFFFFF24' }} />
         {bevel}

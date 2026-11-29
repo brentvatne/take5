@@ -41,14 +41,14 @@ export const panelSections: PanelSection[] = [
   {
     id: 'mixer', title: 'Mixer',
     rows: [
-      { controls: [knob('mixer.osc1', 'Osc 1'), knob('mixer.sub', 'Sub')] },
+      { controls: [knob('mixer.osc1', 'Osc 1'), knob('mixer.sub', 'Osc 1 Sub')] },
       { controls: [knob('mixer.osc2', 'Osc 2'), knob('mixer.noise', 'Noise')] },
       { controls: [toggle('osc.fm', 'FM 2→1')] },
     ],
   },
   {
     id: 'filter', title: 'Filter',
-    rows: [{ controls: [knob('filter.resonance', 'Reso'), knob('filter.drive', 'Drive'), knob('filter.cutoff', 'Cutoff', true)] }],
+    rows: [{ controls: [knob('filter.resonance', 'Resonance'), knob('filter.drive', 'Drive'), knob('filter.cutoff', 'Cutoff', true)] }],
   },
   {
     id: 'envelopes', title: 'Envelopes', caption: 'env.routing',

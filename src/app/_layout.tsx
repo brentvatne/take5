@@ -3,6 +3,7 @@ import { colors } from '@/ui/theme';
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
 import { app, useApp } from '@/app-model';
+import { ToastHost } from '@/ui/toast';
 
 /** The app is dark only; navigation bars and titles follow. */
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.grouped } };
@@ -17,6 +18,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
       </Stack>
+      <ToastHost />
     </ThemeProvider>
   );
 }

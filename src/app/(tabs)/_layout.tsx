@@ -4,7 +4,7 @@ import { panel } from '@/ui/theme';
 /** The app opens on the Patch tab. */
 export const unstable_settings = { initialRouteName: '(patch)' };
 
-/** Patch, Library, MIDI and Settings, each its own stack. The selected tab lights in the panel's LED red; the bar shrinks while scrolling down (iOS 26). */
+/** Patch, Library and Settings, each its own stack. The selected tab lights in the panel's LED red; the bar shrinks while scrolling down (iOS 26). */
 export default function TabsLayout() {
   return (
     <NativeTabs iconColor={{ selected: panel.led }} labelStyle={{ selected: { color: panel.led } }} minimizeBehavior="onScrollDown">
@@ -16,10 +16,6 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="(library)">
         <NativeTabs.Trigger.Label>Library</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="archivebox.fill" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="(midi)">
-        <NativeTabs.Trigger.Label>MIDI</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="point.3.filled.connected.trianglepath.dotted" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(settings)">
         <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>

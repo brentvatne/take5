@@ -10,6 +10,9 @@ import { usePatchSource } from '../ui/patch-source';
 
 type Grouping = 'slot' | 'source' | 'destination';
 
+/** A slot with no source and no destination. Slots with an unknown value are listed, never folded in here. */
+const isEmpty = (r: ModulationRoute) => r.source === 0 && r.destination === 0;
+
 export default function ModulationScreen() {
   const { src } = useLocalSearchParams<{ src: string }>();
   const { captured } = usePatchSource(src ?? 'current');
@@ -19,6 +22,7 @@ export default function ModulationScreen() {
   const patch = captured.patch;
   const routes = patch.modulationRoutes;
   const active = routes.filter(r => r.isActive);
+  const empty = routes.filter(isEmpty).length;
   const keyed = new Map<string, ModulationRoute[]>();
   for (const r of active) {
     const key = grouping === 'source' ? r.sourceName() : r.destinationName();
@@ -40,7 +44,10 @@ export default function ModulationScreen() {
             </Picker>
           </Section>
           {grouping === 'slot' ? (
-            <Section title={`${active.length} of 16 active`}>{routes.map(item)}</Section>
+            <Section title={`${active.length} of 16 active`}>
+              {routes.filter(r => !isEmpty(r)).map(item)}
+              {empty > 0 ? <Text modifiers={[secondary]}>{empty === 1 ? '1 empty slot' : `${empty} empty slots`}</Text> : null}
+            </Section>
           ) : (
             <>
               {[...keyed.keys()].sort().map(key => <Section key={key} title={key}>{keyed.get(key)!.map(item)}</Section>)}

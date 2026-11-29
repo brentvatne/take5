@@ -6,6 +6,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { app } from '../app-model';
 import { hexDump, hexString } from '../core/hex';
+import { showToast } from '../ui/toast';
 
 export default function HexSheet() {
   const { entry } = useLocalSearchParams<{ entry: string }>();
@@ -18,7 +19,7 @@ export default function HexSheet() {
       <Stack.Screen options={{ title: e?.summary ?? 'Message' }} />
       {e ? (
         <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Button icon="doc.on.doc" accessibilityLabel="Copy hex" onPress={() => { void Clipboard.setStringAsync(hexString(e.bytes)); }} />
+          <Stack.Toolbar.Button icon="doc.on.doc" accessibilityLabel="Copy hex" onPress={() => { void Clipboard.setStringAsync(hexString(e.bytes)).then(() => showToast('Copied')); }} />
         </Stack.Toolbar>
       ) : null}
       <Host style={{ flex: 1 }}>

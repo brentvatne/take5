@@ -58,8 +58,8 @@ shot sample-sheet
 taplabel Close
 
 # The simulated Take 5 drives the rest: it answers Read Sound and turns knobs.
-tab "MIDI"
-tap "Use simulated Take 5"
+tab "Settings"
+tap "Use a simulated Take 5"
 tab "Patch"
 "$AD" wait text "Synth Saw Bass" 20000 >/dev/null 2>&1 || fail "demo read"
 sleep 1
@@ -113,10 +113,16 @@ shot saved
 tapid panelView
 
 
-tab "MIDI"
-shot midi
+tab "Settings"
+top
+shot settings-connected
+# A slow pan brings the Diagnostics row under the connection steps into view.
+"$AD" gesture pan 200 650 0 -350 900 >/dev/null 2>&1 || true
+settle
+tapid diagnostics
+shot diagnostics
 reveal "Simulator"
-shot midi-simulator
+shot diagnostics-simulator
 # The program picker. SwiftUI exposes it as its value and opens from anywhere in the row; @expo/ui exposes
 # "Program, <value>" and opens from the value at the trailing edge, so tap near the right end of its frame.
 midy() { "$AD" get attrs 'label="Program, Synth Saw Bass"' 2>/dev/null | python3 -c 'import json,sys; r=json.load(sys.stdin)["rect"]; print(int(r["y"] + r["height"] / 2))'; }
@@ -140,8 +146,9 @@ else
   tap "Synth Saw Bass"
 fi
 tap "Synth Glass Pad"
-reveal "Edit buffer dump"
-shot midi-log
+reveal "Request → dump"
+shot diagnostics-log
+goback; settle
 tab "Patch"
 top
 tapid readSound
@@ -162,9 +169,9 @@ settle
 # Export lives on a saved patch's screen.
 taplabel Export
 shot export-menu
-tap "Copy Patch as Markdown"
-shot copied-alert
-tap "OK"
+# The confirmation closes by itself, so it is captured without waiting for the screen to settle.
+"$AD" find text "Copy Patch as Markdown" click --first >/dev/null 2>&1 || fail "tap Copy Patch as Markdown"
+shot copied
 goback; settle
 tap "Compare"
 tap "Synth Saw Bass"

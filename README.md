@@ -15,7 +15,7 @@ bun install
 bunx expo run:ios
 ```
 
-The app opens on the Patch screen. Choose **Connect Take 5** for hardware or **Load a sample patch** to try it without one; **MIDI → Use simulated Take 5** runs the simulator, and the Library imports `.syx` files.
+The app opens on the Patch screen. Choose **Connect Take 5** for hardware or **Load a sample patch** to try it without one; **Settings → Use a simulated Take 5** runs the simulator, and the Library imports `.syx` files.
 
 ```sh
 # Decoder, transport, simulator, session and library tests (the Core MIDI module is not covered)

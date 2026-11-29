@@ -13,7 +13,7 @@ import { SimulatedTake5 } from '../midi/simulated';
 import { isConnected } from '../session/session';
 import { pullGlow, selectionHaptic, tapHaptic } from '../ui/motion';
 import { isPhoneLandscape, OledScreen } from '../ui/oled';
-import { LitButton, Satin, satinTop } from '../ui/finish';
+import { LitButton } from '../ui/finish';
 import { isWideLayout, PanelCards } from '../ui/panel';
 import { appList } from '../ui/parts';
 import { PatchInspector } from '../ui/patch-inspector';
@@ -133,8 +133,8 @@ function EdgeShadow({ offset }: { offset: SharedValue<number> }) {
 }
 
 /**
- * The top of the panel: a dark section from the screen's top edge, holding the display and its keys. On a phone on
- * its side they share a row. The keys appear once there is a patch.
+ * The top of the Patch screen: the display and its keys, straight on the background. On a phone on its side they
+ * share a row. The keys appear once there is a patch.
  */
 function PanelModule({ view, choose, pull = 'idle', pulled }: { view: View2; choose: (v: View2) => void; pull?: Pull; pulled?: SharedValue<number> }) {
   const { session } = useApp();
@@ -147,18 +147,15 @@ function PanelModule({ view, choose, pull = 'idle', pulled }: { view: View2; cho
   const inner = width - insets.left - insets.right - 2 * side;
   const screen = <OledScreen width={landscape && keys ? inner - 4 * 72 - 16 : inner} pull={pull} pulled={pulled} />;
   return (
-    <Satin tone="dark" hanging corners={{ borderBottomLeftRadius: 18, borderBottomRightRadius: 18 }} style={{
+    <View style={{
       gap: 14, paddingLeft: insets.left + side, paddingRight: insets.right + side,
-      // The module hangs from the top edge, behind the status bar (and on iPad the floating tab bar, which the top
-      // inset already includes).
-      paddingTop: insets.top + (wide ? side : 4), paddingBottom: keys ? 14 : side,
+      // Below the status bar (and on iPad the floating tab bar, which the top inset already includes).
+      paddingTop: insets.top + (wide ? side : 4), paddingBottom: keys ? 4 : 0,
     }}>
-      {/* Pulling down stretches the panel: this block continues its top colour above the screen's edge. */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -800, height: 800, backgroundColor: satinTop('dark') }} />
       {landscape ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>{screen}{keys}</View>
       ) : <>{screen}{keys}</>}
-    </Satin>
+    </View>
   );
 }
 
@@ -227,7 +224,7 @@ function EmptyState() {
         {connected ? (
           <Pill primary label="Read Sound" id="emptyRead" onPress={() => { void app.capture(); }} />
         ) : (
-          <Pill primary label="Connect Take 5" id="emptyConnect" onPress={() => { void app.startHardware().then(found => { if (!found) router.navigate('/midi'); }); }} />
+          <Pill primary label="Connect Take 5" id="emptyConnect" onPress={() => { void app.startHardware().then(found => { if (!found) router.navigate('/settings'); }); }} />
         )}
         <Pill label="Load a sample patch" id="loadSample" onPress={() => router.push('/(tabs)/(patch)/samples')} />
       </View>

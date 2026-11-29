@@ -5,8 +5,9 @@ import { Stack } from 'expo-router';
 import { app, useApp } from '../app-model';
 import { panelSections } from '../core/panel';
 import { bundledSchema, CONFIDENCES, confidenceLabel, patchParameters } from '../core/schema';
-import { appList, ConfidenceMark, NavRow, secondary } from '../ui/parts';
+import { appList, ConfidenceMark, NavRow, secondary, StepRow } from '../ui/parts';
 import { useTabRouter } from '../ui/patch-source';
+import { ConnectionCard } from './connection-card';
 
 export default function SettingsScreen() {
   const { session, hiddenSections } = useApp();
@@ -18,18 +19,25 @@ export default function SettingsScreen() {
       <Stack.Screen options={{ title: 'Settings' }} />
       <Host style={{ flex: 1 }}>
         <List modifiers={appList}>
+          <ConnectionCard />
           <Section
             title="Connecting a Take 5"
-            footer={<Text>{"Connect the Take 5's USB port directly to the iPhone or iPad with a data cable. MIDI Param Send = NRPN enables live updates when you turn knobs. MIDI Param Receive is not needed: this app never writes to the synthesizer."}</Text>}
+            footer={<Text>MIDI Param Receive is not needed: this app never writes to the synthesizer.</Text>}
           >
-            <Text>On the Take 5, press GLOBALS and set:</Text>
-            <LabeledContent label="MIDI Sysex">{value('On')}</LabeledContent>
-            <LabeledContent label="MIDI Sysex Cable">{value('USB')}</LabeledContent>
-            <LabeledContent label="MIDI Out Select">{value('USB or All')}</LabeledContent>
-            <LabeledContent label="MIDI Param Send">{value('NRPN')}</LabeledContent>
+            {[
+              'On the Take 5, press GLOBALS.',
+              'Set MIDI Sysex to On.',
+              'Set MIDI Sysex Cable to USB.',
+              'Set MIDI Out Select to USB or All.',
+              'Set MIDI Param Send to NRPN, so knob turns show live.',
+              "Connect the Take 5's USB port straight to the iPhone or iPad with a data cable.",
+            ].map((step, i) => <StepRow key={step} n={i + 1}>{step}</StepRow>)}
           </Section>
           <Section title="Reading">
             <Stepper label={`Timeout ${Math.round(session.timeout / 1000)} s`} value={Math.round(session.timeout / 1000)} min={1} max={30} step={1} onValueChange={s => session.setTimeoutMs(s * 1000)} />
+          </Section>
+          <Section>
+            <NavRow label="Diagnostics" id="diagnostics" onPress={() => router.push('diagnostics')} />
           </Section>
           <Section title="Panel sections" footer={<Text>Hidden sections still appear in List and All.</Text>}>
             {panelSections.map(s => (

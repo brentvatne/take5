@@ -9,7 +9,7 @@ export type PatchSourceId = 'current' | string;
 /** The tab group the screen is in, so detail screens push onto the same tab's stack. */
 export function useTabRouter() {
   const segments = useSegments() as string[];
-  const group = segments.find(s => s === '(patch)' || s === '(library)' || s === '(midi)' || s === '(settings)') ?? '(patch)';
+  const group = segments.find(s => s === '(patch)' || s === '(library)' || s === '(settings)') ?? '(patch)';
   return {
     push(path: string, params: Record<string, string> = {}) {
       // Detail screens exist in both the Patch and Library stacks; the Library copies are prefixed so URLs stay unique.

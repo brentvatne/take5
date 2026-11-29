@@ -182,6 +182,17 @@ const Glyph = ({ d, style }: { d: string; style: ViewStyle }) => (
   </Svg>
 );
 
+/**
+ * Words printed around a knob on the panel: at the top (centre) and at the start and end of its turn. Noise's centre
+ * mark is left out: the value of the knob above it sits there.
+ */
+const MARKS: Record<string, { top?: string; start: string; end: string }> = {
+  'osc1.fine': { top: '0', start: '−', end: '+' },
+  'osc2.fine': { top: '0', start: '−', end: '+' },
+  'mixer.noise': { start: 'pink', end: 'white' },
+};
+const markText = { position: 'absolute' as const, fontFamily: fonts.silkscreenSemibold, fontSize: 9, lineHeight: 11, color: panel.silkscreen };
+
 function KnobControl({ control, size, width }: { control: Extract<PanelControl, { kind: 'knob' }>; size: number; width: number }) {
   const v = useValue(control.id);
   const pos = knobPosition(v.d, v.raw);
@@ -190,7 +201,15 @@ function KnobControl({ control, size, width }: { control: Extract<PanelControl, 
   // sawtooth upper left, wide pulse upper right, narrow pulse at the end.
   const isShape = /^osc\d\.shape$/.test(control.id);
   const role = effectRole(control.id);
-  const knob = <Knob size={size} position={pos?.value ?? null} ghost={ghost} ring={!!control.large} />;
+  const marks = MARKS[control.id];
+  const knob = marks ? (
+    <View style={{ width: size, height: size }}>
+      <Knob size={size} position={pos?.value ?? null} ghost={ghost} />
+      {marks.top ? <RNText style={[markText, { top: -12, left: 0, right: 0, textAlign: 'center' }]}>{marks.top}</RNText> : null}
+      <RNText style={[markText, { top: size - 9, right: size - 2 }]}>{marks.start}</RNText>
+      <RNText style={[markText, { top: size - 9, left: size - 2 }]}>{marks.end}</RNText>
+    </View>
+  ) : <Knob size={size} position={pos?.value ?? null} ghost={ghost} ring={!!control.large} />;
   return (
     <Pressed id={control.id} label={spoken(control.id, v, control.label)} style={{ width: control.large ? 110 : Math.max(width, isShape ? size + 34 : 0), alignItems: 'center', gap: 3 }}>
       <View style={v.dimmed ? { opacity: 0.3 } : null}>
@@ -260,7 +279,8 @@ function ToggleControl({ control, box, width }: { control: PanelControl; box: nu
   const unknown = v.raw !== 0 && v.raw !== 1;
   return (
     <Pressed id={control.id} label={spoken(control.id, v, control.label)} style={{ width, alignItems: 'center', gap: 3 }}>
-      <View style={[{ height: box, justifyContent: 'center' }, (v.dimmed || unknown) && { opacity: 0.3 }]}><LitButton lit={v.raw === 1} /></View>
+      {/* Close to the module's keys in size, so a lone button holds its column between rows of knobs. */}
+      <View style={[{ height: box, justifyContent: 'center' }, (v.dimmed || unknown) && { opacity: 0.3 }]}><LitButton lit={v.raw === 1} width={40} height={26} /></View>
       <Unconfirmed candidate={v.candidate}><Silk text={control.label} /></Unconfirmed>
       <View style={{ height: 14 }} />
     </Pressed>
@@ -359,10 +379,11 @@ const Column = ({ children }: { children: ReactNode }) => <View style={{ alignIt
 
 function Oscillators() {
   // Every control sits in a cell of the same height, bottom-aligned, so Octave, Pitch and Shape line up across each
-  // row; Sync sits in its own column, centred between the two rows, as on the panel.
+  // row; Sync sits in its own column, centred between the two rows, as on the panel. The column is only as wide as
+  // its label, and the width left over spreads Octave and Pitch, so Sync doesn't sit in a gap of its own.
   const cell = (child: ReactNode) => <View style={{ height: 100, justifyContent: 'flex-end' }}>{child}</View>;
   const row = (n: number) => (
-    <View key={n} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+    <View key={n} style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
       <View style={{ width: 18, height: 80, alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ transform: [{ rotate: '-90deg' }], width: 60, alignItems: 'center' }}><Silk text={`Osc ${n}`} size={13} /></View>
       </View>
@@ -372,9 +393,9 @@ function Oscillators() {
   );
   return (
     <VoiceCard title="Oscillators">
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ gap: 10 }}>{row(1)}{row(2)}</View>
-        <Control control={find('oscillators', 'osc.sync')} width={70} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ flex: 1, gap: 10 }}>{row(1)}{row(2)}</View>
+        <Control control={find('oscillators', 'osc.sync')} width={60} />
         <View style={{ gap: 10 }}>
           {cell(<Control control={find('oscillators', 'osc1.shape')} width={74} />)}
           {cell(<Control control={find('oscillators', 'osc2.shape')} width={74} />)}

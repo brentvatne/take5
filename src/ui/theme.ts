@@ -20,9 +20,11 @@ export const colors = {
 
 /** The front panel and its simulated OLED screen. */
 export const panel = {
-  voiceCard: '#4D4F58',
+  /** The voice sections' slate, a little lighter and bluer than the rest of the panel (from product photos). */
+  voiceCard: '#3C3E46',
   darkCard: '#2B2C31',
-  silkscreen: '#F4F4F6',
+  /** The panel's lettering: light grey, not white. */
+  silkscreen: '#E3E4EA',
   value: '#D9DAE0',
   /** The old value in an old→new pair, and other quiet text on a card. */
   muted: '#8E909B',
