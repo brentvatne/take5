@@ -58,7 +58,7 @@ export default function LibraryScreen() {
       </Stack.Toolbar>
       <Host style={{ flex: 1 }}>
         {patches.length === 0 ? (
-          <ContentUnavailableView title="No snapshots" systemImage="books.vertical" description="Save a captured patch or import a .syx file." />
+          <ContentUnavailableView title="No snapshots" systemImage="archivebox" description="Save a captured patch or import a .syx file." />
         ) : (
           <List modifiers={appList}>
             {comparing ? (

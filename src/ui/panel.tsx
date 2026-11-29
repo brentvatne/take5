@@ -420,10 +420,16 @@ function Envelopes() {
         {ENV_DESTINATIONS[n].map((dest, i) => {
           const lit = i === litDestination(n, routing.raw);
           const text = <RNText style={{ fontFamily: fonts.silkscreenSemibold, fontSize: 11, lineHeight: 13, color: routing.isLive && lit ? colors.live : panel.silkscreen }}>{dest}</RNText>;
+          // Every label gets the same 2 pt above and below, whether or not the dotted underline takes the space below,
+          // so the lit one doesn't sit higher. The LED rises 2 pt to the middle of the capitals, which ride high in
+          // Saira's line box.
+          const underlined = lit && routing.candidate;
           return (
             <View key={dest} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <LED lit={lit} />
-              {lit ? <Unconfirmed candidate={routing.candidate}>{text}</Unconfirmed> : text}
+              <View style={{ marginBottom: 4 }}><LED lit={lit} /></View>
+              <View style={{ paddingTop: 2, paddingBottom: underlined ? 0 : 2 }}>
+                {underlined ? <Unconfirmed candidate>{text}</Unconfirmed> : text}
+              </View>
             </View>
           );
         })}

@@ -1,7 +1,7 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance, type TextStyle } from 'react-native';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance, type TextStyle } from 'react-native';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { app, useApp, useLibrary } from '../app-model';
 import { panelLabel } from '../core/panel';
 import { formatValue } from '../core/patch';
@@ -35,9 +35,11 @@ const clock = (ms: number) => { const d = new Date(ms); return `${d.getHours()}:
  * The simulated OLED screen, set into the panel module at the head of the Patch screen. Page 1 is the patch: where it
  * came from, when it was read, its name, live changes and Library state. Page 2 is the scope: the last knob turned and
  * both envelopes. On a phone the pages swipe or flip on tap; on wide screens they sit side by side. `width` is the
- * space it fills, given rather than measured: measuring is unreliable inside a SwiftUI list row.
+ * space it fills, given rather than measured: measuring is unreliable inside a SwiftUI list row. `pulled` is how far
+ * the panel is pulled down, 0 to 1 at the point where letting go reads; the backlight swells with it.
  */
-export function OledScreen({ width: space, pull = 'idle' }: { width: number; pull?: Pull }) {
+export function OledScreen({ width: space, pull = 'idle', pulled }: { width: number; pull?: Pull; pulled?: SharedValue<number> }) {
+  const light = { pulled, armed: pull === 'armed' };
   const { session } = useApp();
   useLibrary();
   const { width, height } = useWindowDimensions();
@@ -45,26 +47,67 @@ export function OledScreen({ width: space, pull = 'idle' }: { width: number; pul
   if (isWideLayout(width, height)) {
     return (
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Glass width={(space - 12) / 2}><PatchPage page={0} paged={false} pull={pull} /></Glass>
-        <Glass width={(space - 12) / 2}>{current ? <ScopePage captured={current} live={session.live} page={1} paged={false} /> : <View />}</Glass>
+        <Glass width={(space - 12) / 2} {...light}><PatchPage page={0} paged={false} pull={pull} /></Glass>
+        <Glass width={(space - 12) / 2} {...light}>{current ? <ScopePage captured={current} live={session.live} page={1} paged={false} /> : <View />}</Glass>
       </View>
     );
   }
   // The glass's 1 pt border on each side.
   const pages = current ? <Pager width={space - 2} captured={current} live={session.live} patchPage={<PatchPage page={0} paged pull={pull} />} /> : <PatchPage page={0} paged={false} pull={pull} />;
-  if (isPhoneLandscape(width, height)) return <Glass width={space}>{pages}</Glass>;
-  return <Metrics.Provider value={COMPACT}><Glass width={space}>{pages}</Glass></Metrics.Provider>;
+  if (isPhoneLandscape(width, height)) return <Glass width={space} {...light}>{pages}</Glass>;
+  return <Metrics.Provider value={COMPACT}><Glass width={space} {...light}>{pages}</Glass></Metrics.Provider>;
 }
 
 /** A phone on its side: the screen and keys share a row so the panel keeps the height. */
 export const isPhoneLandscape = (width: number, height: number) => width > height && !isWideLayout(width, height);
 
 /** The display set into the panel: rounded, with an edge where it meets the panel. */
-function Glass({ width, children }: { width: number; children: ReactNode }) {
+function Glass({ width, pulled, armed, children }: { width: number; pulled?: SharedValue<number>; armed: boolean; children: ReactNode }) {
   const { height } = useContext(Metrics);
   return (
     <View style={{ width, height, backgroundColor: panel.glass, borderWidth: 1, borderColor: '#45464D', borderRadius: 8, overflow: 'hidden' }}>
       {children}
+      {pulled ? <Backlight width={width} height={height} pulled={pulled} armed={armed} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Pulling the panel down turns the screen's backlight up: a blue bloom swells from the centre of the glass as the
+ * pull nears the point where letting go reads, and on reaching it one bright scanline sweeps down, like the display
+ * refreshing. The bloom follows the finger, so it stays under Reduce Motion; the sweep doesn't.
+ */
+function Backlight({ width, height, pulled, armed }: { width: number; height: number; pulled: SharedValue<number>; armed: boolean }) {
+  const reduce = useReducedMotion();
+  const bloom = useAnimatedStyle(() => ({ opacity: pulled.value }));
+  // -1 before the first sweep; 0 to 1 down the glass.
+  const sweep = useSharedValue(-1);
+  useEffect(() => {
+    if (!armed || reduce) return;
+    sweep.value = 0;
+    sweep.value = withTiming(1, { duration: 520, easing: Easing.out(Easing.quad) });
+  }, [armed, reduce, sweep]);
+  const line = useAnimatedStyle(() => ({
+    opacity: sweep.value < 0 ? 0 : 1 - sweep.value,
+    transform: [{ translateY: Math.max(0, sweep.value) * height }],
+  }));
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, bloom]}>
+        <Svg width={width} height={height}>
+          <Defs>
+            <RadialGradient id="backlight" cx="50%" cy="50%" rx="60%" ry="75%">
+              <Stop offset="0" stopColor="#6FA8FF" stopOpacity={0.32} />
+              <Stop offset="1" stopColor="#6FA8FF" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect width={width} height={height} fill="url(#backlight)" />
+        </Svg>
+      </Animated.View>
+      <Animated.View style={[{
+        position: 'absolute', left: 0, right: 0, top: -1, height: 2, backgroundColor: panel.oledName,
+        shadowColor: '#6FA8FF', shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 },
+      }, line]} />
     </View>
   );
 }
@@ -148,6 +191,12 @@ function Page({ top, middle, bottom, size, page, paged, label }: {
 const field = (f: Field | null, size: number) =>
   f ? <Text numberOfLines={1} style={[fieldStyle(size), { flexShrink: 1 }, f.color ? { color: f.color } : null]}>{caps(f.text)}</Text> : <View />;
 
+/**
+ * The patch or state the screen last showed. The module is built again when the Patch screen switches between Panel
+ * and List, so a ref would forget it; the name fades in only when it differs.
+ */
+let lastShown: string | undefined;
+
 function PatchPage({ page, paged, pull = 'idle' }: { page: number; paged: boolean; pull?: Pull }) {
   const { session } = useApp();
   const current = session.current;
@@ -180,6 +229,9 @@ function PatchPage({ page, paged, pull = 'idle' }: { page: number; paged: boolea
   const reduceMotion = useReducedMotion();
   const name = session.isCapturing ? 'Reading…' : current ? current.patch.name : 'No patch';
   const label = [source.text, time?.text, name, ...bottom.map(f => f?.text)].filter(Boolean).join('. ');
+  const shown = current?.id ?? name;
+  const refreshed = lastShown !== undefined && lastShown !== shown;
+  useEffect(() => { lastShown = shown; }, [shown]);
   return (
     <Page
       size={15}
@@ -190,7 +242,7 @@ function PatchPage({ page, paged, pull = 'idle' }: { page: number; paged: boolea
       top={[field(source, 15), field(time, 15)]}
       middle={(
         // Keyed by what is shown, so a new patch or state fades in like the display refreshing.
-        <Animated.View key={current?.id ?? name} entering={reduceMotion ? undefined : FadeIn.duration(280)}>
+        <Animated.View key={shown} entering={reduceMotion || !refreshed ? undefined : FadeIn.duration(280)}>
           <Text
             numberOfLines={1}
             style={[

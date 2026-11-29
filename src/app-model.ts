@@ -8,7 +8,7 @@ import { SimulatedTake5, SimulatedTransport } from './midi/simulated';
 import { Patch } from './core/patch';
 import { CapturedPatch } from './session/live';
 import { PatchSession } from './session/session';
-import { capturedOf, PatchLibrary, type StoredPatch } from './storage/library';
+import { PatchLibrary, type StoredPatch } from './storage/library';
 
 export type Mode = 'none' | 'hardware' | 'demo';
 
@@ -154,21 +154,8 @@ class AppModel {
     this.session.show(new CapturedPatch(new Patch(dump), 'sample'));
   }
 
-  /** Shows a saved snapshot in the Patch tab. Returns false when it cannot be decoded. */
-  open(stored: StoredPatch): boolean {
-    const captured = capturedOf(stored);
-    if (!captured) {
-      this.setMessage('This snapshot could not be decoded.');
-      return false;
-    }
-    this.session.show(captured);
-    this.savedAs = { capturedId: captured.id, storedId: stored.id };
-    this.changed();
-    return true;
-  }
-
   /**
-   * Whether this read is in the Library: saved from it, or opened from it, and not deleted since. Save stores the
+   * Whether this read is in the Library: saved from it and not deleted since. Save stores the
    * patch as read, so later live changes are not in the saved copy.
    */
   isSaved(captured: CapturedPatch): boolean {

@@ -10,11 +10,6 @@ import { useTabRouter, type PatchSourceId } from './patch-source';
 
 export type PatchView = 'panel' | 'changes' | 'overview' | 'all';
 
-/** The views in the order menus and pickers list them. */
-export const PATCH_VIEWS: { id: PatchView; label: string }[] = [
-  { id: 'panel', label: 'Panel' }, { id: 'changes', label: 'Changes' }, { id: 'overview', label: 'List' }, { id: 'all', label: 'All Parameters' },
-];
-
 /**
  * The list contents for one patch, used for the current read and for saved snapshots so every source gets the
  * same view. The screen supplies the List, the view and the search query.
