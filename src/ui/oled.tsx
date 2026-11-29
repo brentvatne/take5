@@ -1,14 +1,15 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance, type TextStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type TextStyle } from 'react-native';
 import Animated, { FadeIn, interpolate, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { app, useApp, useLibrary } from '../app-model';
+import { useAppValue, useAppWhile, useLibrary } from '../app-model';
 import { panelLabel } from '../core/panel';
 import { formatValue } from '../core/patch';
-import type { CapturedPatch, LiveState } from '../session/live';
+import type { CapturedPatch, LiveChange, LiveState } from '../session/live';
 import { StaleReason } from '../session/session';
+import { Printed } from './finish';
 import { selectionHaptic } from './motion';
-import { isWideLayout } from './panel';
+import { isWideLayout, useLiveChange } from './panel';
 import { colors, fonts, panel } from './theme';
 
 /**
@@ -40,20 +41,19 @@ const clock = (ms: number) => { const d = new Date(ms); return `${d.getHours()}:
 export function OledScreen({ width: space, pulled, readable = false }: { width: number; pulled?: SharedValue<number>; readable?: boolean }) {
   // The fill along the bottom rule shows only when letting go would read.
   const progress = readable ? pulled : undefined;
-  const { session } = useApp();
-  useLibrary();
+  const current = useAppValue(a => a.session.current);
+  const live = useAppValue(a => a.session.live);
   const { width, height } = useWindowDimensions();
-  const current = session.current;
   if (isWideLayout(width, height)) {
     return (
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Glass width={(space - 12) / 2} pulled={pulled}><PatchPage page={0} paged={false} progress={progress} /></Glass>
-        <Glass width={(space - 12) / 2} pulled={pulled}>{current ? <ScopePage captured={current} live={session.live} page={1} paged={false} /> : <View />}</Glass>
+        <Glass width={(space - 12) / 2} pulled={pulled}>{current ? <ScopePage captured={current} live={live} page={1} paged={false} /> : <View />}</Glass>
       </View>
     );
   }
   // The glass's 1 pt border on each side.
-  const pages = current ? <Pager width={space - 2} captured={current} live={session.live} patchPage={<PatchPage page={0} paged progress={progress} />} /> : <PatchPage page={0} paged={false} progress={progress} />;
+  const pages = current ? <Pager width={space - 2} captured={current} live={live} patchPage={<PatchPage page={0} paged progress={progress} />} /> : <PatchPage page={0} paged={false} progress={progress} />;
   if (isPhoneLandscape(width, height)) return <Glass width={space} pulled={pulled}>{pages}</Glass>;
   return <Metrics.Provider value={COMPACT}><Glass width={space} pulled={pulled}>{pages}</Glass></Metrics.Provider>;
 }
@@ -189,7 +189,7 @@ function Page({ top, middle, bottom, size, page, paged, label, progress }: {
 }
 
 const field = (f: Field | null, size: number) =>
-  f ? <Text numberOfLines={1} style={[fieldStyle(size), { flexShrink: 1 }, f.color ? { color: f.color } : null]}>{caps(f.text)}</Text> : <View />;
+  f ? <Printed numberOfLines={1} style={[fieldStyle(size), { flexShrink: 1 }, f.color ? { color: f.color } : null]}>{caps(f.text)}</Printed> : <View />;
 
 /**
  * The patch or state the screen last showed. The module is built again when the Patch screen switches between Panel
@@ -198,26 +198,32 @@ const field = (f: Field | null, size: number) =>
 let lastShown: string | undefined;
 
 function PatchPage({ page, paged, progress }: { page: number; paged: boolean; progress?: SharedValue<number> }) {
-  const { session } = useApp();
-  const current = session.current;
-  const c = session.connection;
+  // Each value the page draws, so a MIDI message re-renders it only when one of them changes, such as the count of
+  // live changes.
+  useLibrary();
+  const current = useAppValue(a => a.session.current);
+  const c = useAppValue(a => a.session.connection);
+  const simulated = useAppValue(a => a.session.isSimulated);
+  const following = useAppValue(a => !!a.session.live);
+  const isCapturing = useAppValue(a => a.session.isCapturing);
+  const staleReason = useAppValue(a => a.session.staleReason);
+  const changes = useAppValue(a => a.session.live?.changes.size ?? 0);
+  const saved = useAppValue(a => (current ? a.isSaved(current) : false));
   const source: Field = c.kind === 'lost' ? { text: '! Connection lost', color: colors.error }
-    : session.isSimulated ? { text: 'Simulated' }
-      : c.kind === 'connected' ? { text: session.live ? 'Take 5 · Live' : 'Take 5 · USB' }
+    : simulated ? { text: 'Simulated' }
+      : c.kind === 'connected' ? { text: following ? 'Take 5 · Live' : 'Take 5 · USB' }
         : { text: 'Not connected' };
   // A bundled sample was never read from a synth, so it has no read time.
   const time: Field | null = !current ? null : current.origin === 'sample' ? { text: 'Sample' } : { text: `Read ${clock(current.capturedAt)}` };
   // Both mean the Take 5 may have loaded another program; selecting a preset sends Bank Select, then Program Change.
-  const stale = current && !session.live && (session.staleReason === StaleReason.programChange || session.staleReason === StaleReason.bankSelect)
+  const stale = current && !following && (staleReason === StaleReason.programChange || staleReason === StaleReason.bankSelect)
     ? '! Program changed' : null;
-  const changes = session.live?.changes.size ?? 0;
   let bottom: [Field | null, Field | null];
-  if (session.isCapturing) bottom = [{ text: 'Requesting edit buffer' }, null];
+  if (isCapturing) bottom = [{ text: 'Requesting edit buffer' }, null];
   else if (c.kind === 'lost') bottom = [{ text: c.reason }, null];
   else if (!current) bottom = [{ text: c.kind === 'connected' ? 'Tap Read Sound to start' : 'Open the demo or connect a Take 5' }, null];
   else if (stale) bottom = [{ text: stale, color: colors.live }, { text: 'Read again' }];
   else {
-    const saved = app.isSaved(current);
     bottom = [
       changes > 0 ? { text: `${changes} live ${changes === 1 ? 'change' : 'changes'}` } : null,
       saved ? { text: changes > 0 ? 'Snapshot saved' : 'Saved' } : null,
@@ -225,7 +231,7 @@ function PatchPage({ page, paged, progress }: { page: number; paged: boolean; pr
   }
   const { nameSize } = useContext(Metrics);
   const reduceMotion = useReducedMotion();
-  const name = session.isCapturing ? 'Reading…' : current ? current.patch.name : 'No patch';
+  const name = isCapturing ? 'Reading…' : current ? current.patch.name : 'No patch';
   const label = [source.text, time?.text, name, ...bottom.map(f => f?.text)].filter(Boolean).join('. ');
   const shown = current?.id ?? name;
   const refreshed = lastShown !== undefined && lastShown !== shown;
@@ -235,22 +241,22 @@ function PatchPage({ page, paged, progress }: { page: number; paged: boolean; pr
       size={15}
       page={page}
       // A status message (reading, connection lost) takes the whole band.
-      paged={paged && !session.isCapturing && c.kind !== 'lost'}
+      paged={paged && !isCapturing && c.kind !== 'lost'}
       label={label}
       progress={progress}
       top={[field(source, 15), field(time, 15)]}
       middle={(
         // Keyed by what is shown, so a new patch or state fades in like the display refreshing.
         <Animated.View key={shown} entering={reduceMotion || !refreshed ? undefined : FadeIn.duration(280)}>
-          <Text
+          <Printed
             numberOfLines={1}
             style={[
               { textAlign: 'center', fontFamily: fonts.oled, fontSize: nameSize, lineHeight: nameSize + 4, color: panel.oledName, ...glow(panel.oledNameGlow, 8) },
-              !current && !session.isCapturing && { opacity: 0.45 },
+              !current && !isCapturing && { opacity: 0.45 },
             ]}
           >
             {name}
-          </Text>
+          </Printed>
         </Animated.View>
       )}
       bottom={[field(bottom[0], 15), bottom[1] ? field(bottom[1], 15) : null]}
@@ -260,13 +266,28 @@ function PatchPage({ page, paged, progress }: { page: number; paged: boolean; pr
 
 const ROUTES = { 1: ['Filter', 'Aux'], 2: ['Amp', 'Filter+Amp', 'Filter+Gate'] } as const;
 
+/** The envelope settings and routing the scope draws. */
+const SCOPE_IDS = [1, 2].flatMap(n => ['attack', 'decay', 'sustain', 'release'].map(p => `env${n}.${p}`)).concat('env.routing');
+
+const latestChange = (live: LiveState) => {
+  let last: LiveChange | undefined;
+  for (const c of live.changes.values()) if (!last || c.receivedAt > last.receivedAt) last = c;
+  return last;
+};
+
+/**
+ * The scope renders when another knob becomes the last touched, when an envelope setting changes (the traces), and
+ * when a turn pauses (its spoken label). The last-touched value itself follows every message in LastTouched.
+ */
 function ScopePage({ captured, live, page, paged }: { captured: CapturedPatch; live: LiveState | null; page: number; paged: boolean }) {
+  const lastId = useAppValue(() => (live ? latestChange(live)?.id ?? null : null));
+  useAppValue(() => (live ? SCOPE_IDS.map(id => live.currentRaw(id)).join() : ''));
+  useLiveChange(live, lastId ?? '');
   const patch = captured.patch;
   const raw = (id: string) => (live ? live.currentRaw(id) : patch.raw(id));
-  const last = live ? [...live.changes.values()].sort((a, b) => b.receivedAt - a.receivedAt)[0] : undefined;
+  const last = live ? latestChange(live) : undefined;
   const lastLabel = last ? (panelLabel(last.id) ?? last.definition.name) : null;
-  const oldRaw = last ? patch.raw(last.id) : null;
-  const oldText = last && oldRaw !== null ? formatValue(oldRaw, last.definition) : '—';
+  const oldText = last ? previousText(patch, last) : '—';
   const routing = raw('env.routing');
   const route = (n: 1 | 2): Field => {
     const dest = routing === null ? null : n === 1 ? ROUTES[1][routing === 0 ? 0 : 1] : ROUTES[2][routing];
@@ -284,15 +305,28 @@ function ScopePage({ captured, live, page, paged }: { captured: CapturedPatch; l
       label={label}
       top={[
         field({ text: 'Last touched' }, 13),
-        last ? (
-          <Text numberOfLines={1} style={[fieldStyle(13), { color: panel.muted, flexShrink: 1 }]}>
-            {caps(`${lastLabel} ${oldText} → `)}<Text style={{ color: colors.live }}>{caps(last.formatted)}</Text>
-          </Text>
-        ) : field({ text: '—', color: panel.muted }, 13),
+        live ? <LastTouched live={live} patch={patch} /> : field({ text: '—', color: panel.muted }, 13),
       ]}
       middle={<Traces envelope={n => envelopeOf(n, raw)} base={n => envelopeOf(n, id => patch.raw(id))} />}
       bottom={[field(route(1), 13), field(route(2), 13)]}
     />
+  );
+}
+
+const previousText = (patch: CapturedPatch['patch'], change: LiveChange) => {
+  const raw = patch.raw(change.id);
+  return raw === null ? '—' : formatValue(raw, change.definition);
+};
+
+/** The last knob turned, its value as read and its value now; it renders on every live message, and only it does. */
+function LastTouched({ live, patch }: { live: LiveState; patch: CapturedPatch['patch'] }) {
+  useAppWhile(true);
+  const last = latestChange(live);
+  if (!last) return field({ text: '—', color: panel.muted }, 13);
+  return (
+    <Printed numberOfLines={1} style={[fieldStyle(13), { color: panel.muted, flexShrink: 1 }]}>
+      {caps(`${panelLabel(last.id) ?? last.definition.name} ${previousText(patch, last)} → `)}<Printed style={{ color: colors.live }}>{caps(last.formatted)}</Printed>
+    </Printed>
   );
 }
 

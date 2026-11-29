@@ -1,9 +1,16 @@
 import { useId, useState, type ReactNode } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type TextProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { pullGlow, useLitStyle } from './motion';
 import { panel } from './theme';
+
+/**
+ * Text printed on the panel or lit on its screens. It keeps its size at every text size setting, as the knobs and keys
+ * beside it do, so a label never outgrows its control and truncates. The List view and the controls' accessibility
+ * labels follow the reader's text size.
+ */
+export const Printed = (props: TextProps) => <Text allowFontScaling={false} {...props} />;
 
 const svgId = (id: string) => `f${id.replace(/[^a-zA-Z0-9]/g, '')}`;
 

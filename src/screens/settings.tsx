@@ -13,6 +13,7 @@ export default function SettingsScreen() {
   // Settings stays mounted in its tab: it follows only what it shows, not every MIDI message.
   const session = app.session;
   const hiddenSections = useAppValue(a => a.hiddenSections);
+  const knobValuesShown = useAppValue(a => a.knobValuesShown);
   const timeout = useAppValue(a => a.session.timeout);
   const router = useTabRouter();
   const patch = patchParameters(bundledSchema);
@@ -41,6 +42,9 @@ export default function SettingsScreen() {
           </Section>
           <Section>
             <NavRow label="Diagnostics" id="diagnostics" onPress={() => router.push('diagnostics')} />
+          </Section>
+          <Section footer={<Text>Tap a knob to see its value.</Text>}>
+            <Toggle label="Knob values" isOn={knobValuesShown} onIsOnChange={on => app.setKnobValuesShown(on)} />
           </Section>
           <Section title="Panel sections" footer={<Text>Hidden sections still appear in List and All.</Text>}>
             {panelSections.map(s => (
