@@ -256,7 +256,7 @@ function EmptyState() {
         ) : (
           <Pill primary label="Connect Take 5" id="emptyConnect" onPress={() => { void app.startHardware().then(found => { if (!found) router.navigate('/settings'); }); }} />
         )}
-        <Pill label="Load a sample patch" id="loadSample" onPress={() => router.push('/(tabs)/(patch)/samples')} />
+        <Pill label="Load a sample patch" id="loadSample" onPress={() => app.openSample()} />
       </Animated.View>
     </Animated.View>
   );

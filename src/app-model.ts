@@ -165,11 +165,10 @@ class AppModel {
     }
   }
 
-  /** Shows one of the bundled synthetic patches in the Patch tab. Sends nothing; knob changes are not followed. */
-  openSample(index: number) {
-    const dump = SimulatedTake5.syntheticPrograms()[index];
-    if (!dump) return;
-    this.session.show(new CapturedPatch(new Patch(dump), 'sample'));
+  /** Shows a bundled synthetic patch, picked at random, in the Patch tab. Sends nothing; knob changes are not followed. */
+  openSample() {
+    const programs = SimulatedTake5.syntheticPrograms();
+    this.session.show(new CapturedPatch(new Patch(programs[Math.floor(Math.random() * programs.length)]), 'sample'));
   }
 
   /**

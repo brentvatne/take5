@@ -81,7 +81,7 @@ bun analyze coverage
 | `Fixtures/Synthetic` | Original programs safe to redistribute, built by `Scripts/build_synthetic_fixtures.py`. |
 | `Docs` | [Protocol](Docs/PROTOCOL.md), [parameter mapping](Docs/PARAMETER_MAPPING.md), [hardware validation](Docs/HARDWARE_VALIDATION.md), [open assumptions](Docs/ASSUMPTIONS.md). |
 
-Release builds send [EAS Observe](https://docs.expo.dev/eas/observe/) launch and screen timings, unhandled errors, and a few events from `src/session/session.ts`: slow MIDI messages, NRPN numbers or values the schema does not expect, NRPN values on an unknown scale, read times and failures, and at each read how the knob changes since the previous read compare with the values read. Events carry the firmware version and single parameter values, never a patch's name or its whole data.
+Release builds send [EAS Observe](https://docs.expo.dev/eas/observe/) launch and screen timings, unhandled errors, and a few events from `src/session/session.ts`: slow MIDI messages, NRPN numbers or values the schema does not expect, NRPN values on an unknown scale, read times and failures, and how the knob changes compare with the values read, at each read and in a check read the app makes in the background 1.5 s after the knobs stop. Events carry the firmware version and single parameter values, never a patch's name or its whole data.
 
 Every mapping carries a confidence level. Of 146 patch parameters, 143 have a byte mapping: 70 fixture-supported, 73 documented candidates, none hardware-verified, and 3 unknown. Unmapped values show as unavailable, never as zero.
 
