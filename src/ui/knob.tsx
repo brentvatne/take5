@@ -2,10 +2,10 @@ import { RNHostView } from '@expo/ui/swift-ui';
 import { useEffect, useId } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { knobPosition } from '../core/panel';
 import type { ParameterDefinition } from '../core/schema';
-import { colors, panel } from './theme';
+import { colors, fonts, panel } from './theme';
 
 /** The knob sweeps 270°, from 7:30 to 4:30, like the Take 5's pots. Angles are in radians, clockwise from 12 o'clock. */
 const angleOf = (fraction: number) => ((-135 + 270 * fraction) * Math.PI) / 180;
@@ -170,14 +170,22 @@ function LitLED({ x, y, lit }: { x: number; y: number; lit: boolean }) {
   );
 }
 
-/** The Octave encoder: five LEDs over the knob, one lit for the current octave; no ticks. A null index lights none. */
+const OCTAVES = ['−2', '−1', '0', '+1', '+2'];
+
+/**
+ * The Octave encoder: five LEDs over the knob, numbered as on the panel, one lit for the current octave; no ticks. A
+ * null index lights none.
+ */
 export function Encoder({ index }: { index: number | null }) {
   return (
-    <Svg width={56} height={56} viewBox="-5 0 48 48">
+    <Svg width={65} height={65} viewBox="-9 -8 56 56">
       {Array.from({ length: 5 }, (_, i) => {
         const a = ((-60 + 30 * i) * Math.PI) / 180, x = round(19 + 21 * Math.sin(a)), y = round(29 - 21 * Math.cos(a));
         return (
           <G key={i}>
+            <SvgText x={round(19 + 29 * Math.sin(a))} y={round(31 - 29 * Math.cos(a))} fontSize={6} fontFamily={fonts.silkscreenSemibold} fill={panel.silkscreen} textAnchor="middle">
+              {OCTAVES[i]}
+            </SvgText>
             <Circle cx={x} cy={y} r={2.6} fill={panel.octaveLedOff} />
             <LitLED x={x} y={y} lit={i === index} />
           </G>
