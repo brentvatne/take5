@@ -17,10 +17,10 @@ describe('Modulation destinations', () => {
     }
   });
 
-  test('a destination that changes several parameters, or whose name is not confirmed, names none', () => {
+  test('a destination that changes several parameters names none', () => {
     expect(destinationParameter(destination('Osc All Shape'))).toBeNull();
     expect(destinationParameter(destination('Panning'))).toBeNull();
-    expect(destinationParameter(destination('Reverb Decay'))).toBeNull();
+    expect(destinationParameter(destination('Reverb Decay'))).toBe('reverb.decay');
   });
 
   test('every destination but No Dest has an effect', () => {

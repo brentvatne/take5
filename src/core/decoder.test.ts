@@ -116,7 +116,7 @@ describe('Decoding synthetic fixtures', () => {
     const active = patches[6].modulationRoutes.filter(r => r.isActive);
     const velocity = active.filter(r => r.source === 14);
     expect(velocity.map(r => r.slot)).toEqual([5, 6]);
-    expect(velocity.map(r => r.destinationName())).toEqual(['Cutoff', 'Env 1 Attack ?']);
+    expect(velocity.map(r => r.destinationName())).toEqual(['Cutoff', 'Env 1 Attack']);
     expect(velocity.map(r => r.amount)).toEqual([70, -40]);
     const bySource = new Map<string, number>();
     for (const r of active) bySource.set(r.sourceName(), (bySource.get(r.sourceName()) ?? 0) + 1);

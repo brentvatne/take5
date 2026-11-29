@@ -4,7 +4,7 @@ Each item is a choice the code makes without proof. Hardware validation should c
 
 1. **Edit-buffer payload equals stored-program payload.** The simulator reuses stored-program payloads under the type 03 header. Real edit-buffer dumps may differ.
 2. **Edit-buffer frame is 4,693 bytes.** From the V2 table; no capture yet.
-3. **Modulation destinations 19–54.** The guide lists 58 names for 56 values. The app drops LFO All Freq and LFO All Amt so that the default Mod Wheel route reads "LFO 1 Amt". These labels are marked with "?".
+3. **Modulation destinations 19–54.** The guide lists 58 names for 56 values. The app drops LFO All Freq and LFO All Amt so that the default Mod Wheel route reads "LFO 1 Amt". The names matched a Take 5's display for one program's routes, checked by eye with no capture, so they no longer carry "?".
 4. **Enumeration orders** for envelope routing, glide mode, key mode and arp mode follow the guide's lists and are marked uncertain.
 5. **Scaling between NRPN and stored values** is not converted where the ranges differ (mod amounts, effect type, BPM, arpeggiator and glide modes). Live updates for those parameters show the NRPN value only. Shape, resonance, LFO, envelope amount, effect and reverb NRPNs are on the stored scale (see the protocol notes); that rests on the highest values seen, not on a read after each turn.
 6. **Octave raw values 0–4** are shown as -2 to +2, with raw 2 as 0. The panel's five buttons run -2 to +2 with 0 in the middle, and raw 2 is the most common value in the 128 factory programs (osc 1: 62, osc 2: 44). The octaves shown matched the panel on a Take 5, checked by eye; no capture was kept.

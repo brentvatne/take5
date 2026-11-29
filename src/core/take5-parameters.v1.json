@@ -97,11 +97,7 @@
     "Mod 16 Amount",
     "Vintage Amount"
    ],
-   "uncertain": [
-    19,
-    54
-   ],
-   "note": "The guide's Appendix B prints 58 names but the firmware uses 56 values (0-55). Values 0-18 follow the printed order and 55 is Vintage: Dimension 5 routes Velocity to 55 and the addendum says it modulates Vintage. For 19-54 this list drops LFO All Freq and LFO All Amt, which makes the default Mod Wheel slot (29) LFO 1 Amt as the guide describes. Which two names are really absent is not verified."
+   "note": "The guide's Appendix B prints 58 names but the firmware uses 56 values (0-55). Values 0-18 follow the printed order and 55 is Vintage: Dimension 5 routes Velocity to 55 and the addendum says it modulates Vintage. For 19-54 this list drops LFO All Freq and LFO All Amt, which makes the default Mod Wheel slot (29) LFO 1 Amt as the guide describes. The names matched a Take 5's display for the routes of one program (checked by eye, no capture)."
   },
   "lfoShape": {
    "labels": [
