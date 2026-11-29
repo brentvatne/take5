@@ -2282,7 +2282,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -2303,7 +2303,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero.",
    "help": {
@@ -2392,7 +2393,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -2413,7 +2414,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -2492,7 +2494,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -2513,7 +2515,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -2592,7 +2595,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -2613,7 +2616,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -2692,7 +2696,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -2713,7 +2717,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -2792,7 +2797,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -2813,7 +2818,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -2892,7 +2898,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -2913,7 +2919,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -2992,7 +2999,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -3013,7 +3020,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -3092,7 +3100,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -3113,7 +3121,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -3192,7 +3201,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -3213,7 +3222,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -3292,7 +3302,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -3313,7 +3323,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -3392,7 +3403,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -3413,7 +3424,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -3492,7 +3504,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -3513,7 +3525,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -3592,7 +3605,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -3613,7 +3626,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -3692,7 +3706,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -3713,7 +3727,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero."
   },
@@ -3792,7 +3807,7 @@
    "cc": null,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -3813,7 +3828,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "127 is zero. The NRPN table prints 0-54 for slot 16, which is the destination range and a misprint."
   },

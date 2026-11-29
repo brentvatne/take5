@@ -189,7 +189,7 @@ describe('Simulated Take 5', () => {
     await connect(t);
     const events = record(t);
     expect(t.turn(parameterById('filter.cutoff')!, 777)).toBe(true);
-    expect(t.turn(parameterById('mod1.amount')!, 10)).toBe(false); // NRPN and stored scales differ
+    expect(t.turn(parameterById('mod1.destination')!, 10)).toBe(false); // NRPN and stored scales differ
     const p = new NRPNParser();
     const nrpn = events.flatMap(e => {
       if (e.kind !== 'received' || e.message.event.kind !== 'channel' || e.message.event.message.kind !== 'controlChange') return [];

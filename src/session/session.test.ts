@@ -276,19 +276,19 @@ describe('Live parameter state', () => {
     session.onEvent = (name, attributes) => events.push({ name, attributes });
     await session.captureEditBuffer();
     transport.turn(parameterById('filter.cutoff')!, 640);
-    const amount = parameterById('mod1.amount')!;
-    transport.sendNRPN(amount.nrpn!, 64);
-    transport.sendNRPN(amount.nrpn!, 65);
-    expect(await waitUntil(() => session.live?.changes.get('mod1.amount')?.nrpnValue === 65)).toBe(true);
+    const destination = parameterById('mod1.destination')!;
+    transport.sendNRPN(destination.nrpn!, 64);
+    transport.sendNRPN(destination.nrpn!, 65);
+    expect(await waitUntil(() => session.live?.changes.get('mod1.destination')?.nrpnValue === 65)).toBe(true);
     await session.captureEditBuffer();
     const unscaled = events.filter(e => e.name === 'midi.nrpn_unscaled');
-    expect(unscaled.map(e => e.attributes.parameter)).toEqual(['mod1.amount']);
+    expect(unscaled.map(e => e.attributes.parameter)).toEqual(['mod1.destination']);
     const checks = Object.fromEntries(events.filter(e => e.name === 'read.live_check').map(e => [e.attributes.parameter, e.attributes]));
     expect(checks['filter.cutoff']).toMatchObject({ matched: true, nrpnValue: 640, expected: 640, before: 180, after: 640 });
     // The simulator does not apply a change on an unknown scale, so the read shows the stored value it left alone.
-    expect(checks['mod1.amount']).toMatchObject({ matched: false, nrpnValue: 65 });
-    expect(checks['mod1.amount'].expected).toBeUndefined();
-    expect(Object.keys(checks).sort()).toEqual(['filter.cutoff', 'mod1.amount']);
+    expect(checks['mod1.destination']).toMatchObject({ matched: false, nrpnValue: 65 });
+    expect(checks['mod1.destination'].expected).toBeUndefined();
+    expect(Object.keys(checks).sort()).toEqual(['filter.cutoff', 'mod1.destination']);
   });
 
   test('A check read follows the knobs and changes nothing the screen shows', async () => {
@@ -470,11 +470,11 @@ describe('Import and end-to-end', () => {
     library.push(first);
 
     transport.turn(parameterById('filter.cutoff')!, 999);
-    // Mod 1 Amount's NRPN and stored scales differ, so its change is recorded but not applied to the bytes.
-    transport.sendNRPN(93, 64);
+    // Mod 1 Destination's NRPN and stored scales differ, so its change is recorded but not applied to the bytes.
+    transport.sendNRPN(109, 20);
     expect(await waitUntil(() => session.live?.changes.size === 2)).toBe(true);
-    expect(session.live?.changes.get('mod1.amount')?.storedRaw).toBeNull();
-    expect(session.live?.inferredPatch.raw('mod1.amount')).toBe(first.patch.raw('mod1.amount'));
+    expect(session.live?.changes.get('mod1.destination')?.storedRaw).toBeNull();
+    expect(session.live?.inferredPatch.raw('mod1.destination')).toBe(first.patch.raw('mod1.destination'));
     expect(session.log.some(e => e.summary.includes('NRPN 29 Cutoff = 999'))).toBe(true);
 
     const second = await session.captureEditBuffer();

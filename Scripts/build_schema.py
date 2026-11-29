@@ -277,12 +277,13 @@ regions = [
 
 # A Take 5 on firmware 2.1.0 sends these NRPNs on the stored scale, not the MIDI Implementation's: their values
 # passed the documented maximum and reached the stored one (Osc Fine 1400, Shape 254, LFO 2 Frequency 255, Reverb
-# 255, Env 1 Amount 254), and Env 2 Amount stopped at its stored 127. Effect Type sent 8 with High-pass Filter
-# chosen, its stored value.
+# 255, Env 1 Amount 254), and Env 2 Amount stopped at its stored 127. Reads made after knob turns then matched each
+# NRPN value with the stored one, Effect Type (5, 6, 8, 9, 12) and the mod amounts (121, 127, 142) included.
 for d in params:
     if d["id"] in {"osc1.fine", "osc2.fine", "osc1.shape", "osc2.shape", "filter.resonance", "env1.amount", "env2.amount",
                    "lfo1.frequency", "lfo2.frequency", "lfo1.amount", "lfo2.amount", "fx.time", "fx.misc",
-                   "reverb.size", "reverb.predelay", "reverb.decay", "reverb.tone", "fx.type"}:
+                   "reverb.size", "reverb.predelay", "reverb.decay", "reverb.tone", "fx.type",
+                   *(f"mod{i}.amount" for i in range(1, 17))}:
         d["nrpnRange"] = d["storedRange"]
         if OBS not in d["sources"]:
             d["sources"] = d["sources"] + [OBS]
