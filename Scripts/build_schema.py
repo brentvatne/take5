@@ -19,6 +19,7 @@ GUIDE = "Take 5 User's Guide v2.3"
 ADD = "Take 5 OS 2.0 Addendum"
 FIX = "Factory preset analysis (384 programs)"
 KK = "KnobKraft Orm Sequential_Take_5.py"
+OBS = "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
 
 params = []
 
@@ -167,8 +168,11 @@ p("character.overdrive", "Overdrive", "character", [44], 35, 67, R127, R127, con
 p("fx.on", "Effect On", "effects", [45], 16, 16, B, B, display="bool", conf=DC, overview=True)
 p("fx.type", "Effect Type", "effects", [46], 17, 17, [0, 8], [0, 12], display="enum", enum="fxType", conf=FS, overview=True,
   desc="Stored 1-12 in the order of the guide's effect list. 70s Optical, the addendum's Lo-Fi example, stores 12. The NRPN table still prints 0-8.")
-p("fx.mix", "Effect Depth/Mix", "effects", [47], 18, 18, R127, R127, conf=DC, overview=True)
-p("fx.time", "Effect Time", "effects", [48], 19, 19, R127, R255, conf=DC, overview=True)
+# The MIDI Implementation lists NRPN 18 as Depth/Mix and 19 as Time. On a Take 5 the Time knob sends NRPN 18, with
+# values up to 255, and NRPN 19 stops at 127, Depth/Mix's stored maximum, so the two are swapped here. The CC
+# numbers are as documented.
+p("fx.mix", "Effect Depth/Mix", "effects", [47], 19, 18, R127, R127, conf=DC, overview=True, sources=[MIDI, FIX, OBS])
+p("fx.time", "Effect Time", "effects", [48], 18, 19, R127, R255, conf=DC, overview=True, sources=[MIDI, FIX, OBS])
 p("fx.misc", "Effect Feedback/Misc", "effects", [49], 20, 20, R127, R255, conf=DC, overview=True)
 p("fx.sync", "Effect Clock Sync", "effects", [50], 21, 21, B, B, display="bool", conf=DC)
 p("fx.syncRate", "Effect Sync Rate", "effects", [51], 22, 22, [0, 10], [0, 10], conf=DC)
@@ -270,6 +274,17 @@ regions = [
      "note": "Offset 215 ranges 1-25 and 216 ranges 0-11. They may be the last Program menu item and mod slot shown."},
     {"id": "padding", "name": "Zero padding", "range": [954, 4095], "confidence": FS, "note": "Zero in all 384 factory programs."},
 ]
+
+# A Take 5 on firmware 2.1.0 sends these NRPNs on the stored scale, not the MIDI Implementation's: their values
+# passed the documented maximum and reached the stored one (Osc Fine 1400, Shape 254, LFO 2 Frequency 255, Reverb
+# 255, Env 1 Amount 254), and Env 2 Amount stopped at its stored 127.
+for d in params:
+    if d["id"] in {"osc1.fine", "osc2.fine", "osc1.shape", "osc2.shape", "filter.resonance", "env1.amount", "env2.amount",
+                   "lfo1.frequency", "lfo2.frequency", "lfo1.amount", "lfo2.amount", "fx.time", "fx.misc",
+                   "reverb.size", "reverb.predelay", "reverb.decay", "reverb.tone"}:
+        d["nrpnRange"] = d["storedRange"]
+        if OBS not in d["sources"]:
+            d["sources"] = d["sources"] + [OBS]
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

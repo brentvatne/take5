@@ -331,8 +331,8 @@
    "nrpn": 9,
    "cc": 9,
    "nrpnRange": [
-    -700,
-    700
+    0,
+    1400
    ],
    "storedRange": [
     0,
@@ -354,7 +354,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "Stored as 0-1400 across two bytes; 700 is centre. The guide gives the range as 7 semitones up or down.",
    "help": {
@@ -372,7 +373,7 @@
    "cc": 10,
    "nrpnRange": [
     0,
-    127
+    254
    ],
    "storedRange": [
     0,
@@ -392,7 +393,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "Continuous sine, sawtooth, pulse. Stored at twice the NRPN resolution; factory data clusters at 0, 84, 127, 169 and 254.",
    "help": {
@@ -517,8 +519,8 @@
    "nrpn": 14,
    "cc": 14,
    "nrpnRange": [
-    -700,
-    700
+    0,
+    1400
    ],
    "storedRange": [
     0,
@@ -540,7 +542,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "Stored as 0-1400 across two bytes; 700 is centre. The guide gives the range as 7 semitones up or down.",
    "help": {
@@ -558,7 +561,7 @@
    "cc": 15,
    "nrpnRange": [
     0,
-    127
+    254
    ],
    "storedRange": [
     0,
@@ -578,7 +581,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "Continuous sine, sawtooth, pulse. Stored at twice the NRPN resolution; factory data clusters at 0, 84, 127, 169 and 254.",
    "help": {
@@ -954,7 +958,7 @@
    "cc": 34,
    "nrpnRange": [
     0,
-    127
+    255
    ],
    "storedRange": [
     0,
@@ -974,7 +978,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "Stored 0-255. At 255 in self-oscillating factory programs such as Kix and Just Anotha 808.",
    "help": {
@@ -1236,7 +1241,7 @@
    "cc": 50,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -1257,7 +1262,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "Stored 0-254 with 127 as zero.",
    "help": {
@@ -1487,7 +1493,7 @@
    "cc": 57,
    "nrpnRange": [
     0,
-    255
+    127
    ],
    "storedRange": [
     0,
@@ -1507,7 +1513,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "description": "Factory data stays within 0-127 although the NRPN range is 0-255. Whether 127 means full or zero is not established.",
    "help": {
@@ -1689,7 +1696,7 @@
    "cc": 75,
    "nrpnRange": [
     0,
-    127
+    255
    ],
    "storedRange": [
     0,
@@ -1709,7 +1716,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "help": {
     "text": "Sets LFO 1's speed, from very slow sweeps up into audio rates for extreme effects. With Clock Sync on, the speed follows the tempo.",
@@ -1726,7 +1734,7 @@
    "cc": 76,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -1747,7 +1755,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "help": {
     "text": "How strongly LFO 1 modulates the destination picked with its Dest button, such as vibrato depth on pitch. LFO 1 is global: all voices move together.",
@@ -1963,7 +1972,7 @@
    "cc": 80,
    "nrpnRange": [
     0,
-    127
+    255
    ],
    "storedRange": [
     0,
@@ -1983,7 +1992,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "help": {
     "text": "Sets LFO 2's speed, from very slow sweeps up into audio rates for extreme effects. With Clock Sync on, the speed follows the tempo.",
@@ -2000,7 +2010,7 @@
    "cc": 81,
    "nrpnRange": [
     0,
-    255
+    254
    ],
    "storedRange": [
     0,
@@ -2021,7 +2031,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "help": {
     "text": "How strongly LFO 2 modulates the destination picked with its Dest button. LFO 2 runs per voice, so each note's modulation starts when it is struck.",
@@ -4460,7 +4471,7 @@
    "name": "Effect Depth/Mix",
    "section": "effects",
    "scope": "patch",
-   "nrpn": 18,
+   "nrpn": 19,
    "cc": 18,
    "nrpnRange": [
     0,
@@ -4484,7 +4495,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "help": {
     "text": "Its role depends on the effect: Mix (delays, HP filter, ring mod), Depth (chorus, flanger, phaser), Output Level (distortion), Drive (rotating speaker), Wow & Flutter amount (Lo-Fi).",
@@ -4497,11 +4509,11 @@
    "name": "Effect Time",
    "section": "effects",
    "scope": "patch",
-   "nrpn": 19,
+   "nrpn": 18,
    "cc": 19,
    "nrpnRange": [
     0,
-    127
+    255
    ],
    "storedRange": [
     0,
@@ -4521,7 +4533,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "help": {
     "text": "Its role depends on the effect: Time (delays), Rate (chorus, flanger, phaser), Frequency (HP filter), Gain (distortion), Pitch (ring mod), Speed (rotating speaker), Wow & Flutter speed (Lo-Fi).",
@@ -4538,7 +4551,7 @@
    "cc": 20,
    "nrpnRange": [
     0,
-    127
+    255
    ],
    "storedRange": [
     0,
@@ -4558,7 +4571,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "help": {
     "text": "Its role depends on the effect: Feedback (delays, flanger, phaser), LPF Cutoff (chorus), Resonance (HP filter), Tone (distortion), Pitch Track (ring mod), Mic Distance (rotary), Tape Drive (Lo-Fi).",
@@ -4718,7 +4732,7 @@
    "cc": 25,
    "nrpnRange": [
     0,
-    127
+    255
    ],
    "storedRange": [
     0,
@@ -4738,7 +4752,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "help": {
     "text": "How quickly the reverb's high frequencies fade. More damping gives a darker, softer tail; less keeps it bright. The MIDI spec calls this Reverb Size (NRPN 57).",
@@ -4755,7 +4770,7 @@
    "cc": 26,
    "nrpnRange": [
     0,
-    127
+    255
    ],
    "storedRange": [
     0,
@@ -4775,7 +4790,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "help": {
     "text": "Sets a short gap before the reverb starts, which keeps the attack of each note clear of the reverb.",
@@ -4792,7 +4808,7 @@
    "cc": 27,
    "nrpnRange": [
     0,
-    127
+    255
    ],
    "storedRange": [
     0,
@@ -4812,7 +4828,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "help": {
     "text": "Sets how long the reverb tail lasts after the sound stops.",
@@ -4829,7 +4846,7 @@
    "cc": 28,
    "nrpnRange": [
     0,
-    127
+    255
    ],
    "storedRange": [
     0,
@@ -4849,7 +4866,8 @@
    "firmware": "1.0+",
    "sources": [
     "Take 5 MIDI Implementation V2",
-    "Factory preset analysis (384 programs)"
+    "Factory preset analysis (384 programs)",
+    "NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29)"
    ],
    "help": {
     "text": "Shapes the reverb's frequency content, filtering both lows and highs to make it darker, brighter or thinner.",

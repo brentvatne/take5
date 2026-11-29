@@ -41,7 +41,8 @@ The edit buffer request goes out when the user reads, 300 ms after the last Prog
 See [PARAMETER_MAPPING.md](PARAMETER_MAPPING.md). Main findings:
 
 - Paired parameters are interleaved: Osc 1 then Osc 2 for octave, fine (two bytes each, little-endian, 0–1400 with 700 as centre), shape, glide and key follow; Env 1 and Env 2 in columns of three with a third column that is constant in all programs; LFO 1 and LFO 2 likewise.
-- Several values are stored at a different scale from their NRPN range: oscillator shape 0–254 (NRPN 0–127), resonance 0–255 (NRPN 0–127), LFO frequency 0–255, reverb size, decay and tone 0–255. The app does not convert between them.
+- The MIDI Implementation gives several NRPNs a different range from the stored value: oscillator fine tune (−700–700 against 0–1400), shape, resonance, LFO frequency and amount, envelope amount, effect time and feedback, and the reverb's size, pre-delay, decay and tone. A Take 5 on firmware 2.1.0 sends all of these on the stored scale: in EAS Observe events (2026-11-29) their values passed the documented maximum and reached the stored one, for example Osc Fine 1400, Shape 254 and Reverb 255. The schema now gives them the stored range.
+- On that Take 5 the effect's Time knob sends NRPN 18, which the MIDI Implementation lists as Depth/Mix (it lists Time as 19). NRPN 19 stops at 127, the stored maximum of Depth/Mix. The schema swaps 18 and 19.
 - Modulation matrix: sources at 109–124, amounts at 125–140 (0–254, 127 is zero), destinations at 157–172 (0–55).
 - Name: offset 195, 20 ASCII characters padded with spaces.
 - Sequencer: five tracks of 64 note numbers and 64 velocities at 313–952, plus two 40-byte bit-flag regions at 233–312.
@@ -56,7 +57,7 @@ See [PARAMETER_MAPPING.md](PARAMETER_MAPPING.md). Main findings:
 | Mod 16 amount range 0–54 | The other slots use 0–255; 0–54 is the destination range. Misprint. |
 | FX Select 0–8 | Factory data uses 1–12; the guide lists 12 effects including Lo-Fi (OS 2.0). |
 | Arp Mode 0–2 | The guide lists five modes. Factory data uses 0–4. |
-| Osc fine -700–700 (V2) vs 0–1400 (1.2) | Stored as unsigned 0–1400; the NRPN encoding of negative values is not documented. |
+| Osc fine -700–700 (V2) vs 0–1400 (1.2) | Stored as unsigned 0–1400, and sent on NRPN as 0–1400 (firmware 2.1.0). |
 | Globals dump model `31`, "27 nibbles for 32 parameters" (V2) vs "27 bytes packed to 32" (1.2) | Not decoded; the app keeps the raw reply. The classifier accepts model 31 or 35 for type 0F. |
 | Modulation destinations | The guide prints 58 names; the firmware uses 56 values. Two names are dropped in the app's list as an inferred correction; see the enumeration note. |
 | Program number "1–16" in dumps | Files use 0–15. |

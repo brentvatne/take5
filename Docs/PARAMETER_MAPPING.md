@@ -30,12 +30,12 @@ Confidence levels: **fixtureSupported** means the factory programs agree with in
 | ID | Name | Offsets | Encoding | Stored | NRPN | NRPN range | CC | Confidence | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
 | `osc1.octave` | Osc 1 Octave | 0 | u8 | 0–4 | 8 | 0–4 | 8 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Five octave buttons, -2 to +2 with 0 in the middle; the guide describes a 5-octave range and an octave setting of +2. Raw 2 is 0: 2 is the most common value in the factory programs, and the octaves shown matched the panel on a Take 5 (checked by eye, no capture). |
-| `osc1.fine` | Osc 1 Fine Freq | 2,4 | u16le | 0–1400 | 9 | -700–700 | 9 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Stored as 0-1400 across two bytes; 700 is centre. The guide gives the range as 7 semitones up or down. |
-| `osc1.shape` | Osc 1 Shape | 6 | u8 | 0–254 | 10 | 0–127 | 10 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Continuous sine, sawtooth, pulse. Stored at twice the NRPN resolution; factory data clusters at 0, 84, 127, 169 and 254. |
+| `osc1.fine` | Osc 1 Fine Freq | 2,4 | u16le | 0–1400 | 9 | 0–1400 | 9 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). Stored as 0-1400 across two bytes; 700 is centre. The guide gives the range as 7 semitones up or down. |
+| `osc1.shape` | Osc 1 Shape | 6 | u8 | 0–254 | 10 | 0–254 | 10 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). Continuous sine, sawtooth, pulse. Stored at twice the NRPN resolution; factory data clusters at 0, 84, 127, 169 and 254. |
 | `osc1.keyFollow` | Osc 1 Key Follow | 10 | u8 | 0–1 | 7 | 0–1 | 87 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `osc2.octave` | Osc 2 Octave | 1 | u8 | 0–4 | 13 | 0–4 | 13 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Five octave buttons, -2 to +2 with 0 in the middle; the guide describes a 5-octave range and an octave setting of +2. Raw 2 is 0: 2 is the most common value in the factory programs, and the octaves shown matched the panel on a Take 5 (checked by eye, no capture). |
-| `osc2.fine` | Osc 2 Fine Freq | 3,5 | u16le | 0–1400 | 14 | -700–700 | 14 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Stored as 0-1400 across two bytes; 700 is centre. The guide gives the range as 7 semitones up or down. |
-| `osc2.shape` | Osc 2 Shape | 7 | u8 | 0–254 | 15 | 0–127 | 15 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Continuous sine, sawtooth, pulse. Stored at twice the NRPN resolution; factory data clusters at 0, 84, 127, 169 and 254. |
+| `osc2.fine` | Osc 2 Fine Freq | 3,5 | u16le | 0–1400 | 14 | 0–1400 | 14 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). Stored as 0-1400 across two bytes; 700 is centre. The guide gives the range as 7 semitones up or down. |
+| `osc2.shape` | Osc 2 Shape | 7 | u8 | 0–254 | 15 | 0–254 | 15 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). Continuous sine, sawtooth, pulse. Stored at twice the NRPN resolution; factory data clusters at 0, 84, 127, 169 and 254. |
 | `osc2.keyFollow` | Osc 2 Key Follow | 11 | u8 | 0–1 | 12 | 0–1 | 88 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `osc.sync` | Osc Sync 2>1 | 12 | u8 | 0–1 | 6 | 0–1 | 39 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Hard sync. On in every factory program with Sync in its name. |
 | `osc.fm` | FM 2>1 | 177 | u8 | 0–1 | 11 | 0–1 | 44 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Frequency modulation of oscillator 1 by oscillator 2; the Osc 2 level sets the amount. On in three of the four factory programs with FM in their name. |
@@ -64,7 +64,7 @@ Confidence levels: **fixtureSupported** means the factory programs agree with in
 | ID | Name | Offsets | Encoding | Stored | NRPN | NRPN range | CC | Confidence | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
 | `filter.cutoff` | Cutoff | 27,28 | u16le | 0–1023 | 29 | 0–1023 | 33 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Ten-bit value across two bytes. NRPN 30 is listed as its MSB with no stated range. |
-| `filter.resonance` | Resonance | 29 | u8 | 0–255 | 31 | 0–127 | 34 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Stored 0-255. At 255 in self-oscillating factory programs such as Kix and Just Anotha 808. |
+| `filter.resonance` | Resonance | 29 | u8 | 0–255 | 31 | 0–255 | 34 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). Stored 0-255. At 255 in self-oscillating factory programs such as Kix and Just Anotha 808. |
 | `filter.drive` | Drive | 30 | u8 | 0–127 | 32 | 0–127 | 35 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `filter.keyAmount` | Key Tracking | 31 | u8 | 0–127 | 33 | 0–127 | 36 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 
@@ -77,7 +77,7 @@ Confidence levels: **fixtureSupported** means the factory programs agree with in
 | `env1.decay` | Env 1 Decay | 92 | u8 | 0–127 | 43 | 0–127 | 47 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `env1.sustain` | Env 1 Sustain | 95 | u8 | 0–127 | 44 | 0–127 | 48 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `env1.release` | Env 1 Release | 98 | u8 | 0–127 | 45 | 0–127 | 49 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `env1.amount` | Env 1 Amount | 83 | u8 | 0–254 | 46 | 0–255 | 50 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Stored 0-254 with 127 as zero. |
+| `env1.amount` | Env 1 Amount | 83 | u8 | 0–254 | 46 | 0–254 | 50 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). Stored 0-254 with 127 as zero. |
 | `env1.velocity` | Env 1 Velocity | 86 | u8 | 0–1 | 47 | 0–1 | 51 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 
 ## envelope2 (patch)
@@ -89,7 +89,7 @@ Confidence levels: **fixtureSupported** means the factory programs agree with in
 | `env2.decay` | Env 2 Decay | 93 | u8 | 0–127 | 50 | 0–127 | 54 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `env2.sustain` | Env 2 Sustain | 96 | u8 | 0–127 | 51 | 0–127 | 55 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `env2.release` | Env 2 Release | 99 | u8 | 0–127 | 52 | 0–127 | 56 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `env2.amount` | Env 2 Amount | 84 | u8 | 0–127 | 53 | 0–255 | 57 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Factory data stays within 0-127 although the NRPN range is 0-255. Whether 127 means full or zero is not established. |
+| `env2.amount` | Env 2 Amount | 84 | u8 | 0–127 | 53 | 0–127 | 57 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29). Factory data stays within 0-127 although the NRPN range is 0-255. Whether 127 means full or zero is not established. |
 | `env2.velocity` | Env 2 Velocity | 87 | u8 | 0–1 | 54 | 0–1 | 58 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 
 ## envelopes (patch)
@@ -105,8 +105,8 @@ Confidence levels: **fixtureSupported** means the factory programs agree with in
 
 | ID | Name | Offsets | Encoding | Stored | NRPN | NRPN range | CC | Confidence | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
-| `lfo1.frequency` | LFO 1 Frequency | 63 | u8 | 0–255 | 61 | 0–127 | 75 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `lfo1.amount` | LFO 1 Amount | 65 | u8 | 0–254 | 62 | 0–255 | 76 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
+| `lfo1.frequency` | LFO 1 Frequency | 63 | u8 | 0–255 | 61 | 0–255 | 75 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
+| `lfo1.amount` | LFO 1 Amount | 65 | u8 | 0–254 | 62 | 0–254 | 76 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
 | `lfo1.shape` | LFO 1 Shape | 67 | u8 | 0–4 | 63 | 0–4 | 77 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `lfo1.destination` | LFO 1 Destination | 71 | u8 | 0–55 | – | – | – | documentedCandidate | Factory preset analysis (384 programs). Not in the NRPN tables. |
 | `lfo1.sync` | LFO 1 Clock Sync | 69 | u8 | 0–1 | 64 | 0–1 | 78 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
@@ -118,8 +118,8 @@ Confidence levels: **fixtureSupported** means the factory programs agree with in
 
 | ID | Name | Offsets | Encoding | Stored | NRPN | NRPN range | CC | Confidence | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
-| `lfo2.frequency` | LFO 2 Frequency | 64 | u8 | 0–255 | 68 | 0–127 | 80 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `lfo2.amount` | LFO 2 Amount | 66 | u8 | 0–254 | 69 | 0–255 | 81 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
+| `lfo2.frequency` | LFO 2 Frequency | 64 | u8 | 0–255 | 68 | 0–255 | 80 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
+| `lfo2.amount` | LFO 2 Amount | 66 | u8 | 0–254 | 69 | 0–254 | 81 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
 | `lfo2.shape` | LFO 2 Shape | 68 | u8 | 0–4 | 70 | 0–4 | 82 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `lfo2.destination` | LFO 2 Destination | 72 | u8 | 0–55 | – | – | – | documentedCandidate | Factory preset analysis (384 programs). Not in the NRPN tables. |
 | `lfo2.sync` | LFO 2 Clock Sync | 70 | u8 | 0–1 | 71 | 0–1 | 83 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
@@ -215,9 +215,9 @@ Confidence levels: **fixtureSupported** means the factory programs agree with in
 |---|---|---|---|---|---|---|---|---|---|
 | `fx.on` | Effect On | 45 | u8 | 0–1 | 16 | 0–1 | 16 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `fx.type` | Effect Type | 46 | u8 | 0–12 | 17 | 0–8 | 17 | fixtureSupported | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs). Stored 1-12 in the order of the guide's effect list. 70s Optical, the addendum's Lo-Fi example, stores 12. The NRPN table still prints 0-8. |
-| `fx.mix` | Effect Depth/Mix | 47 | u8 | 0–127 | 18 | 0–127 | 18 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `fx.time` | Effect Time | 48 | u8 | 0–255 | 19 | 0–127 | 19 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `fx.misc` | Effect Feedback/Misc | 49 | u8 | 0–255 | 20 | 0–127 | 20 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
+| `fx.mix` | Effect Depth/Mix | 47 | u8 | 0–127 | 19 | 0–127 | 18 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
+| `fx.time` | Effect Time | 48 | u8 | 0–255 | 18 | 0–255 | 19 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
+| `fx.misc` | Effect Feedback/Misc | 49 | u8 | 0–255 | 20 | 0–255 | 20 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
 | `fx.sync` | Effect Clock Sync | 50 | u8 | 0–1 | 21 | 0–1 | 21 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `fx.syncRate` | Effect Sync Rate | 51 | u8 | 0–10 | 22 | 0–10 | 22 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 
@@ -227,10 +227,10 @@ Confidence levels: **fixtureSupported** means the factory programs agree with in
 |---|---|---|---|---|---|---|---|---|---|
 | `reverb.on` | Reverb On | 54 | u8 | 0–1 | 23 | 0–1 | 23 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
 | `reverb.mix` | Reverb Mix | 56 | u8 | 0–127 | 24 | 0–127 | 24 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `reverb.size` | Reverb Size | 57 | u8 | 0–255 | 25 | 0–127 | 25 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `reverb.predelay` | Reverb Pre-delay | 58 | u8 | 0–255 | 26 | 0–127 | 26 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `reverb.decay` | Reverb Decay | 59 | u8 | 0–255 | 27 | 0–127 | 27 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
-| `reverb.tone` | Reverb Tone | 60 | u8 | 0–255 | 28 | 0–127 | 28 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs) |
+| `reverb.size` | Reverb Size | 57 | u8 | 0–255 | 25 | 0–255 | 25 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
+| `reverb.predelay` | Reverb Pre-delay | 58 | u8 | 0–255 | 26 | 0–255 | 26 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
+| `reverb.decay` | Reverb Decay | 59 | u8 | 0–255 | 27 | 0–255 | 27 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
+| `reverb.tone` | Reverb Tone | 60 | u8 | 0–255 | 28 | 0–255 | 28 | documentedCandidate | Take 5 MIDI Implementation V2; Factory preset analysis (384 programs); NRPN values sent by a Take 5 on firmware 2.1.0 (EAS Observe events, 2026-11-29) |
 
 ## arpeggiator (patch)
 
