@@ -79,7 +79,7 @@ reveal "Cutoff"
 tap "Cutoff"
 shot help-sheet
 taplabel Close
-# A modulation slot's source and destination open the same sheet. LFO 1 Amt is a destination whose name is unconfirmed.
+# A modulation slot's source and destination open the same sheet; LFO 1 Amt, a single parameter, opens its own.
 reveal "Slot 1 source"
 # Found at the bottom edge, under the floating tab bar: a slow pan brings the card up.
 "$AD" gesture pan 200 650 0 -250 900 >/dev/null 2>&1 || true
@@ -87,7 +87,7 @@ settle
 taplabel "Slot 1 source, Pressure"
 shot modulation-source
 taplabel Close
-taplabel "Slot 2 destination, LFO 1 Amt ?"
+taplabel "Slot 2 destination, LFO 1 Amt"
 shot modulation-destination
 taplabel Close
 top

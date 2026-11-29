@@ -48,7 +48,8 @@ describe('Parameter schema', () => {
   });
 
   const anchors: [string, number, [number, number]][] = [
-    ['osc1.shape', 10, [0, 127]], ['osc2.shape', 15, [0, 127]], ['filter.cutoff', 29, [0, 1023]], ['filter.resonance', 31, [0, 127]],
+    // Shapes and Resonance send their stored scale, as observed from a Take 5 on firmware 2.1.0.
+    ['osc1.shape', 10, [0, 254]], ['osc2.shape', 15, [0, 254]], ['filter.cutoff', 29, [0, 1023]], ['filter.resonance', 31, [0, 255]],
     ['env1.attack', 42, [0, 127]], ['env1.velocity', 47, [0, 1]], ['env2.attack', 49, [0, 127]], ['env2.velocity', 54, [0, 1]],
     ['mod1.source', 77, [0, 19]], ['mod1.amount', 93, [0, 255]], ['mod1.destination', 109, [0, 54]],
   ];
@@ -115,7 +116,7 @@ describe('Decoding synthetic fixtures', () => {
     const active = patches[6].modulationRoutes.filter(r => r.isActive);
     const velocity = active.filter(r => r.source === 14);
     expect(velocity.map(r => r.slot)).toEqual([5, 6]);
-    expect(velocity.map(r => r.destinationName())).toEqual(['Cutoff', 'Env 1 Attack ?']);
+    expect(velocity.map(r => r.destinationName())).toEqual(['Cutoff', 'Env 1 Attack']);
     expect(velocity.map(r => r.amount)).toEqual([70, -40]);
     const bySource = new Map<string, number>();
     for (const r of active) bySource.set(r.sourceName(), (bySource.get(r.sourceName()) ?? 0) + 1);
