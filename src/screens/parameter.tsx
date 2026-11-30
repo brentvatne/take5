@@ -29,8 +29,9 @@ export default function ParameterScreen() {
   const of = d.storedRange ? `of ${formatValue(d.storedRange[0], d)} to ${formatValue(d.storedRange[1], d)}` : null;
   const e = d.display.kind === 'enum' ? bundledSchema.enums[d.display.enum ?? ''] : undefined;
   const row = (label: string, text: string) => <LabeledContent label={label}><Text modifiers={[secondary]}>{text}</Text></LabeledContent>;
+  // The value box keeps the OLED colours but uses the panel's value font: Pixelify's 2 and 5 read as letters.
   const oledSmall = {
-    fontFamily: fonts.oled, fontSize: 13, lineHeight: 16, color: panel.oledField,
+    fontFamily: fonts.mono, fontSize: 13, lineHeight: 16, color: panel.oledField,
     textShadowColor: panel.oledFieldGlow, textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 },
   };
   return (
@@ -50,7 +51,7 @@ export default function ParameterScreen() {
                     {isKnob(d.id) ? <Knob size={64} position={knobPosition(d, raw)?.value ?? null} ring={d.id === 'filter.cutoff'} /> : null}
                     <View style={{ gap: 2, flexShrink: 1 }}>
                       <RNText numberOfLines={1} adjustsFontSizeToFit style={{
-                        fontFamily: fonts.oled, fontSize: 34, lineHeight: 38, color: change ? colors.live : panel.oledName,
+                        fontFamily: fonts.mono, fontWeight: '500', fontSize: 34, lineHeight: 38, color: change ? colors.live : panel.oledName,
                         textShadowColor: panel.oledNameGlow, textShadowRadius: 8, textShadowOffset: { width: 0, height: 0 },
                       }}>{text}</RNText>
                       {was || of ? <RNText numberOfLines={1} style={oledSmall}>{[was, of].filter(Boolean).join(' · ').toUpperCase()}</RNText> : null}

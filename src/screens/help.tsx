@@ -85,8 +85,9 @@ function Sheet({ title, value, knob, about, definition: d, confidence }: {
   confidence: MappingConfidence;
 }) {
   const midi = [d.nrpn !== null ? `NRPN ${d.nrpn}` : null, d.cc !== null ? `CC ${d.cc}` : null].filter(Boolean).join(' · ') || 'None';
+  // The value box keeps the OLED colours but uses the panel's value font: Pixelify's 2 and 5 read as letters.
   const oledSmall = {
-    fontFamily: fonts.oled, fontSize: 13, lineHeight: 16, color: panel.oledField,
+    fontFamily: fonts.mono, fontSize: 13, lineHeight: 16, color: panel.oledField,
     textShadowColor: panel.oledFieldGlow, textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 },
   };
   return (
@@ -110,7 +111,7 @@ function Sheet({ title, value, knob, about, definition: d, confidence }: {
         {knob ? <Knob size={64} position={knob.position} ring={knob.ring} /> : null}
         <View style={{ gap: 2, flexShrink: 1 }}>
           <Text numberOfLines={1} adjustsFontSizeToFit style={{
-            fontFamily: fonts.oled, fontSize: 34, lineHeight: 38, color: value.live ? colors.live : panel.oledName,
+            fontFamily: fonts.mono, fontWeight: '500', fontSize: 34, lineHeight: 38, color: value.live ? colors.live : panel.oledName,
             textShadowColor: panel.oledNameGlow, textShadowRadius: 8, textShadowOffset: { width: 0, height: 0 },
           }}>{value.text}</Text>
           {value.small ? <Text numberOfLines={1} style={oledSmall}>{value.small.toUpperCase()}</Text> : null}
