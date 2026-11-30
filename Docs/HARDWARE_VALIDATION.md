@@ -16,7 +16,7 @@ Run this when a Take 5 is available. The app only sends read-only requests, so n
 | 2 | Patch → Capture | Edit buffer arrives within 5 s | Share Original SysEx |
 | 3 | Run `bun analyze summary capture.syx` | Frame 4,693 bytes, packed 4,688, no warnings | Paste the output |
 | 4 | Compare the capture with the same factory program from the fetched files | Program bytes identical, or differences listed | `bun analyze diff capture.syx factory.syx 0 <index>` |
-| 5 | Turn Cutoff without saving, capture again, save both, compare | Only Cutoff (offsets 27–28) differs | Comparison export |
+| 5 | Turn Cutoff without saving, capture again, Share Original SysEx for both captures | Only Cutoff (offsets 27–28) differs | `bun analyze diff first.syx second.syx` |
 | 6 | Turn knobs with the Patch tab open | Values update in blue; Settings → Diagnostics shows NRPN rows with the right names | Diagnostics export |
 | 7 | Unplug the cable during a capture, plug in, reconnect, capture | Capture fails with "connection lost"; reconnection works | Diagnostics export |
 | 8 | Repeat 2–6 on five different presets | As above | |

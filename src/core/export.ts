@@ -251,17 +251,3 @@ export function jsonPatch(p: Patch, context: ExportContext, schema: ParameterSch
     sysexBase64: base64Encode(p.dump.message),
   });
 }
-
-export function jsonComparison(c: PatchComparison, nameA: string, nameB: string): string {
-  return stableStringify({
-    exportSchemaVersion: EXPORT_SCHEMA_VERSION,
-    a: nameA,
-    b: nameB,
-    identical: c.isIdentical,
-    changes: c.changes.map(changeJson),
-    routeChanges: c.routeChanges.map(r => ({ ...r })),
-    incomparable: c.incomparable,
-    byteDifferences: c.byteDifferences.map(d => ({ ...d })),
-    unexplainedByteOffsets: c.unexplainedByteDifferences.map(d => d.offset),
-  });
-}

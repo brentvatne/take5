@@ -175,17 +175,6 @@ shot export-menu
 "$AD" find text "Copy Patch as Markdown" click --first >/dev/null 2>&1 || fail "tap Copy Patch as Markdown"
 shot copied
 goback; settle
-tap "Compare"
-tap "Synth Saw Bass"
-tap "Synth Glass Pad"
-shot library-compare-select
-tapid compareSelected
-sleep 1
-shot compare
-tap "Bytes"
-shot compare-bytes
-goback; settle
-tap "Done"
 
 tab "Settings"
 shot settings
