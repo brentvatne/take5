@@ -719,7 +719,8 @@ function Modulation() {
             <Printed style={{ width: 16, fontFamily: fonts.mono, fontSize: 11, color: panel.muted }}>{String(r.slot)}</Printed>
             <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 }}>
               {term(r, 'source')}
-              <Svg width={18} height={8} viewBox="0 0 18 8"><Path d="M0 4H16M12 1L16 4L12 7" fill="none" stroke="#C5C6CF" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" /></Svg>
+              {/* Raised to the middle of the capitals, which ride high in Saira's line box. */}
+              <Svg width={18} height={8} viewBox="0 0 18 8" style={{ marginBottom: 5 }}><Path d="M0 4H16M12 1L16 4L12 7" fill="none" stroke="#C5C6CF" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" /></Svg>
               {term(r, 'destination')}
             </View>
             <AmountBar amount={r.amount} />
