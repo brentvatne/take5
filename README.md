@@ -1,6 +1,6 @@
 # Take 5 Inspector
 
-An iPhone and iPad app that reads patches from a Sequential Take 5 over USB MIDI and helps you understand, compare and export them. It reads the edit buffer with Read Sound, including unsaved changes, decodes every known parameter, follows knob changes live, and exports Markdown (for pasting into an AI assistant), JSON and the original SysEx. It never writes to the synthesizer.
+An iPhone and iPad app that reads patches from a Sequential Take 5 over USB MIDI and helps you understand and export them. It reads the edit buffer with Read Sound, including unsaved changes, decodes every known parameter, follows knob changes live, and exports Markdown (for pasting into an AI assistant), JSON and the original SysEx. It never writes to the synthesizer.
 
 It is an Expo app for iOS and iPadOS 18 or later; Android is not supported. The decoder has been checked against Sequential's 384 factory programs but not yet against a real Take 5; see [hardware validation](Docs/HARDWARE_VALIDATION.md).
 

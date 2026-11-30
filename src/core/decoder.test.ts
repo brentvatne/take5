@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { SimulatedTake5 } from '../midi/simulated';
 import { PatchComparison } from './comparison';
-import { jsonComparison, jsonPatch, markdownComparison, markdownPatch, type ExportContext } from './export';
+import { jsonPatch, markdownComparison, markdownPatch, type ExportContext } from './export';
 import { base64Decode } from './hex';
 import { Patch } from './patch';
 import { bundledSchema, loadSchema, parameterById, parameterByNrpn, SchemaValidationError, validate } from './schema';
@@ -169,7 +169,6 @@ describe('Exports', () => {
   test('Comparison exports', () => {
     const c = new PatchComparison(new Patch(synthetic()[0]), patch);
     expect(markdownComparison(c, 'A', 'B')).toContain('| Cutoff |');
-    expect(JSON.parse(jsonComparison(c, 'A', 'B')).changes.length).toBe(c.changes.length);
   });
 });
 
