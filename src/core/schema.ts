@@ -146,3 +146,22 @@ export function unclaimedOffsets(schema: ParameterSchema = bundledSchema): numbe
   for (const r of schema.regions) regionOffsets(r).forEach(o => claimed.add(o));
   return Array.from({ length: schema.layout.usedBytes }, (_, i) => i).filter(i => !claimed.has(i));
 }
+
+export type ByteChange = { offset: number; before: number; after: number; region: string | null };
+
+/**
+ * Bytes that differ between two programs in bits no parameter decodes: the edits the app cannot show. A byte in a
+ * region (the sequencer, say) names it.
+ */
+export function unmappedChanges(before: readonly number[], after: readonly number[], schema: ParameterSchema = bundledSchema): ByteChange[] {
+  const decoded = new Map<number, number>();
+  for (const p of schema.parameters) {
+    for (const o of claimedOffsets(p)) decoded.set(o, (decoded.get(o) ?? 0) | (p.storage.mask ?? 0xff));
+  }
+  const region = (o: number) => schema.regions.find(r => regionOffsets(r).includes(o))?.id ?? null;
+  const changes: ByteChange[] = [];
+  for (let o = 0; o < Math.min(before.length, after.length); o++) {
+    if ((before[o] ^ after[o]) & ~(decoded.get(o) ?? 0)) changes.push({ offset: o, before: before[o], after: after[o], region: region(o) });
+  }
+  return changes;
+}

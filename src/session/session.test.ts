@@ -270,6 +270,46 @@ describe('Live parameter state', () => {
     expect(JSON.stringify(events)).not.toContain('Synth Saw Bass');
   });
 
+  test('Events record connects, lost connections and why a read failed, without port names', async () => {
+    const events: { name: string; attributes: Record<string, unknown> }[] = [];
+    const scripted = new ScriptedTransport();
+    scripted.endpoint.name = 'Network Session 1';
+    const lone = new PatchSession();
+    lone.onEvent = (name, attributes) => events.push({ name, attributes });
+    await lone.attach(scripted);
+    await lone.connectAutomatically().catch(() => {});
+    expect(events[0]).toMatchObject({ name: 'midi.connect', attributes: { result: 'noTake5', sources: 1, destinations: 1 } });
+
+    const transport = new SimulatedTransport(new SimulatedTake5(SimulatedTake5.syntheticPrograms()), behaviour({ dropResponses: true }));
+    const session = new PatchSession();
+    session.timeout = 50;
+    session.onEvent = (name, attributes) => events.push({ name, attributes });
+    await session.attach(transport);
+    await session.connectAutomatically();
+    expect(events[1]).toMatchObject({ name: 'midi.connect', attributes: { result: 'connected', take5: true } });
+    expect(await outcome(session.captureEditBuffer())).toBe('timedOut');
+    expect(events.find(e => e.name === 'read.failed')?.attributes).toMatchObject({ reason: 'timedOut', detail: '50' });
+    const pending = session.captureEditBuffer();
+    transport.unplug();
+    expect(await outcome(pending)).toBe('connectionLost');
+    expect(events.find(e => e.name === 'midi.connection_lost')?.attributes).toMatchObject({ reading: true });
+    expect(JSON.stringify(events)).not.toContain('Network Session');
+  });
+
+  test('A read names the changed bytes no parameter decodes, and values the schema does not expect', async () => {
+    const { session, transport } = await makeSession();
+    const events: { name: string; attributes: Record<string, unknown> }[] = [];
+    session.onEvent = (name, attributes) => events.push({ name, attributes });
+    await session.captureEditBuffer();
+    const destination = parameterById('mod1.destination')!;
+    transport.device.editBuffer[13] ^= 1;
+    transport.device.editBuffer[destination.storage.offsets[0]] = destination.storedRange![1] + 1;
+    await session.captureEditBuffer();
+    expect(events.filter(e => e.name === 'read.byte_changed').map(e => e.attributes)).toEqual([expect.objectContaining({ offset: 13, changedBytes: 1 })]);
+    expect(events.filter(e => e.name === 'read.unexpected_value').map(e => e.attributes))
+      .toEqual([expect.objectContaining({ parameter: 'mod1.destination', value: destination.storedRange![1] + 1, reason: 'outOfRange' })]);
+  });
+
   test('A read checks the knob changes since the previous read', async () => {
     const { session, transport } = await makeSession();
     const events: { name: string; attributes: Record<string, unknown> }[] = [];

@@ -1,7 +1,7 @@
 import type { CaptureOrigin } from '../core/export';
 import { hexString } from '../core/hex';
 import { Patch } from '../core/patch';
-import { bundledSchema, isMapped, sameRange, type ParameterSchema } from '../core/schema';
+import { bundledSchema, enumLabel, isMapped, sameRange, unmappedChanges, type ParameterSchema } from '../core/schema';
 import {
   classificationLabel, IdentityReply, isMalformed, isProgramData, ProgramDump, requestBytes, requestLabel, Requests, sysExMessage,
 } from '../core/sysex';
@@ -109,7 +109,7 @@ export class PatchSession {
    * compared with the knob changes so the events show which NRPN numbers and scales are wrong.
    */
   checkDelay = 1500;
-  /** Receives events worth counting across devices: slow messages, data the schema does not expect, and reads. */
+  /** Receives events worth counting across devices: connects, slow messages, data the schema does not expect, and reads. */
   onEvent: ((name: string, attributes: EventAttributes) => void) | null = null;
 
   private _logPaused = false;
@@ -211,9 +211,11 @@ export class PatchSession {
       const message = error instanceof Error ? error.message : String(error);
       this.lastError = message;
       this.record('Error', 'Status', `Connect failed: ${message}`);
+      this.reportConnect('failed', { reason: error instanceof TransportError ? error.kind : 'other' });
       throw error;
     }
     this.connection = { kind: 'connected', source, destination };
+    this.reportConnect('connected', { take5: looksLikeTake5(source) && looksLikeTake5(destination) });
     this.lastError = null;
     this.nrpn.reset();
     this.record('Info', 'Status', `Connected: in ${source.name}, out ${destination.name}`);
@@ -229,7 +231,10 @@ export class PatchSession {
     await this.refreshEndpoints();
     const src = this.sources.find(looksLikeTake5);
     const dst = this.destinations.find(looksLikeTake5);
-    if (!src || !dst) throw new TransportError('endpointNotFound');
+    if (!src || !dst) {
+      this.reportConnect('noTake5', {});
+      throw new TransportError('endpointNotFound');
+    }
     await this.connect(src, dst);
   }
 
@@ -294,8 +299,16 @@ export class PatchSession {
     });
     const started = Date.now();
     promise.then(
-      captured => this.report('read.finished', { trigger, durationMs: Date.now() - started, decoderWarnings: captured.patch.dump.warnings.length }),
-      (error: unknown) => this.report('read.failed', { trigger, reason: error instanceof CaptureError ? error.kind : 'transport' }),
+      captured => {
+        const warnings = captured.patch.dump.warnings;
+        this.report('read.finished', { trigger, durationMs: Date.now() - started, decoderWarnings: warnings.length, ...(warnings.length ? { warnings: warnings.join(' ') } : {}) });
+        this.reportUnexpectedValues(captured.patch);
+      },
+      (error: unknown) => this.report('read.failed', {
+        trigger,
+        reason: error instanceof CaptureError ? error.kind : 'transport',
+        ...(error instanceof CaptureError && error.detail !== undefined ? { detail: String(error.detail) } : {}),
+      }),
     );
     return promise;
   }
@@ -392,6 +405,7 @@ export class PatchSession {
    * Compares a read with what the knob changes since the previous read or check predicted, so data from real hardware
    * shows which NRPN numbers and scales are wrong: a change whose value the read does not confirm, a change on an
    * unknown scale (shown as "NRPN x") with the stored value it stands for, or a stored value that changed with no NRPN.
+   * Bytes no parameter decodes are compared too, so an edit the app cannot show still names the bytes it changed.
    */
   private checkLive(live: LiveState, captured: CapturedPatch) {
     const since = this.checked ?? { patch: live.base.patch, at: -Infinity };
@@ -411,6 +425,21 @@ export class PatchSession {
         ...(before !== null ? { before } : {}),
         ...(after !== null ? { after } : {}),
       });
+    }
+    const bytes = unmappedChanges(since.patch.dump.program, captured.patch.dump.program, this.schema);
+    // Recording a sequence rewrites hundreds of bytes; the first few and the count are enough to see where.
+    for (const b of bytes.slice(0, 16)) {
+      this.report('read.byte_changed', { offset: b.offset, before: b.before, after: b.after, changedBytes: bytes.length, ...(b.region ? { region: b.region } : {}) });
+    }
+  }
+
+  /** Values a read holds that the schema does not expect: past the stored range, or an enum value with no name. */
+  private reportUnexpectedValues(patch: Patch) {
+    for (const v of patch.values) {
+      if (v.raw === null) continue;
+      const e = v.definition.display.kind === 'enum' ? this.schema.enums[v.definition.display.enum ?? ''] : undefined;
+      const reason = v.outOfRange ? 'outOfRange' : e && enumLabel(e, v.raw) === null ? 'unnamed' : null;
+      if (reason) this.reportOnce(`value ${v.id} ${v.raw}`, 'read.unexpected_value', { parameter: v.id, value: v.raw, reason });
     }
   }
 
@@ -462,6 +491,7 @@ export class PatchSession {
         this.cancelReread();
         this.cancelCheck();
         this.record('Error', 'Status', event.reason);
+        this.report('midi.connection_lost', { reading: this.pending !== null });
         this.failPending(new CaptureError('connectionLost'));
         this.invalidateLive(StaleReason.connectionLost);
         break;
@@ -617,6 +647,11 @@ export class PatchSession {
   private report(name: string, attributes: EventAttributes) {
     const firmware = this.identity?.versionText;
     this.onEvent?.(name, { ...attributes, simulated: this.isSimulated, ...(firmware ? { firmware } : {}) });
+  }
+
+  /** Port counts and whether the ports are a Take 5; port names can be personal, so they stay out. */
+  private reportConnect(result: 'connected' | 'failed' | 'noTake5', attributes: EventAttributes) {
+    this.report('midi.connect', { result, sources: this.sources.length, destinations: this.destinations.length, ...attributes });
   }
 
   private reportOnce(key: string, name: string, attributes: EventAttributes) {
