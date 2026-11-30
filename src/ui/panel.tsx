@@ -614,9 +614,10 @@ function Envelopes({ column }: { column: boolean }) {
   const knobs = (n: number) => panelSection('envelopes').rows[n - 1].controls.map(c => <Control key={c.id} control={c} size={36} width={58} />);
   return (
     <VoiceCard title="Envelopes">
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: 12, paddingTop: column ? 6 : 0, paddingBottom: column ? 10 : 0 }}>
         {[1, 2].map(n => column ? (
-          <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          // As on the Take 5, the knobs and the Velocity key sit level with the second routing, not with "Env n".
+          <View key={n} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 20 }}>
             <Pressed id="env.routing" label={label(n)} style={{ width: 92, gap: 6, paddingLeft: 4 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 <View style={{ width: 7, height: 1, backgroundColor: panel.muted }} />
@@ -624,7 +625,7 @@ function Envelopes({ column }: { column: boolean }) {
               </View>
               <View style={{ gap: 3, borderLeftWidth: 1, borderLeftColor: panel.muted, paddingLeft: 8, paddingVertical: 2 }}>{destinations(n)}</View>
             </Pressed>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>{knobs(n)}</View>
+            <View style={{ flex: 1, marginTop: 25, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>{knobs(n)}</View>
           </View>
         ) : (
           <View key={n} style={{ gap: 12 }}>
