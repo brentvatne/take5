@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type TextStyle } from 'react-native';
 import Animated, { FadeIn, interpolate, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { useAppValue, useAppWhile, useLibrary } from '../app-model';
+import { useAppValue, useLibrary } from '../app-model';
 import { panelLabel } from '../core/panel';
 import { formatValue } from '../core/patch';
 import type { CapturedPatch, LiveChange, LiveState } from '../session/live';
@@ -10,6 +10,7 @@ import { StaleReason } from '../session/session';
 import { Printed } from './finish';
 import { selectionHaptic } from './motion';
 import { isWideLayout, useLiveChange } from './panel';
+import { useLiveVersion } from './patch-source';
 import { colors, fonts, panel } from './theme';
 
 /**
@@ -77,6 +78,7 @@ function Glass({ width, pulled, children }: { width: number; pulled?: SharedValu
  * pull nears the point where letting go reads, and keeps brightening and spreading past it.
  */
 function Backlight({ width, height, pulled }: { width: number; height: number; pulled: SharedValue<number> }) {
+  const gradientId = `bl${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const bloom = useAnimatedStyle(() => ({
     opacity: interpolate(pulled.value, [0, 1, 2.5], [0, 0.6, 1], 'clamp'),
     transform: [{ scale: interpolate(pulled.value, [0, 1, 2.5], [0.85, 1, 1.4], 'clamp') }],
@@ -85,12 +87,12 @@ function Backlight({ width, height, pulled }: { width: number; height: number; p
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, bloom]}>
       <Svg width={width} height={height}>
         <Defs>
-          <RadialGradient id="backlight" cx="50%" cy="50%" rx="60%" ry="75%">
+          <RadialGradient id={gradientId} cx="50%" cy="50%" rx="60%" ry="75%">
             <Stop offset="0" stopColor="#6FA8FF" stopOpacity={0.5} />
             <Stop offset="1" stopColor="#6FA8FF" stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Rect width={width} height={height} fill="url(#backlight)" />
+        <Rect width={width} height={height} fill={`url(#${gradientId})`} />
       </Svg>
     </Animated.View>
   );
@@ -100,9 +102,14 @@ function Backlight({ width, height, pulled }: { width: number; height: number; p
 function Pager({ width, captured, live, patchPage }: { width: number; captured: CapturedPatch; live: LiveState | null; patchPage: ReactNode }) {
   const metrics = useContext(Metrics);
   const [page, setPage] = useState(0);
+  const pageRef = useRef(0);
   const scroller = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (width > 0) scroller.current?.scrollTo({ x: pageRef.current * width, animated: false });
+  }, [width]);
   const show = (next: number) => {
     if (next === page) return;
+    pageRef.current = next;
     setPage(next);
     selectionHaptic();
   };
@@ -320,9 +327,9 @@ const previousText = (patch: CapturedPatch['patch'], change: LiveChange) => {
   return raw === null ? '—' : formatValue(raw, change.definition);
 };
 
-/** The last knob turned, its value as read and its value now; it renders on every live message, and only it does. */
+/** The last knob turned, its value as read and its value now; it renders only on live parameter changes. */
 function LastTouched({ live, patch }: { live: LiveState; patch: CapturedPatch['patch'] }) {
-  useAppWhile(true);
+  useLiveVersion(live);
   const last = latestChange(live);
   if (!last) return field({ text: '—', color: panel.muted }, 13);
   return (

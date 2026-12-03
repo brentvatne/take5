@@ -1,5 +1,6 @@
 import { router, useSegments, type Href } from 'expo-router';
-import { app, useApp, useLibrary } from '../app-model';
+import { useCallback, useSyncExternalStore } from 'react';
+import { useAppValue, useLibrary } from '../app-model';
 import type { CapturedPatch, LiveState } from '../session/live';
 import { capturedOf } from '../storage/library';
 
@@ -19,11 +20,23 @@ export function useTabRouter() {
   };
 }
 
-/** The captured patch and, for the current patch only, its live state. */
+/**
+ * The captured patch and, for the current patch only, its live state.
+ * Subscribes only to the patch/live references (or library for snapshots), never to every incoming MIDI message.
+ */
 export function usePatchSource(src: PatchSourceId): { captured: CapturedPatch | null; live: LiveState | null } {
-  useApp();
+  const current = useAppValue(a => (src === 'current' ? a.session.current : null));
+  const live = useAppValue(a => (src === 'current' ? a.session.live : null));
   const library = useLibrary();
-  if (src === 'current') return { captured: app.session.current, live: app.session.live };
+  if (src === 'current') return { captured: current, live };
   const stored = library.find(p => p.id === src);
   return { captured: stored ? capturedOf(stored) : null, live: null };
+}
+
+const noSubscribe = () => () => {};
+
+/** Re-renders only when a live parameter changes, ignoring notes, pitch bend and unrelated CCs. */
+export function useLiveVersion(live: LiveState | null): number {
+  const subscribe = useCallback((listener: () => void) => (live ? live.watchAll(listener) : noSubscribe()), [live]);
+  return useSyncExternalStore(subscribe, () => live?.version ?? 0);
 }

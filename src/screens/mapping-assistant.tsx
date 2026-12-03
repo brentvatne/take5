@@ -44,6 +44,7 @@ export default function MappingAssistant() {
   const connected = isConnected(session.connection);
 
   const captureBaseline = async () => {
+    setError(null);
     try {
       setBaseline(await session.captureEditBuffer());
       setBaselineLogId(session.log.at(-1)?.id ?? 0);
@@ -51,6 +52,7 @@ export default function MappingAssistant() {
   };
   const captureAfter = async () => {
     if (!baseline) return;
+    setError(null);
     try {
       const after = await session.captureEditBuffer();
       const diff = byteDiff(baseline.patch.dump.program, after.patch.dump.program).map(d => d.offset);
@@ -106,7 +108,7 @@ export default function MappingAssistant() {
                   <Image systemName={matches(r) ? 'checkmark.circle' : 'questionmark.circle'} color={matches(r) ? colors.fixture : colors.candidate} />
                 </HStack>
                 <Text modifiers={[font({ textStyle: 'caption', design: 'monospaced' })]}>{`Changed: ${r.changedOffsets.join(', ') || 'nothing'}`}</Text>
-                {r.nrpnMessages.map(m => <Text key={m} modifiers={[font({ textStyle: 'caption2' }), secondary]}>{m}</Text>)}
+                {r.nrpnMessages.map((m, idx) => <Text key={`${idx}-${m}`} modifiers={[font({ textStyle: 'caption2' }), secondary]}>{m}</Text>)}
               </VStack>
             ))}
             {records.length ? <Button label="Export diagnostic bundle" systemImage="square.and.arrow.up" onPress={() => { void shareFile('take5-mapping-bundle.json', bundle(), 'application/json'); }} /> : null}

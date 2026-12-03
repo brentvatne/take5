@@ -26,6 +26,7 @@
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-linking": "~58.0.17",
+    "expo-mesh-gradient": "~58.0.4",
     "expo-observe": "~58.1.0",
     "expo-router": "~58.0.32",
     "expo-sharing": "~58.0.23",

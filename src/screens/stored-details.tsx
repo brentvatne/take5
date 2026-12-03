@@ -10,7 +10,7 @@ import { tapHaptic } from '../ui/motion';
 import { panel } from '../ui/theme';
 
 const SHEET = '#1C1C1F';
-const parseTags = (s: string) => s.split(',').map(t => t.trim()).filter(Boolean);
+const parseTags = (s: string) => [...new Set(s.split(',').map(t => t.trim()).filter(Boolean))];
 const dateTime = (ms: number) => new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 /** A sheet over a saved snapshot that edits its name, tags, notes and favourite. */
@@ -24,7 +24,7 @@ export default function StoredDetailsSheet() {
   // library list.
   const save = () => {
     if (!stored) return;
-    const displayName = name.get() || null, nextTags = parseTags(tags.get()), nextNotes = notes.get();
+    const displayName = name.get().trim() || null, nextTags = parseTags(tags.get()), nextNotes = notes.get();
     if (displayName === stored.displayName && nextNotes === stored.notes && nextTags.join(',') === stored.tags.join(',')) return;
     app.library.update(stored.id, { displayName, tags: nextTags, notes: nextNotes });
   };

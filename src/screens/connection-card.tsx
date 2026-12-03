@@ -2,12 +2,29 @@ import { Button, Circle, HStack, Image, Menu, Picker, Section, Text, VStack } fr
 import { buttonStyle, controlSize, font, foregroundStyle, frame, lineLimit, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useEffect, useState } from 'react';
 import { app, useAppValue } from '../app-model';
-import type { MIDIEndpoint } from '../midi/messages';
+import { looksLikeTake5, type MIDIEndpoint } from '../midi/messages';
 import { isConnected, type ConnectionState } from '../session/session';
 import { secondary } from '../ui/parts';
 import { colors } from '../ui/theme';
 
-const take5 = (endpoints: MIDIEndpoint[]) => (endpoints.find(e => /take ?5/i.test(e.name)) ?? endpoints[0])?.id ?? null;
+/** Core MIDI reserves unique ID 0 (kMIDIInvalidUniqueID); negative IDs can be valid endpoints. */
+const NONE_ENDPOINT = 0;
+
+const take5 = (endpoints: MIDIEndpoint[]) => (endpoints.find(looksLikeTake5) ?? endpoints[0])?.id ?? null;
+
+function resolveSelection(current: number | null, endpoints: MIDIEndpoint[], connectedId: number | null): number | null {
+  if (connectedId !== null) return connectedId;
+  const currentEndpoint = current !== null ? endpoints.find(e => e.id === current) ?? null : null;
+  if (currentEndpoint) {
+    // If a Take 5 just appeared while a generic port (like Network Session) was preselected, switch to it.
+    if (!looksLikeTake5(currentEndpoint)) {
+      const detected = endpoints.find(looksLikeTake5);
+      if (detected) return detected.id;
+    }
+    return currentEndpoint.id;
+  }
+  return take5(endpoints);
+}
 
 /**
  * The Take 5 connection, at the head of Settings: its state, the device, the ports it uses and one action. Not
@@ -22,15 +39,15 @@ export function ConnectionCard() {
   const identity = useAppValue(a => a.session.identity);
   const simulated = useAppValue(a => a.session.isSimulated);
   const connected = isConnected(c);
-  const [source, setSource] = useState<number | null>(null);
-  const [destination, setDestination] = useState<number | null>(null);
+  const [pickedSource, setPickedSource] = useState<number | null>(null);
+  const [pickedDestination, setPickedDestination] = useState<number | null>(null);
   useEffect(() => {
     if (mode === 'none') return;
-    void session.refreshEndpoints().then(() => {
-      setSource(s => s ?? (c.kind === 'connected' ? c.source.id : take5(app.session.sources)));
-      setDestination(d => d ?? (c.kind === 'connected' ? c.destination.id : take5(app.session.destinations)));
-    });
-  }, [session, mode, c]);
+    void session.refreshEndpoints();
+  }, [session, mode]);
+
+  const source = resolveSelection(pickedSource, sources, c.kind === 'connected' ? c.source.id : null);
+  const destination = resolveSelection(pickedDestination, destinations, c.kind === 'connected' ? c.destination.id : null);
 
   const connectTo = (src: number | null, dst: number | null) => {
     const s = session.sources.find(e => e.id === src), d = session.destinations.find(e => e.id === dst);
@@ -44,8 +61,8 @@ export function ConnectionCard() {
   };
   // Picking a port takes effect at once: there is no separate Reconnect.
   const pick = (src: number | null, dst: number | null) => {
-    setSource(src);
-    setDestination(dst);
+    setPickedSource(src);
+    setPickedDestination(dst);
     if (mode !== 'none') connectTo(src, dst);
   };
   const name = (endpoints: MIDIEndpoint[], id: number | null) => endpoints.find(e => e.id === id)?.name ?? 'None';
@@ -66,12 +83,12 @@ export function ConnectionCard() {
               <Image systemName="chevron.up.chevron.down" size={11} color={colors.secondary} />
             </HStack>
           )}>
-            <Picker label="Input" selection={source ?? -1} onSelectionChange={v => pick(v === -1 ? null : v, destination)} modifiers={[pickerStyle('menu')]}>
-              <Text modifiers={[tag(-1)]}>None</Text>
+            <Picker label="Input" selection={source ?? NONE_ENDPOINT} onSelectionChange={v => pick(v === NONE_ENDPOINT ? null : v, destination)} modifiers={[pickerStyle('menu')]}>
+              <Text modifiers={[tag(NONE_ENDPOINT)]}>None</Text>
               {sources.map(e => <Text key={e.id} modifiers={[tag(e.id)]}>{e.name}</Text>)}
             </Picker>
-            <Picker label="Output" selection={destination ?? -1} onSelectionChange={v => pick(source, v === -1 ? null : v)} modifiers={[pickerStyle('menu')]}>
-              <Text modifiers={[tag(-1)]}>None</Text>
+            <Picker label="Output" selection={destination ?? NONE_ENDPOINT} onSelectionChange={v => pick(source, v === NONE_ENDPOINT ? null : v)} modifiers={[pickerStyle('menu')]}>
+              <Text modifiers={[tag(NONE_ENDPOINT)]}>None</Text>
               {destinations.map(e => <Text key={e.id} modifiers={[tag(e.id)]}>{e.name}</Text>)}
             </Picker>
           </Menu>
@@ -84,7 +101,7 @@ export function ConnectionCard() {
           <Button onPress={() => { void connect(); }} modifiers={[buttonStyle('borderedProminent'), controlSize('large')]}>
             <Text modifiers={[font({ weight: 'semibold' }), frame({ maxWidth: Infinity })]}>Connect</Text>
           </Button>
-          {mode === 'none' ? <Button label="Use a simulated Take 5" onPress={() => { void app.startDemo(); }} /> : null}
+          {!simulated ? <Button label="Use a simulated Take 5" onPress={() => { void app.startDemo(); }} /> : null}
         </>
       )}
     </Section>

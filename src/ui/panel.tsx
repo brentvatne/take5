@@ -188,13 +188,14 @@ function Unconfirmed({ candidate, children }: { candidate: boolean; children: Re
     <View style={{ paddingBottom: 2 }}>
       {children}
       {/* Absolute, so the dots take the label's width and never widen it. */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, flexDirection: 'row', gap: 2, overflow: 'hidden' }}>
-        {DOTS.map(i => <View key={i} style={{ width: 1, height: 1, backgroundColor: panel.candidateUnderline }} />)}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, overflow: 'hidden' }}>
+        <Svg width={200} height={1}>
+          <Path d="M0 0.5H200" stroke={panel.candidateUnderline} strokeWidth={1} strokeDasharray="1 2" />
+        </Svg>
       </View>
     </View>
   );
 }
-const DOTS = Array.from({ length: 60 }, (_, i) => i);
 
 /**
  * One line: the value, or after a live change old→new with the old value grey, in the same slot so rows never grow.
