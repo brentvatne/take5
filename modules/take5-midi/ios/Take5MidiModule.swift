@@ -62,6 +62,11 @@ private final class MidiThread: Thread {
     done.wait()
     return try result.get()
   }
+
+  func stop() {
+    guard let runLoop else { return }
+    CFRunLoopStop(runLoop)
+  }
 }
 
 /// LocalizedError, so the message reaches JavaScript instead of "The operation couldn't be completed".
@@ -71,7 +76,8 @@ struct MidiError: LocalizedError, CustomStringConvertible {
 }
 
 public class Take5MidiModule: Module {
-  private lazy var thread = MidiThread()
+  private let threadLock = NSLock()
+  private var thread: MidiThread?
   private var client = MIDIClientRef()
   private var inputPort = MIDIPortRef()
   private var outputPort = MIDIPortRef()
@@ -81,12 +87,32 @@ public class Take5MidiModule: Module {
   private var destinationID: Int32?
   private var isSetup = false
 
+  private func ensureThread() -> MidiThread {
+    threadLock.lock()
+    defer { threadLock.unlock() }
+    if let thread { return thread }
+    let created = MidiThread()
+    thread = created
+    return created
+  }
+
+  /// Runs on the MIDI thread.
+  private func disposeHandles() {
+    disconnectOnThread()
+    if inputPort != 0 { MIDIPortDispose(inputPort); inputPort = 0 }
+    if outputPort != 0 { MIDIPortDispose(outputPort); outputPort = 0 }
+    if client != 0 { MIDIClientDispose(client); client = 0 }
+    isSetup = false
+  }
+
   /// Runs on the MIDI thread.
   private func setupIfNeeded() throws {
     guard !isSetup else { return }
     var status = MIDIClientCreateWithBlock("Take 5 Inspector" as CFString, &client) { [weak self] notification in
       switch notification.pointee.messageID {
       case .msgSetupChanged:
+        // Some USB/BLE drivers report disappearances through setup-changed without msgObjectRemoved.
+        self?.checkRemoval()
         self?.sendEvent("onEndpointsChanged", [:])
       case .msgObjectRemoved:
         self?.checkRemoval()
@@ -94,7 +120,10 @@ public class Take5MidiModule: Module {
         break
       }
     }
-    guard status == noErr else { throw MidiError(description: "MIDIClientCreateWithBlock failed with status \(status)") }
+    guard status == noErr else {
+      disposeHandles()
+      throw MidiError(description: "MIDIClientCreateWithBlock failed with status \(status)")
+    }
     status = MIDIInputPortCreateWithProtocol(client, "Input" as CFString, ._1_0, &inputPort) { [weak self] list, refCon in
       // refCon carries the source unique ID, offset by one so it is never a null pointer.
       let sourceID = Int32(truncatingIfNeeded: Int(bitPattern: refCon) - 1)
@@ -105,19 +134,52 @@ public class Take5MidiModule: Module {
         // words in place rather than copying the fixed-size struct.
         let count = Int(packet.pointee.wordCount)
         let first = (UnsafeRawPointer(packet) + wordsOffset).assumingMemoryBound(to: UInt32.self)
-        words.append(contentsOf: UnsafeBufferPointer(start: first, count: count).map(Double.init))
+        let buffer = UnsafeBufferPointer(start: first, count: count)
+        var i = 0
+        while i < count {
+          let w0 = buffer[i]
+          let messageType = w0 >> 28
+          let packetWords: Int
+          switch messageType {
+          case 0x0, 0x1, 0x2, 0x6, 0x7: packetWords = 1
+          case 0x3, 0x4, 0x8, 0x9, 0xA: packetWords = 2
+          case 0xB, 0xC: packetWords = 3
+          default: packetWords = 4
+          }
+          guard i + packetWords <= count else { break }
+          // Drop Timing Clock (0xF8) and Active Sensing (0xFE) before crossing the bridge: at 24 PPQN they
+          // would otherwise wake JavaScript 48–96 times a second and change nothing the app shows.
+          if messageType == 0x1 {
+            let statusByte = (w0 >> 16) & 0xFF
+            if statusByte == 0xF8 || statusByte == 0xFE {
+              i += 1
+              continue
+            }
+          }
+          for offset in 0..<packetWords {
+            words.append(Double(buffer[i + offset]))
+          }
+          i += packetWords
+        }
       }
+      guard !words.isEmpty else { return }
       // Core MIDI calls this block serially, and events reach JavaScript in the order they are sent.
       self?.sendEvent("onWords", ["source": Int(sourceID), "words": words, "timestamp": Date().timeIntervalSince1970 * 1000])
     }
-    guard status == noErr else { throw MidiError(description: "MIDIInputPortCreateWithProtocol failed with status \(status)") }
+    guard status == noErr else {
+      disposeHandles()
+      throw MidiError(description: "MIDIInputPortCreateWithProtocol failed with status \(status)")
+    }
     status = MIDIOutputPortCreate(client, "Output" as CFString, &outputPort)
-    guard status == noErr else { throw MidiError(description: "MIDIOutputPortCreate failed with status \(status)") }
+    guard status == noErr else {
+      disposeHandles()
+      throw MidiError(description: "MIDIOutputPortCreate failed with status \(status)")
+    }
     isSetup = true
   }
 
   private func onThread<T>(_ block: @escaping () throws -> T) throws -> T {
-    try thread.sync {
+    try ensureThread().sync {
       try self.setupIfNeeded()
       return try block()
     }
@@ -200,17 +262,20 @@ public class Take5MidiModule: Module {
       try self.onThread { (0..<MIDIGetNumberOfDestinations()).map { Self.describe(MIDIGetDestination($0)) } }
     }
     AsyncFunction("connect") { (sourceID: Int, destinationID: Int) in
+      guard let srcID = Int32(exactly: sourceID), let dstID = Int32(exactly: destinationID) else {
+        throw MidiError(description: "Invalid MIDI endpoint identifier.")
+      }
       try self.onThread {
         self.disconnectOnThread()
-        guard let (src, srcType) = Self.find(Int32(sourceID)), srcType == .source || srcType == .externalSource,
-              let (dst, dstType) = Self.find(Int32(destinationID)), dstType == .destination || dstType == .externalDestination
+        guard let (src, srcType) = Self.find(srcID), srcType == .source || srcType == .externalSource,
+              let (dst, dstType) = Self.find(dstID), dstType == .destination || dstType == .externalDestination
         else { throw MidiError(description: "The selected MIDI endpoint is no longer available.") }
-        let status = MIDIPortConnectSource(self.inputPort, src, UnsafeMutableRawPointer(bitPattern: sourceID + 1))
+        let status = MIDIPortConnectSource(self.inputPort, src, UnsafeMutableRawPointer(bitPattern: Int(srcID) + 1))
         guard status == noErr else { throw MidiError(description: "MIDIPortConnectSource failed with status \(status)") }
         self.source = src
-        self.sourceID = Int32(sourceID)
+        self.sourceID = srcID
         self.destination = dst
-        self.destinationID = Int32(destinationID)
+        self.destinationID = dstID
       }
     }
     AsyncFunction("disconnect") {
@@ -227,12 +292,15 @@ public class Take5MidiModule: Module {
       try self.send(.storedProgram(bank: UInt8(bank), program: UInt8(program)))
     }
     OnDestroy {
-      _ = try? self.thread.sync {
-        self.disconnectOnThread()
-        if self.inputPort != 0 { MIDIPortDispose(self.inputPort) }
-        if self.outputPort != 0 { MIDIPortDispose(self.outputPort) }
-        if self.client != 0 { MIDIClientDispose(self.client) }
+      self.threadLock.lock()
+      let thread = self.thread
+      self.thread = nil
+      self.threadLock.unlock()
+      guard let thread else { return }
+      _ = try? thread.sync {
+        self.disposeHandles()
       }
+      thread.stop()
     }
   }
 }
