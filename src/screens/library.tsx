@@ -6,6 +6,7 @@ import {
 import * as DocumentPicker from 'expo-document-picker';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
+import { Alert } from 'react-native';
 import { shortOriginLabel } from '../core/export';
 import { app, useLibrary } from '../app-model';
 import { appList, Chevron, secondary } from '../ui/parts';
@@ -32,6 +33,17 @@ export default function LibraryScreen() {
     || p.tags.some(t => t.toLowerCase().includes(q)) || p.notes.toLowerCase().includes(q) || (p.sourceFile ?? '').toLowerCase().includes(q)));
   if (sort === 'Name') visible = [...visible].sort((a, b) => titleOf(a).localeCompare(titleOf(b)));
 
+  const confirmDelete = (p: StoredPatch) => {
+    Alert.alert(
+      `Delete “${titleOf(p)}”?`,
+      'This removes the saved snapshot and its original SysEx from the library.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => app.library.delete(p.id) },
+      ],
+    );
+  };
+
   return (
     <>
       <Stack.Screen options={{ title: 'Library' }} />
@@ -48,6 +60,12 @@ export default function LibraryScreen() {
       <Host style={{ flex: 1 }}>
         {patches.length === 0 ? (
           <ContentUnavailableView title="No snapshots" systemImage="archivebox" description="Save a captured patch or import a .syx file." />
+        ) : visible.length === 0 ? (
+          <ContentUnavailableView
+            title={favoritesOnly && !q ? 'No favorites' : 'No matching snapshots'}
+            systemImage={favoritesOnly && !q ? 'star' : 'magnifyingglass'}
+            description={favoritesOnly && !q ? 'Swipe right on a snapshot to mark it as a favorite.' : 'Try a different search or filter.'}
+          />
         ) : (
           <List modifiers={appList}>
             <Section>
@@ -60,7 +78,7 @@ export default function LibraryScreen() {
                     <Button label="Favorite" systemImage={p.favorite ? 'star.slash' : 'star'} onPress={() => app.library.update(p.id, { favorite: !p.favorite })} modifiers={[tint(panel.led)]} />
                   </SwipeActions.Actions>
                   <SwipeActions.Actions edge="trailing">
-                    <Button label="Delete" systemImage="trash" role="destructive" onPress={() => app.library.delete(p.id)} />
+                    <Button label="Delete" systemImage="trash" role="destructive" onPress={() => confirmDelete(p)} />
                   </SwipeActions.Actions>
                 </SwipeActions>
               ))}
@@ -103,9 +121,10 @@ export function LibraryRow({ patch }: { patch: StoredPatch }) {
         </HStack>
         {patch.tags.length ? (
           <HStack spacing={6}>
-            {patch.tags.map(t => (
-              <Text key={t} modifiers={[font({ size: 13 }), foregroundStyle(panel.value), lineLimit(1), padding({ horizontal: 9, vertical: 2 }), background('#2A2B30'), clipShape('capsule')]}>{t}</Text>
+            {patch.tags.slice(0, 3).map((t, i) => (
+              <Text key={`${i}-${t}`} modifiers={[font({ size: 13 }), foregroundStyle(panel.value), lineLimit(1), padding({ horizontal: 9, vertical: 2 }), background('#2A2B30'), clipShape('capsule')]}>{t}</Text>
             ))}
+            {patch.tags.length > 3 ? <Text modifiers={[font({ size: 13 }), secondary]}>{`+${patch.tags.length - 3}`}</Text> : null}
           </HStack>
         ) : note ? <Text modifiers={detail}>{note}</Text> : null}
         {origin ? <Text modifiers={detail}>{origin}</Text> : null}

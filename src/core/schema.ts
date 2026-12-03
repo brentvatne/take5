@@ -158,10 +158,13 @@ export function unmappedChanges(before: readonly number[], after: readonly numbe
   for (const p of schema.parameters) {
     for (const o of claimedOffsets(p)) decoded.set(o, (decoded.get(o) ?? 0) | (p.storage.mask ?? 0xff));
   }
-  const region = (o: number) => schema.regions.find(r => regionOffsets(r).includes(o))?.id ?? null;
+  const regionByOffset = new Map<number, string>();
+  for (const r of schema.regions) {
+    for (const o of regionOffsets(r)) if (!regionByOffset.has(o)) regionByOffset.set(o, r.id);
+  }
   const changes: ByteChange[] = [];
   for (let o = 0; o < Math.min(before.length, after.length); o++) {
-    if ((before[o] ^ after[o]) & ~(decoded.get(o) ?? 0)) changes.push({ offset: o, before: before[o], after: after[o], region: region(o) });
+    if ((before[o] ^ after[o]) & ~(decoded.get(o) ?? 0)) changes.push({ offset: o, before: before[o], after: after[o], region: regionByOffset.get(o) ?? null });
   }
   return changes;
 }

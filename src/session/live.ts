@@ -45,13 +45,18 @@ export class LiveChange {
 /** The last captured patch plus changes received since. The captured dump is never modified. */
 export class LiveState {
   readonly changes = new Map<string, LiveChange>();
+  /** Increments whenever any live parameter changes; lets subscribers ignore unrelated MIDI messages. */
+  version = 0;
   private watchers = new Map<string, Set<() => void>>();
+  private anyWatchers = new Set<() => void>();
 
   constructor(readonly base: CapturedPatch) {}
 
   apply(change: LiveChange) {
     this.changes.set(change.definition.id, change);
+    this.version += 1;
     this.watchers.get(change.definition.id)?.forEach(l => l());
+    for (const l of [...this.anyWatchers]) l();
   }
 
   /**
@@ -62,7 +67,16 @@ export class LiveState {
     let set = this.watchers.get(id);
     if (!set) this.watchers.set(id, (set = new Set()));
     set.add(listener);
-    return () => { set.delete(listener); };
+    return () => {
+      set.delete(listener);
+      if (set.size === 0) this.watchers.delete(id);
+    };
+  }
+
+  /** Calls `listener` whenever any live parameter changes, ignoring notes, pitch bend and unrelated CCs. */
+  watchAll(listener: () => void): () => void {
+    this.anyWatchers.add(listener);
+    return () => { this.anyWatchers.delete(listener); };
   }
 
   /** The latest stored-scale value. Null after a change whose scaling is unknown: the captured value is out of date. */

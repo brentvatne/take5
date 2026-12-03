@@ -10,7 +10,7 @@ import { app, useLibrary } from '../app-model';
 import { capturedOf, titleOf, type StoredPatch } from '../storage/library';
 import { copyMarkdown, exportActions } from '../ui/exports';
 import { tapHaptic } from '../ui/motion';
-import { PatchInspector } from '../ui/patch-inspector';
+import { PatchInspector, type PatchView } from '../ui/patch-inspector';
 import { useTabRouter } from '../ui/patch-source';
 import { appList } from '../ui/parts';
 import { panel } from '../ui/theme';
@@ -21,7 +21,8 @@ const clearRow = [listRowBackground('#00000000'), listRowSeparator('hidden'), li
 export default function StoredPatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const stored = useLibrary().find(p => p.id === id) ?? null;
-  const [view, setView] = useState<'panel' | 'overview'>('panel');
+  const [view, setView] = useState<PatchView>('panel');
+  const [query, setQuery] = useState('');
   const captured = stored ? capturedOf(stored) : null;
   if (!stored || !captured) {
     return (
@@ -34,6 +35,9 @@ export default function StoredPatchScreen() {
   return (
     <>
       <Stack.Screen options={{ title: titleOf(stored) }} />
+      {view === 'all' ? (
+        <Stack.SearchBar placeholder="Filter parameters or NRPN" onChangeText={e => setQuery(e.nativeEvent.text)} />
+      ) : null}
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           icon={stored.favorite ? 'star.fill' : 'star'}
@@ -52,12 +56,12 @@ export default function StoredPatchScreen() {
         <List modifiers={[...appList, listSectionSpacing('compact')]}>
           {/* A header, not a row: the inset group rounds its first row's corners, which clipped the first letter. */}
           <Section header={<Summary stored={stored} />}>
-            <Picker selection={view} onSelectionChange={setView} modifiers={[pickerStyle('segmented'), ...clearRow]}>
+            <Picker selection={view} onSelectionChange={v => { setView(v); if (v !== 'all') setQuery(''); }} modifiers={[pickerStyle('segmented'), ...clearRow]}>
               <Text modifiers={[tag('panel')]}>Panel</Text>
-              <Text modifiers={[tag('overview')]}>List</Text>
+              <Text modifiers={[tag('all')]}>All</Text>
             </Picker>
           </Section>
-          <PatchInspector captured={captured} live={null} source={stored.id} query="" view={view} />
+          <PatchInspector captured={captured} live={null} source={stored.id} query={query} view={view} />
         </List>
       </Host>
     </>
@@ -80,9 +84,12 @@ function Summary({ stored }: { stored: StoredPatch }) {
       <VStack alignment="leading" spacing={8} modifiers={[frame({ maxWidth: Infinity, alignment: 'leading' }), contentShape(shapes.rectangle())]}>
         <HStack spacing={6}>
           <Text modifiers={[body, foregroundStyle(panel.muted)]}>{when}</Text>
-          {stored.tags.map(t => (
-            <Text key={t} modifiers={[font({ size: 13 }), foregroundStyle(panel.value), padding({ horizontal: 9, vertical: 2 }), background('#2A2B30'), clipShape('capsule')]}>{t}</Text>
+          {stored.tags.slice(0, 4).map((t, i) => (
+            <Text key={`${i}-${t}`} modifiers={[font({ size: 13 }), foregroundStyle(panel.value), padding({ horizontal: 9, vertical: 2 }), background('#2A2B30'), clipShape('capsule')]}>{t}</Text>
           ))}
+          {stored.tags.length > 4 ? (
+            <Text modifiers={[font({ size: 13 }), foregroundStyle(panel.muted)]}>{`+${stored.tags.length - 4}`}</Text>
+          ) : null}
         </HStack>
         {stored.notes ? <Text modifiers={[body, foregroundStyle(panel.value)]}>{stored.notes}</Text> : null}
       </VStack>

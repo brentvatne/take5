@@ -20,7 +20,7 @@ import { colors } from '../ui/theme';
 /** Rows drawn in the log; the list is not virtualized, and the session keeps up to 2,000 entries. */
 const LOG_ROWS = 200;
 
-type Filter = 'all' | 'SysEx' | 'CC';
+type Filter = 'all' | 'SysEx' | 'NRPN' | 'CC';
 
 /** The device's identity, the message log, unknown NRPNs and, in demo mode, the simulator's controls. */
 export default function DiagnosticsScreen() {
@@ -59,6 +59,7 @@ export default function DiagnosticsScreen() {
             <Picker selection={filter} onSelectionChange={setFilter} modifiers={[pickerStyle('segmented')]}>
               <Text modifiers={[tag('all')]}>All</Text>
               <Text modifiers={[tag('SysEx')]}>SysEx</Text>
+              <Text modifiers={[tag('NRPN')]}>NRPN</Text>
               <Text modifiers={[tag('CC')]}>CC</Text>
             </Picker>
             <HStack>
@@ -130,22 +131,42 @@ function SimulatorPanel({ simulator }: { simulator: SimulatedTransport }) {
   const knobs = useMemo(() => patchParameters(bundledSchema).filter(p => SimulatedTake5.canSimulate(p)), []);
   const [program, setProgram] = useState(simulator.device.selected);
   const [parameterId, setParameterId] = useState('filter.cutoff');
-  const [value, setValue] = useState(512);
+  const knob = knobs.find(p => p.id === parameterId);
+  const readKnobValue = (p: (typeof knobs)[number] | undefined) => {
+    if (!p?.storedRange) return 0;
+    const o = p.storage.offsets;
+    const buf = simulator.device.editBuffer;
+    const raw = p.storage.encoding === 'u16le' ? (buf[o[0]] ?? 0) | ((buf[o[1]] ?? 0) << 8) : (buf[o[0]] ?? 0);
+    return Math.max(p.storedRange[0], Math.min(p.storedRange[1], raw));
+  };
+  const [value, setValue] = useState(() => readKnobValue(knobs.find(p => p.id === 'filter.cutoff')));
   // The slider reports its final value and the end of editing together; read the value from here, not the render.
-  const latest = useRef(512);
+  const latest = useRef(value);
   const [behaviour, setBehaviourState] = useState<Behaviour>(simulator.behaviour);
   const [plugged, setPlugged] = useState(simulator.isPresent);
-  const knob = knobs.find(p => p.id === parameterId);
+  const selectKnob = (nextId: string) => {
+    setParameterId(nextId);
+    const next = readKnobValue(knobs.find(p => p.id === nextId));
+    latest.current = next;
+    setValue(next);
+  };
+  const selectProgram = (index: number) => {
+    setProgram(index);
+    simulator.selectProgram(index);
+    const next = readKnobValue(knob);
+    latest.current = next;
+    setValue(next);
+  };
   const setBehaviour = (b: Behaviour) => { setBehaviourState(b); simulator.setBehaviour(b); };
   const toggle = (label: string, key: keyof Behaviour) => (
     <Toggle label={label} isOn={behaviour[key] as boolean} onIsOnChange={on => setBehaviour({ ...behaviour, [key]: on })} />
   );
   return (
     <Section title="Simulator" footer={<Text>Only knobs whose MIDI and stored ranges match can be simulated, because other scalings are not established.</Text>}>
-      <Picker label="Program" selection={program} onSelectionChange={i => { setProgram(i); simulator.selectProgram(i); }} modifiers={[pickerStyle('menu'), tint(colors.secondary)]}>
+      <Picker label="Program" selection={program} onSelectionChange={selectProgram} modifiers={[pickerStyle('menu'), tint(colors.secondary)]}>
         {programs.map((name, i) => <Text key={i} modifiers={[tag(i)]}>{name}</Text>)}
       </Picker>
-      <Picker label="Knob" selection={parameterId} onSelectionChange={setParameterId} modifiers={[pickerStyle('menu'), tint(colors.secondary)]}>
+      <Picker label="Knob" selection={parameterId} onSelectionChange={selectKnob} modifiers={[pickerStyle('menu'), tint(colors.secondary)]}>
         {knobs.map(p => <Text key={p.id} modifiers={[tag(p.id)]}>{p.name}</Text>)}
       </Picker>
       {knob?.storedRange ? (

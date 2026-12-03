@@ -17,6 +17,10 @@ export default function SettingsScreen() {
   const timeout = useAppValue(a => a.session.timeout);
   const router = useTabRouter();
   const patch = patchParameters(bundledSchema);
+  const verified = patch.filter(p => p.confidence === 'hardwareVerified').length;
+  const mappingFooter = verified === 0
+    ? "No mapping is hardware-verified yet. Fixture-supported mappings agree with Sequential's factory presets and other evidence; documented candidates are inferred."
+    : `${verified} of ${patch.length} mappings are hardware-verified. Fixture-supported mappings agree with Sequential's factory presets and other evidence; documented candidates are inferred.`;
   const value = (t: string) => <Text modifiers={[secondary]}>{t}</Text>;
   return (
     <>
@@ -47,14 +51,14 @@ export default function SettingsScreen() {
           <Section footer={<Text>Tap a knob to see its value.</Text>}>
             <Toggle label="Knob values" isOn={knobValuesShown} onIsOnChange={on => app.setKnobValuesShown(on)} />
           </Section>
-          <Section title="Panel sections" footer={<Text>Hidden sections still appear in List and All.</Text>}>
+          <Section title="Panel sections" footer={<Text>Hidden sections still appear in All.</Text>}>
             {panelSections.map(s => (
               <Toggle key={s.id} label={s.title} isOn={!hiddenSections.has(s.id)} onIsOnChange={on => app.setSectionHidden(s.id, !on)} />
             ))}
           </Section>
           <Section
             title="Parameter mapping"
-            footer={<Text>No mapping is hardware-verified yet. Fixture-supported mappings agree with Sequential&apos;s factory presets and other evidence; documented candidates are inferred.</Text>}
+            footer={<Text>{mappingFooter}</Text>}
           >
             <LabeledContent label="Schema version">{value(bundledSchema.schemaVersion)}</LabeledContent>
             <LabeledContent label="Patch parameters">{value(String(patch.length))}</LabeledContent>

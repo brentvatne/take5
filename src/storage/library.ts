@@ -26,21 +26,40 @@ export type StoredPatch = {
 export const titleOf = (p: StoredPatch) => (p.displayName ? p.displayName : p.decodedName);
 
 const decoded = new Map<string, CapturedPatch | null>();
+const MAX_DECODED_CACHE = 64;
 
 /**
  * Decodes with the current schema, so corrected mappings apply to saved patches. A snapshot's SysEx never changes,
- * so each is decoded once.
+ * so each is decoded once, bounded to keep memory small when browsing large imported banks.
  */
 export function capturedOf(p: StoredPatch): CapturedPatch | null {
   const key = `${p.id}:${p.capturedAt ?? p.createdAt}`;
-  if (!decoded.has(key)) {
-    try {
-      decoded.set(key, new CapturedPatch(new Patch(ProgramDump.decode(base64Decode(p.sysexBase64))), p.origin, p.capturedAt ?? p.createdAt, p.firmware, p.sourceFile));
-    } catch {
-      decoded.set(key, null);
-    }
+  if (decoded.has(key)) {
+    const hit = decoded.get(key)!;
+    // Refresh recency for LRU eviction.
+    decoded.delete(key);
+    decoded.set(key, hit);
+    return hit;
   }
-  return decoded.get(key)!;
+  let value: CapturedPatch | null;
+  try {
+    value = new CapturedPatch(new Patch(ProgramDump.decode(base64Decode(p.sysexBase64))), p.origin, p.capturedAt ?? p.createdAt, p.firmware, p.sourceFile);
+  } catch {
+    value = null;
+  }
+  decoded.set(key, value);
+  if (decoded.size > MAX_DECODED_CACHE) {
+    const oldest = decoded.keys().next().value;
+    if (oldest !== undefined) decoded.delete(oldest);
+  }
+  return value;
+}
+
+function evictDecoded(id: string) {
+  const prefix = `${id}:`;
+  for (const key of decoded.keys()) {
+    if (key.startsWith(prefix)) decoded.delete(key);
+  }
 }
 
 /** The synchronous subset of expo-sqlite's database the library uses, so tests can supply bun:sqlite. */
@@ -143,15 +162,21 @@ export class PatchLibrary {
   }
 
   update(id: string, fields: Partial<Pick<StoredPatch, 'displayName' | 'notes' | 'tags' | 'favorite'>>) {
-    if ('displayName' in fields) this.db.runSync('UPDATE patches SET display_name = ? WHERE id = ?', fields.displayName ?? null, id);
-    if (fields.notes !== undefined) this.db.runSync('UPDATE patches SET notes = ? WHERE id = ?', fields.notes, id);
-    if (fields.tags !== undefined) this.db.runSync('UPDATE patches SET tags = ? WHERE id = ?', JSON.stringify(fields.tags), id);
-    if (fields.favorite !== undefined) this.db.runSync('UPDATE patches SET favorite = ? WHERE id = ?', fields.favorite ? 1 : 0, id);
+    const assignments: string[] = [];
+    const params: SQLParam[] = [];
+    if ('displayName' in fields) { assignments.push('display_name = ?'); params.push(fields.displayName ?? null); }
+    if (fields.notes !== undefined) { assignments.push('notes = ?'); params.push(fields.notes); }
+    if (fields.tags !== undefined) { assignments.push('tags = ?'); params.push(JSON.stringify(fields.tags)); }
+    if (fields.favorite !== undefined) { assignments.push('favorite = ?'); params.push(fields.favorite ? 1 : 0); }
+    if (assignments.length === 0) return;
+    params.push(id);
+    this.db.runSync(`UPDATE patches SET ${assignments.join(', ')} WHERE id = ?`, ...params);
     this.changed();
   }
 
   delete(id: string) {
     this.db.runSync('DELETE FROM patches WHERE id = ?', id);
+    evictDecoded(id);
     this.changed();
   }
 }
