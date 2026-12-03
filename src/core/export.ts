@@ -74,7 +74,11 @@ export function markdownPatch(patch: Patch, context: ExportContext, schema: Para
   const cov = patch.coverage;
   const liveChanges = context.liveChanges ?? [];
   md.push(`# ${context.displayName ?? patch.name}`, '');
-  md.push(`Sequential Take 5 patch exported by Take 5 Inspector. Values were decoded from the patch's SysEx data with parameter schema ${schema.schemaVersion}. No mapping has been confirmed on hardware yet; each row gives its confidence.`, '');
+  const verified = coverageCount(cov, 'hardwareVerified');
+  const verifiedNote = verified === 0
+    ? 'No mapping has been confirmed on hardware yet; each row gives its confidence.'
+    : `${verified} of ${cov.documented} mappings are confirmed on hardware; each row gives its confidence.`;
+  md.push(`Sequential Take 5 patch exported by Take 5 Inspector. Values were decoded from the patch's SysEx data with parameter schema ${schema.schemaVersion}. ${verifiedNote}`, '');
   md.push('| | |', '|---|---|');
   md.push(`| Patch name | ${cell(patch.name)} |`);
   md.push(`| Device | ${schema.device.manufacturer} ${schema.device.model} |`);
@@ -84,7 +88,13 @@ export function markdownPatch(patch: Patch, context: ExportContext, schema: Para
   md.push(`| Address | ${patch.dump.addressLabel} |`);
   md.push(`| Captured | ${timestamp(context.capturedAt)} |`);
   if (context.sourceFile) md.push(`| Source file | ${cell(context.sourceFile)} |`);
-  md.push(`| Mapping coverage | ${cov.decoded} of ${cov.documented} patch parameters decoded; ${coverageCount(cov, 'fixtureSupported')} fixture-supported, ${coverageCount(cov, 'documentedCandidate')} documented candidates, ${coverageCount(cov, 'unknown')} unmapped |`);
+  const coverageParts = [
+    ...(verified > 0 ? [`${verified} hardware-verified`] : []),
+    `${coverageCount(cov, 'fixtureSupported')} fixture-supported`,
+    `${coverageCount(cov, 'documentedCandidate')} documented candidates`,
+    `${coverageCount(cov, 'unknown')} unmapped`,
+  ];
+  md.push(`| Mapping coverage | ${cov.decoded} of ${cov.documented} patch parameters decoded; ${coverageParts.join(', ')} |`);
   md.push('');
   if (context.origin === 'inferredLiveState') {
     md.push(`> **Inferred live state.** This is the last captured patch with ${liveChanges.length} parameter change(s) received over MIDI applied. Read the sound from the Take 5 again for an exact copy.`, '');

@@ -1,7 +1,7 @@
 import type { CaptureOrigin } from '../core/export';
 import { hexString } from '../core/hex';
 import { Patch } from '../core/patch';
-import { bundledSchema, enumLabel, isMapped, sameRange, unmappedChanges, type ParameterSchema } from '../core/schema';
+import { bundledSchema, enumLabel, isMapped, sameRange, unmappedChanges, type ParameterDefinition, type ParameterSchema } from '../core/schema';
 import {
   classificationLabel, IdentityReply, isMalformed, isProgramData, ProgramDump, requestBytes, requestLabel, Requests, sysExMessage,
 } from '../core/sysex';
@@ -135,8 +135,14 @@ export class PatchSession {
   /** Keys of events sent once per launch, such as one unknown NRPN number. */
   private reported = new Set<string>();
   private lastSlowReport = 0;
+  private readonly byNrpn: Map<number, ParameterDefinition>;
 
-  constructor(readonly schema: ParameterSchema = bundledSchema) {}
+  constructor(readonly schema: ParameterSchema = bundledSchema) {
+    this.byNrpn = new Map();
+    for (const p of schema.parameters) {
+      if (p.nrpn !== null && !this.byNrpn.has(p.nrpn)) this.byNrpn.set(p.nrpn, p);
+    }
+  }
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -288,11 +294,13 @@ export class PatchSession {
       const timer = setTimeout(() => this.fail(id, new CaptureError('timedOut', timeout)), timeout);
       this.pending = { id, resolve, reject, requestedAt: Date.now(), timer, check };
       void (async () => {
-        this.unansweredRequests.push(Date.now());
+        const sentAt = Date.now();
+        this.unansweredRequests.push(sentAt);
         try {
           await t.send(Requests.editBuffer);
         } catch (error) {
-          this.unansweredRequests.pop();
+          const idx = this.unansweredRequests.lastIndexOf(sentAt);
+          if (idx >= 0) this.unansweredRequests.splice(idx, 1);
           this.fail(id, error instanceof Error ? error : new Error(String(error)));
         }
       })();
@@ -603,7 +611,7 @@ export class PatchSession {
   }
 
   private handleNRPN(e: NRPNEvent, sourceName: string, fromSelected: boolean, at: number) {
-    const definition = this.schema.parameters.find(p => p.nrpn === e.parameter) ?? null;
+    const definition = this.byNrpn.get(e.parameter) ?? null;
     const name = definition?.name ?? 'Unknown';
     // The Take 5 sends MSB then LSB; wait for the LSB before treating the value as complete.
     if (e.kind === 'msbOnly') return;

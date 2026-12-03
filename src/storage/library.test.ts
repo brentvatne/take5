@@ -76,4 +76,18 @@ describe('Patch library', () => {
     library.save(captured(1));
     expect(library.all()).not.toBe(first);
   });
+
+  test('Delete evicts decoded cache and empty update is a no-op', () => {
+    const library = new PatchLibrary(bunDatabase());
+    const stored = library.save(captured(0));
+    const decodedBefore = capturedOf(stored);
+    expect(decodedBefore).not.toBeNull();
+    let notified = 0;
+    library.subscribe(() => { notified += 1; });
+    library.update(stored.id, {});
+    expect(notified).toBe(0);
+    library.delete(stored.id);
+    // Re-decoding the same snapshot object after delete produces a fresh instance (not the evicted cached one).
+    expect(capturedOf(stored)).not.toBe(decodedBefore);
+  });
 });

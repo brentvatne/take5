@@ -8,13 +8,29 @@ import { showToast } from './toast';
 
 export const safeFileName = (s: string) => s.replace(/[^\p{L}\p{N}-]/gu, '_').replace(/^_+|_+$/g, '') || 'patch';
 
+/** Removes previous share temp folders so repeated exports do not accumulate in cache. */
+function cleanupOldShares() {
+  try {
+    for (const entry of new Directory(Paths.cache).list()) {
+      if (entry instanceof Directory && entry.name.startsWith('share-')) entry.delete();
+    }
+  } catch {
+    // Best-effort cleanup; sharing still proceeds.
+  }
+}
+
 /** Writes a file with the given name to a fresh cache folder and opens the share sheet for it. */
 export async function shareFile(name: string, content: string | number[], mimeType = 'application/octet-stream') {
-  const dir = new Directory(Paths.cache, `share-${Date.now().toString(36)}`);
-  dir.create();
-  const file = new File(dir, name);
-  file.write(typeof content === 'string' ? content : new Uint8Array(content));
-  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: name });
+  try {
+    cleanupOldShares();
+    const dir = new Directory(Paths.cache, `share-${Date.now().toString(36)}`);
+    dir.create();
+    const file = new File(dir, name);
+    file.write(typeof content === 'string' ? content : new Uint8Array(content));
+    await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: name });
+  } catch (e) {
+    Alert.alert('Could not share', e instanceof Error ? e.message : String(e));
+  }
 }
 
 export async function copyMarkdown(captured: CapturedPatch, displayName: string | null = null, live: LiveState | null = null) {

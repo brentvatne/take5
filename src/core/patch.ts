@@ -31,7 +31,12 @@ export function formatValue(raw: number, d: ParameterDefinition, schema: Paramet
 
 /** A parameter's value in one patch. `raw` is null when the value is unavailable; it is never replaced with zero. */
 export class ParameterValue {
-  constructor(readonly definition: ParameterDefinition, readonly raw: number | null, readonly text: string | null) {}
+  constructor(
+    readonly definition: ParameterDefinition,
+    readonly raw: number | null,
+    readonly text: string | null,
+    private readonly schema: ParameterSchema = bundledSchema,
+  ) {}
 
   get id() { return this.definition.id; }
   get isAvailable() { return this.raw !== null || this.text !== null; }
@@ -40,7 +45,7 @@ export class ParameterValue {
   get formatted(): string {
     if (this.text !== null) return this.text;
     if (this.raw === null) return isMapped(this.definition) ? 'unavailable' : 'unmapped';
-    return formatValue(this.raw, this.definition);
+    return formatValue(this.raw, this.definition, this.schema);
   }
 
   /** Signed value for centred parameters, otherwise the raw value. */
@@ -125,29 +130,29 @@ export type Coverage = {
 export const coverageCount = (c: Coverage, k: MappingConfidence) => c.byConfidence[k] ?? 0;
 export const coverageSummary = (c: Coverage) => `${c.decoded} of ${c.documented} decoded · ${c.documented - c.decoded} unmapped`;
 
-function decode(d: ParameterDefinition, bytes: readonly number[]): ParameterValue {
+function decode(d: ParameterDefinition, bytes: readonly number[], schema: ParameterSchema): ParameterValue {
   const o = d.storage.offsets;
   const byte = (i: number) => (i >= 0 && i < bytes.length ? bytes[i] : null);
   switch (d.storage.encoding) {
     case 'none':
-      return new ParameterValue(d, null, null);
+      return new ParameterValue(d, null, null, schema);
     case 'u8': {
       let v = byte(o[0]);
-      if (v === null) return new ParameterValue(d, null, null);
+      if (v === null) return new ParameterValue(d, null, null, schema);
       if (d.storage.mask !== undefined) v = (v & d.storage.mask) >> (d.storage.shift ?? 0);
-      return new ParameterValue(d, v, null);
+      return new ParameterValue(d, v, null, schema);
     }
     case 'u16le': {
       const lo = byte(o[0]);
       const hi = byte(o[1]);
-      if (lo === null || hi === null) return new ParameterValue(d, null, null);
-      return new ParameterValue(d, lo | (hi << 8), null);
+      if (lo === null || hi === null) return new ParameterValue(d, null, null, schema);
+      return new ParameterValue(d, lo | (hi << 8), null, schema);
     }
     case 'ascii': {
       const end = o[0] + (d.storage.length ?? 0);
-      if (end > bytes.length) return new ParameterValue(d, null, null);
+      if (end > bytes.length) return new ParameterValue(d, null, null, schema);
       const chars = bytes.slice(o[0], end).map(b => (b >= 0x20 && b <= 0x7e ? String.fromCharCode(b) : '?')).join('');
-      return new ParameterValue(d, null, chars.trim());
+      return new ParameterValue(d, null, chars.trim(), schema);
     }
   }
 }
@@ -161,7 +166,7 @@ export class Patch {
   constructor(readonly dump: ProgramDump, schema: ParameterSchema = bundledSchema) {
     this.schemaVersion = schema.schemaVersion;
     const bytes = dump.program;
-    this.values = patchParameters(schema).map(p => decode(p, bytes));
+    this.values = patchParameters(schema).map(p => decode(p, bytes, schema));
     this.byId = new Map(this.values.map(v => [v.id, v]));
   }
 

@@ -556,4 +556,17 @@ describe('LiveState.watch', () => {
     live.apply(new LiveChange(cutoff, 600, 600, 1));
     expect(cutoffCalls).toBe(1);
   });
+
+  test('watchAll notifies on any live parameter change and bumps version until unsubscribed', () => {
+    const live = new LiveState(new CapturedPatch(new Patch(SimulatedTake5.syntheticPrograms()[0]), 'simulatedEditBuffer'));
+    const cutoff = parameterById('filter.cutoff')!, resonance = parameterById('filter.resonance')!;
+    let calls = 0;
+    const stop = live.watchAll(() => { calls += 1; });
+    live.apply(new LiveChange(cutoff, 500, 500, 0));
+    live.apply(new LiveChange(resonance, 40, 40, 1));
+    expect([calls, live.version]).toEqual([2, 2]);
+    stop();
+    live.apply(new LiveChange(cutoff, 600, 600, 2));
+    expect([calls, live.version]).toEqual([2, 3]);
+  });
 });

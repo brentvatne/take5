@@ -55,8 +55,9 @@ class AppModel {
   readonly library = opened.library;
   mode: Mode = 'none';
   simulator: SimulatedTransport | null = null;
-  /** A message to show in an alert, cleared when dismissed. */
-  message: string | null = opened.problem;
+  /** Pending alert messages, shown one at a time so back-to-back errors are never dropped by iOS. */
+  private messageQueue: string[] = opened.problem ? [opened.problem] : [];
+  get message(): string | null { return this.messageQueue[0] ?? null; }
   /** Panel section ids not drawn in the Panel view. */
   hiddenSections = storedHiddenSections();
   knobValuesShown = storedKnobValuesShown();
@@ -79,7 +80,12 @@ class AppModel {
   }
 
   setMessage(message: string | null) {
-    this.message = message;
+    if (message === null) {
+      if (this.messageQueue.length === 0) return;
+      this.messageQueue.shift();
+    } else if (this.messageQueue[this.messageQueue.length - 1] !== message) {
+      this.messageQueue.push(message);
+    }
     this.changed();
   }
 
