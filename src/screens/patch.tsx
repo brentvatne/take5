@@ -1,6 +1,3 @@
-import { Host } from '@expo/ui';
-import { List, RNHostView, Section, Spacer, VStack } from '@expo/ui/swift-ui';
-import { frame, listRowBackground, listRowInsets, listRowSeparator, listSectionMargins, listSectionSpacing, scrollIndicators } from '@expo/ui/swift-ui/modifiers';
 import { MeshGradientView } from 'expo-mesh-gradient';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -15,20 +12,19 @@ import { app, useAppValue, useLibrary } from '../app-model';
 import { Patch } from '../core/patch';
 import { SimulatedTake5 } from '../midi/simulated';
 import { isConnected } from '../session/session';
+import { AllParametersList } from '../ui/all-parameters-list';
 import { copyLiveMarkdown, copyMarkdown, exportActions } from '../ui/exports';
 import { LitButton, Printed } from '../ui/finish';
 import { pullGlow, selectionHaptic, tapHaptic } from '../ui/motion';
 import { isPhoneLandscape, OledScreen } from '../ui/oled';
 import { isWideLayout, PanelCards } from '../ui/panel';
-import { appList } from '../ui/parts';
-import { PatchInspector, type PatchView } from '../ui/patch-inspector';
+import type { PatchView } from '../ui/patch-inspector';
 import { colors, fonts, panel } from '../ui/theme';
 import { showToast } from '../ui/toast';
 
 /** The screen's background at 82%: what shows through is as faint as the old 18% ghost panel. */
 const UNDERLAY = colors.grouped + 'D1';
 const PULL_TO_READ = 72;
-const clearRow = [listRowBackground('#00000000'), listRowSeparator('hidden'), listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 })];
 
 /**
  * The current patch, with no navigation bar. A panel module heads the content and scrolls with it: the simulated
@@ -43,10 +39,12 @@ export default function PatchScreen() {
   useLibrary();
   const insets = useSafeAreaInsets();
   const [view, setView] = useState<PatchView>('panel');
+  const [allVisited, setAllVisited] = useState(false);
   const [query, setQuery] = useState('');
   const choose = (v: PatchView) => {
     if (v !== view) {
       selectionHaptic();
+      if (v === 'all') setAllVisited(true);
       setView(v);
       if (v !== 'all') setQuery('');
     }
@@ -70,70 +68,58 @@ export default function PatchScreen() {
   // bottom rule fills toward the read point.
   const scroller = useAnimatedRef<Animated.ScrollView>();
   const offset = useScrollOffset(scroller);
-  const pulled = useDerivedValue(() => (view === 'panel' ? Math.max(0, -offset.value) / PULL_TO_READ : 0));
-  useAnimatedReaction(() => pulled.value, v => { pullGlow.value = v; }, [view]);
-  // Reset global pullGlow whenever leaving Panel view or switching tabs so other screens' LitButtons never inherit it.
-  useEffect(() => { if (view !== 'panel') pullGlow.value = 0; }, [view]);
+  const pulled = useDerivedValue(() => Math.max(0, -offset.value) / PULL_TO_READ);
+  useAnimatedReaction(() => pulled.value, v => { pullGlow.value = v; });
+  // Reset global pullGlow when switching tabs so other screens' LitButtons never inherit it.
   useFocusEffect(useCallback(() => () => { pullGlow.value = 0; }, []));
 
-  const module = <PanelModule view={view} choose={choose} armed={armed} pulled={view === 'panel' ? pulled : undefined} readable={canRead} />;
+  const module = <PanelModule view={view} choose={choose} armed={armed} pulled={pulled} readable={canRead} />;
   // Room to scroll the last card clear of the floating tab bar.
   const bottom = insets.bottom + 72;
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      {/* Each view's scroll view is the screen's own child, so the tab bar can follow it and shrink while scrolling. */}
-      {current && view === 'all' ? (
-        <Host style={{ flex: 1, backgroundColor: colors.grouped }} ignoreSafeArea="all">
-          <List modifiers={[...appList, listSectionSpacing('compact'), scrollIndicators('hidden')]}>
-            <Section modifiers={[listSectionMargins({ edges: 'all', length: 0 })]}>
-              <VStack modifiers={clearRow}>
-                <RNHostView matchContents={{ vertical: true }}>
-                  <View>
-                    {module}
+      <View style={{ flex: 1, backgroundColor: colors.grouped }}>
+        <TopMesh offset={offset} />
+        <Animated.ScrollView
+          ref={scroller}
+          style={{ flex: 1, backgroundColor: 'transparent' }}
+          contentInsetAdjustmentBehavior="never"
+          showsVerticalScrollIndicator={false}
+          // With no patch the faded panel is a backdrop for the card, not something to scroll through.
+          scrollEnabled={!!current}
+          contentContainerStyle={{ paddingBottom: bottom, gap: 10 }}
+          scrollEventThrottle={16}
+          onScroll={e => onScroll(e.nativeEvent.contentOffset.y)}
+          onScrollEndDrag={onRelease}
+        >
+          {module}
+          <View style={{ paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }}>
+            {current ? (
+              <>
+                <View style={{ display: view === 'panel' ? 'flex' : 'none' }}>
+                  <PanelCards patch={current.patch} live={live} source="current" changesOnly={false} />
+                </View>
+                {allVisited ? (
+                  <View style={{ display: view === 'all' ? 'flex' : 'none', gap: 14 }}>
                     <SearchField value={query} onChangeText={setQuery} />
+                    <AllParametersList patch={current.patch} live={live} source="current" query={query} />
                   </View>
-                </RNHostView>
-              </VStack>
-            </Section>
-            <PatchInspector captured={current} live={live} source="current" query={query} view="all" />
-            <Section modifiers={[listSectionMargins({ edges: 'all', length: 0 })]}>
-              <Spacer modifiers={[...clearRow, frame({ height: bottom })]} />
-            </Section>
-          </List>
-        </Host>
-      ) : (
-        <View style={{ flex: 1, backgroundColor: colors.grouped }}>
-          <TopMesh offset={offset} />
-          <Animated.ScrollView
-            ref={scroller}
-            style={{ flex: 1, backgroundColor: 'transparent' }}
-            contentInsetAdjustmentBehavior="never"
-            showsVerticalScrollIndicator={false}
-            // With no patch the faded panel is a backdrop for the card, not something to scroll through.
-            scrollEnabled={!!current}
-            contentContainerStyle={{ paddingBottom: bottom, gap: 10 }}
-            scrollEventThrottle={16}
-            onScroll={e => onScroll(e.nativeEvent.contentOffset.y)}
-            onScrollEndDrag={onRelease}
-          >
-            {module}
-            <View style={{ paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }}>
-              {current ? <PanelCards patch={current.patch} live={live} source="current" changesOnly={false} /> : <GhostPanel />}
-            </View>
-          </Animated.ScrollView>
-          {current ? null : <EmptyState />}
-        </View>
-      )}
+                ) : null}
+              </>
+            ) : <GhostPanel />}
+          </View>
+        </Animated.ScrollView>
+        {current ? null : <EmptyState />}
+      </View>
     </>
   );
 }
 
 /** Inline filter field for the All parameters list on the Patch screen (which has no navigation bar). */
 function SearchField({ value, onChangeText }: { value: string; onChangeText: (text: string) => void }) {
-  const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingLeft: insets.left + 16, paddingRight: insets.right + 16, paddingTop: 10, paddingBottom: 4 }}>
+    <View style={{ paddingTop: 2 }}>
       <View style={{
         flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12,
         borderRadius: 10, backgroundColor: '#242529', borderWidth: 0.5, borderColor: '#FFFFFF18',

@@ -2,7 +2,7 @@ import { Button, Capsule, Circle, HStack, Image, RNHostView, Spacer, Text, VStac
 import {
   accessibilityIdentifier, accessibilityLabel, background, clipShape, font, listStyle, scrollContentBackground, foregroundStyle, frame, lineLimit, monospacedDigit, padding, strikethrough, tint,
 } from '@expo/ui/swift-ui/modifiers';
-import type { ReactElement } from 'react';
+import { memo, type ReactElement } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { EnvelopeSettings, ModulationRoute, ParameterValue, Patch } from '../core/patch';
@@ -54,7 +54,7 @@ export function NavRow({ label, detail, onPress, id }: { label: string; detail?:
   );
 }
 
-export function ParameterRow({ value, label, live, detailed = false, onPress }: { value: ParameterValue; label?: string; live?: LiveChange; detailed?: boolean; onPress: () => void }) {
+export const ParameterRow = memo(function ParameterRow({ value, label, live, detailed = false, onPress }: { value: ParameterValue; label?: string; live?: LiveChange; detailed?: boolean; onPress: () => void }) {
   const d = value.definition;
   const meta = [value.raw !== null ? `raw ${value.raw}` : null, d.storage.offsets.length ? `@${d.storage.offsets.join(',')}` : null, d.nrpn !== null ? `NRPN ${d.nrpn}` : null]
     .filter(Boolean).join(' · ');
@@ -80,7 +80,7 @@ export function ParameterRow({ value, label, live, detailed = false, onPress }: 
       </HStack>
     </Button>
   );
-}
+});
 
 export function RouteRow({ route }: { route: ModulationRoute }) {
   const style = route.isActive ? foregroundStyle(colors.text) : secondary;
