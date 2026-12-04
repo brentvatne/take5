@@ -160,39 +160,57 @@ const REST_COLORS = [
   colors.grouped, colors.grouped, colors.grouped,
 ];
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/** Circular Take 5 aurora stops: OLED electric blue, deep plum, LED crimson, Cutoff amber, deep indigo. */
+const AURORA_STOPS: [number, number, number][] = [
+  [30, 108, 224],
+  [88, 26, 108],
+  [196, 34, 58],
+  [218, 98, 26],
+  [20, 48, 108],
+];
+
+const hex2 = (n: number) => Math.round(n).toString(16).padStart(2, '0');
+
+/** Smoothly samples the circular Take 5 aurora palette at `u` (any real number), scaled by `gain` toward `#080A12`. */
+function sampleAurora(u: number, gain: number): string {
+  const n = AURORA_STOPS.length;
+  const wrapped = ((u % n) + n) % n;
+  const i = Math.floor(wrapped);
+  const f = wrapped - i;
+  // Cosine ease between stops so color transitions never show sharp bands.
+  const k = (1 - Math.cos(f * Math.PI)) * 0.5;
+  const a = AURORA_STOPS[i];
+  const b = AURORA_STOPS[(i + 1) % n];
+  const r = 8 + (a[0] + (b[0] - a[0]) * k - 8) * gain;
+  const g = 10 + (a[1] + (b[1] - a[1]) * k - 10) * gain;
+  const bl = 18 + (a[2] + (b[2] - a[2]) * k - 18) * gain;
+  return `#${hex2(r)}${hex2(g)}${hex2(bl)}`;
+}
 
 /**
- * Computes the 4×4 mesh vertices for the overscroll aurora: corners stay pinned and boundary nodes glide along
- * their edges while all four interior nodes weave in counter-rotating orbits driven by both time `t` and pull
- * depth `p`, creating rolling diagonal waves of light as you pull down.
+ * Computes the 4×4 mesh vertices with strict minimum spacing (>= 0.22 between every adjacent row/column) so
+ * SwiftUI's bicubic Catmull-Rom interpolation can never self-intersect or fold into a sharp crease.
  */
-function overscrollPoints(t: number, p: number): number[][] {
-  const depth = clamp(p, 0, 2);
-  const phase = t * 1.35 + depth * 1.3;
+function overscrollPoints(phase: number): number[][] {
+  const t1 = 0.31 + 0.065 * Math.sin(phase * 0.9);
+  const t2 = 0.69 + 0.065 * Math.cos(phase * 0.8 + 0.7);
 
-  // Top edge nodes glide horizontally
-  const t1 = clamp(0.30 + 0.16 * Math.sin(phase * 0.9), 0.14, 0.46);
-  const t2 = clamp(0.70 + 0.16 * Math.cos(phase * 0.8 + 0.6), 0.54, 0.86);
+  const l1 = 0.32 + 0.06 * Math.sin(phase * 1.05 + 0.5);
+  const l2 = 0.68 + 0.06 * Math.cos(phase * 0.9 + 1.3);
+  const r1 = 0.32 + 0.06 * Math.cos(phase * 1.0 + 1.4);
+  const r2 = 0.68 + 0.06 * Math.sin(phase * 0.85 + 2.1);
 
-  // Side edge nodes billow vertically
-  const l1 = clamp(0.32 + 0.13 * Math.sin(phase * 1.1 + 0.5) + 0.05 * depth, 0.16, 0.48);
-  const l2 = clamp(0.66 + 0.11 * Math.cos(phase * 0.95 + 1.2) + 0.04 * depth, 0.52, 0.84);
-  const r1 = clamp(0.30 + 0.13 * Math.cos(phase * 1.05 + 1.4) + 0.05 * depth, 0.16, 0.48);
-  const r2 = clamp(0.68 + 0.11 * Math.sin(phase * 0.85 + 2.1) + 0.04 * depth, 0.52, 0.84);
+  const i11x = 0.31 + 0.075 * Math.sin(phase * 1.1);
+  const i11y = 0.32 + 0.065 * Math.cos(phase * 1.25);
 
-  // Four interior vertices orbiting in opposing Lissajous paths
-  const i11x = clamp(0.32 + 0.20 * Math.sin(phase * 1.15), 0.12, 0.54);
-  const i11y = clamp(0.30 + 0.16 * Math.cos(phase * 1.45) + 0.08 * depth, 0.14, 0.56);
+  const i21x = 0.69 + 0.075 * Math.cos(phase * 1.0 + 0.9);
+  const i21y = 0.32 + 0.065 * Math.sin(phase * 1.15 + 0.4);
 
-  const i21x = clamp(0.68 + 0.20 * Math.cos(phase * 1.05 + 0.9), 0.46, 0.88);
-  const i21y = clamp(0.34 + 0.16 * Math.sin(phase * 1.3 + 0.4) + 0.08 * depth, 0.14, 0.58);
+  const i12x = 0.31 + 0.075 * Math.cos(phase * 1.15 + 2.0);
+  const i12y = 0.68 + 0.065 * Math.sin(phase * 1.05 + 1.1);
 
-  const i12x = clamp(0.34 + 0.20 * Math.cos(phase * 1.25 + 2.0), 0.14, 0.56);
-  const i12y = clamp(0.64 + 0.13 * Math.sin(phase * 1.1 + 1.1) + 0.06 * depth, 0.48, 0.84);
-
-  const i22x = clamp(0.66 + 0.20 * Math.sin(phase * 1.1 + 2.8), 0.44, 0.86);
-  const i22y = clamp(0.62 + 0.13 * Math.cos(phase * 1.35 + 1.8) + 0.06 * depth, 0.48, 0.84);
+  const i22x = 0.69 + 0.075 * Math.sin(phase * 0.95 + 2.8);
+  const i22y = 0.68 + 0.065 * Math.cos(phase * 1.2 + 1.8);
 
   return [
     [0.0, 0.0], [t1, 0.0], [t2, 0.0], [1.0, 0.0],
@@ -202,27 +220,35 @@ function overscrollPoints(t: number, p: number): number[][] {
   ];
 }
 
-const OVERSCROLL_POINTS = overscrollPoints(0, 0);
-
 /**
- * 4×4 diagonal Take 5 hardware palette (no vertical columns, so it reads as swirling light rather than stripes).
- * Row 0 stays deep for white status-bar legibility; rows 1–2 hold the luminous LED crimson, OLED ice-blue,
- * Cutoff amber and plum bridge tones; row 3 melts seamlessly into `colors.grouped`.
+ * Smooth diagonal color wave across the 4×4 mesh: row 0 stays deep for white status-bar legibility,
+ * rows 1–2 carry the flowing Take 5 hues, and row 3 stays pinned to `colors.grouped`.
  */
-const OVERSCROLL_COLORS = [
-  '#0D1020', '#3D0F24', '#0F2A54', '#160E18',
-  '#4A1845', '#D65C1C', '#2476E8', '#8C192E',
-  '#13356E', '#BD223A', '#BF5A1B', '#1B1A22',
-  colors.grouped, colors.grouped, colors.grouped, colors.grouped,
-];
+function overscrollColors(phase: number): string[] {
+  const wave = phase * 0.55;
+  const out: string[] = [];
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 4; col++) {
+      if (row === 3) {
+        out.push(colors.grouped);
+      } else {
+        const gain = row === 0 ? 0.36 : row === 1 ? 0.95 : 0.78;
+        out.push(sampleAurora(wave + col * 0.68 + row * 1.05, gain));
+      }
+    }
+  }
+  return out;
+}
+
+const INITIAL_MESH = { points: overscrollPoints(0), colors: overscrollColors(0) };
 
 /**
- * Isolated leaf that animates the overscroll mesh vertices only while the user is pulling down past the top.
- * Zero timers and zero re-renders at rest or while scrolling normally.
+ * Isolated leaf that animates the overscroll mesh (both smooth color flow and fold-free vertex drift) only
+ * while the user is pulling down past the top. Zero timers and zero re-renders at rest or while scrolling normally.
  */
 function OverscrollMesh({ offset, active, height }: { offset: SharedValue<number>; active: boolean; height: number }) {
   const reduceMotion = useReducedMotion();
-  const [points, setPoints] = useState(OVERSCROLL_POINTS);
+  const [mesh, setMesh] = useState(INITIAL_MESH);
 
   useEffect(() => {
     if (!active || reduceMotion) return;
@@ -230,20 +256,23 @@ function OverscrollMesh({ offset, active, height }: { offset: SharedValue<number
     const start = performance.now();
     const tick = (now: number) => {
       const t = (now - start) / 1000;
-      const p = Math.max(0, -offset.value) / PULL_TO_READ;
-      setPoints(overscrollPoints(t, p));
+      const depth = Math.max(0, -offset.value) / PULL_TO_READ;
+      const phase = t * 1.25 + depth * 0.9;
+      setMesh({ points: overscrollPoints(phase), colors: overscrollColors(phase) });
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [active, offset, reduceMotion]);
 
-  // Hardware-tone mesh blooms out of the dark top edge as the user pulls down past the top.
+  // Hardware-tone mesh blooms out of the dark top edge and keeps stretching smoothly to meet the OLED bezel
+  // no matter how far the user pulls (including deep two-finger overscroll).
   const overStyle = useAnimatedStyle(() => {
     const pulled = Math.max(0, -offset.value);
+    const scaleY = interpolate(pulled, [0, PULL_TO_READ], [0.5, 1], 'clamp') + Math.max(0, pulled - PULL_TO_READ) / height;
     return {
       opacity: interpolate(pulled, [0, 10, PULL_TO_READ, PULL_TO_READ * 2], [0, 0.45, 0.95, 1], 'clamp'),
-      transform: [{ scaleY: interpolate(pulled, [0, PULL_TO_READ, PULL_TO_READ * 2], [0.5, 0.92, 1.28], 'clamp') }],
+      transform: [{ scaleY }],
     };
   });
 
@@ -256,8 +285,8 @@ function OverscrollMesh({ offset, active, height }: { offset: SharedValue<number
         style={{ flex: 1 }}
         columns={4}
         rows={4}
-        points={points}
-        colors={OVERSCROLL_COLORS}
+        points={mesh.points}
+        colors={mesh.colors}
         smoothsColors
       />
     </Animated.View>
