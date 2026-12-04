@@ -1,6 +1,6 @@
 import { DisclosureGroup, HStack, Section, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { font } from '@expo/ui/swift-ui/modifiers';
-import { useEffect, useReducer, useState } from 'react';
+import { startTransition, useEffect, useMemo, useReducer, useState } from 'react';
 import { sectionTitle } from '../core/export';
 import type { EnvelopeSettings, ParameterValue, Patch } from '../core/patch';
 import { bundledSchema, unclaimedOffsets } from '../core/schema';
@@ -87,23 +87,39 @@ function LiveModulationSection({ patch, live, source, values }: Props & { values
     <Section title={sectionTitle('modulation')}>
       {active.length === 0 ? <Text modifiers={[secondary]}>No active routes</Text> : active.map(r => <RouteRow key={r.slot} route={r} />)}
       <DisclosureGroup label={`All ${values.length} slot parameters`} isExpanded={expanded} onIsExpandedChange={setExpanded}>
-        {values.map(v => <LiveParameterRow key={v.id} value={v} live={live} source={source} />)}
+        {expanded ? values.map(v => <LiveParameterRow key={v.id} value={v} live={live} source={source} />) : <Spacer />}
       </DisclosureGroup>
     </Section>
   );
 }
 
+const INITIAL_SECTIONS = 4;
+
 function AllParameters({ patch, live, source }: Props) {
   const router = useTabRouter();
-  const order: string[] = [];
-  const groups = new Map<string, ParameterValue[]>();
-  for (const v of patch.values) {
-    if (!groups.has(v.definition.section)) { order.push(v.definition.section); groups.set(v.definition.section, []); }
-    groups.get(v.definition.section)!.push(v);
-  }
+  const [showAllSections, setShowAllSections] = useState(false);
+  useEffect(() => {
+    if (showAllSections) return;
+    const raf = requestAnimationFrame(() => {
+      startTransition(() => setShowAllSections(true));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [showAllSections]);
+
+  const { order, groups } = useMemo(() => {
+    const o: string[] = [];
+    const g = new Map<string, ParameterValue[]>();
+    for (const v of patch.values) {
+      if (!g.has(v.definition.section)) { o.push(v.definition.section); g.set(v.definition.section, []); }
+      g.get(v.definition.section)!.push(v);
+    }
+    return { order: o, groups: g };
+  }, [patch]);
+
+  const visibleOrder = showAllSections ? order : order.slice(0, INITIAL_SECTIONS);
   return (
     <>
-      {order.map(section => {
+      {visibleOrder.map(section => {
         const items = groups.get(section)!;
         if (section === 'modulation') {
           return <LiveModulationSection key={section} patch={patch} live={live} source={source} values={items} />;
@@ -118,22 +134,24 @@ function AllParameters({ patch, live, source }: Props) {
           </Section>
         );
       })}
-      <Section title="Unmapped bytes">
-        {bundledSchema.regions.map(region => (
-          <VStack key={region.id} alignment="leading" spacing={2}>
-            <HStack>
-              <ConfidenceMark confidence={region.confidence} />
-              <Text>{region.name}</Text>
-              <Spacer />
-              <Text modifiers={[...mono, secondary]}>{`${region.range[0]}–${region.range[1]}`}</Text>
-            </HStack>
-            <Text modifiers={[font({ textStyle: 'caption' }), secondary]}>{region.note}</Text>
-          </VStack>
-        ))}
-        <Text modifiers={[font({ textStyle: 'caption' }), secondary]}>
-          {`${unclaimedOffsets(bundledSchema).length} offsets below ${bundledSchema.layout.usedBytes} have no known meaning.`}
-        </Text>
-      </Section>
+      {showAllSections ? (
+        <Section title="Unmapped bytes">
+          {bundledSchema.regions.map(region => (
+            <VStack key={region.id} alignment="leading" spacing={2}>
+              <HStack>
+                <ConfidenceMark confidence={region.confidence} />
+                <Text>{region.name}</Text>
+                <Spacer />
+                <Text modifiers={[...mono, secondary]}>{`${region.range[0]}–${region.range[1]}`}</Text>
+              </HStack>
+              <Text modifiers={[font({ textStyle: 'caption' }), secondary]}>{region.note}</Text>
+            </VStack>
+          ))}
+          <Text modifiers={[font({ textStyle: 'caption' }), secondary]}>
+            {`${unclaimedOffsets(bundledSchema).length} offsets below ${bundledSchema.layout.usedBytes} have no known meaning.`}
+          </Text>
+        </Section>
+      ) : null}
     </>
   );
 }
