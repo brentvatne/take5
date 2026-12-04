@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { app, useAppValue, useLibrary } from '../app-model';
 import { Patch } from '../core/patch';
 import { SimulatedTake5 } from '../midi/simulated';
@@ -159,27 +160,126 @@ const REST_COLORS = [
   colors.grouped, colors.grouped, colors.grouped,
 ];
 
-const OVERSCROLL_POINTS = [
-  [0.0, 0.0], [0.5, 0.0], [1.0, 0.0],
-  [0.0, 0.52], [0.5, 0.42], [1.0, 0.52],
-  [0.0, 1.0], [0.5, 1.0], [1.0, 1.0],
-];
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** Backlit Take 5 hardware tones (LED crimson, OLED ice blue, Cutoff amber) revealed on overscroll. */
+/**
+ * Computes the 4×4 mesh vertices for the overscroll aurora: corners stay pinned and boundary nodes glide along
+ * their edges while all four interior nodes weave in counter-rotating orbits driven by both time `t` and pull
+ * depth `p`, creating rolling diagonal waves of light as you pull down.
+ */
+function overscrollPoints(t: number, p: number): number[][] {
+  const depth = clamp(p, 0, 2);
+  const phase = t * 1.35 + depth * 1.3;
+
+  // Top edge nodes glide horizontally
+  const t1 = clamp(0.30 + 0.16 * Math.sin(phase * 0.9), 0.14, 0.46);
+  const t2 = clamp(0.70 + 0.16 * Math.cos(phase * 0.8 + 0.6), 0.54, 0.86);
+
+  // Side edge nodes billow vertically
+  const l1 = clamp(0.32 + 0.13 * Math.sin(phase * 1.1 + 0.5) + 0.05 * depth, 0.16, 0.48);
+  const l2 = clamp(0.66 + 0.11 * Math.cos(phase * 0.95 + 1.2) + 0.04 * depth, 0.52, 0.84);
+  const r1 = clamp(0.30 + 0.13 * Math.cos(phase * 1.05 + 1.4) + 0.05 * depth, 0.16, 0.48);
+  const r2 = clamp(0.68 + 0.11 * Math.sin(phase * 0.85 + 2.1) + 0.04 * depth, 0.52, 0.84);
+
+  // Four interior vertices orbiting in opposing Lissajous paths
+  const i11x = clamp(0.32 + 0.20 * Math.sin(phase * 1.15), 0.12, 0.54);
+  const i11y = clamp(0.30 + 0.16 * Math.cos(phase * 1.45) + 0.08 * depth, 0.14, 0.56);
+
+  const i21x = clamp(0.68 + 0.20 * Math.cos(phase * 1.05 + 0.9), 0.46, 0.88);
+  const i21y = clamp(0.34 + 0.16 * Math.sin(phase * 1.3 + 0.4) + 0.08 * depth, 0.14, 0.58);
+
+  const i12x = clamp(0.34 + 0.20 * Math.cos(phase * 1.25 + 2.0), 0.14, 0.56);
+  const i12y = clamp(0.64 + 0.13 * Math.sin(phase * 1.1 + 1.1) + 0.06 * depth, 0.48, 0.84);
+
+  const i22x = clamp(0.66 + 0.20 * Math.sin(phase * 1.1 + 2.8), 0.44, 0.86);
+  const i22y = clamp(0.62 + 0.13 * Math.cos(phase * 1.35 + 1.8) + 0.06 * depth, 0.48, 0.84);
+
+  return [
+    [0.0, 0.0], [t1, 0.0], [t2, 0.0], [1.0, 0.0],
+    [0.0, l1], [i11x, i11y], [i21x, i21y], [1.0, r1],
+    [0.0, l2], [i12x, i12y], [i22x, i22y], [1.0, r2],
+    [0.0, 1.0], [0.33, 1.0], [0.67, 1.0], [1.0, 1.0],
+  ];
+}
+
+const OVERSCROLL_POINTS = overscrollPoints(0, 0);
+
+/**
+ * 4×4 diagonal Take 5 hardware palette (no vertical columns, so it reads as swirling light rather than stripes).
+ * Row 0 stays deep for white status-bar legibility; rows 1–2 hold the luminous LED crimson, OLED ice-blue,
+ * Cutoff amber and plum bridge tones; row 3 melts seamlessly into `colors.grouped`.
+ */
 const OVERSCROLL_COLORS = [
-  '#260B10', '#132440', '#2B1508',
-  '#4A1520', '#1F4173', '#4D230B',
-  colors.grouped, colors.grouped, colors.grouped,
+  '#0D1020', '#3D0F24', '#0F2A54', '#160E18',
+  '#4A1845', '#D65C1C', '#2476E8', '#8C192E',
+  '#13356E', '#BD223A', '#BF5A1B', '#1B1A22',
+  colors.grouped, colors.grouped, colors.grouped, colors.grouped,
 ];
 
 /**
- * Top backdrop of the Panel screen: darker obsidian above the OLED panel by default, blooming into a
+ * Isolated leaf that animates the overscroll mesh vertices only while the user is pulling down past the top.
+ * Zero timers and zero re-renders at rest or while scrolling normally.
+ */
+function OverscrollMesh({ offset, active, height }: { offset: SharedValue<number>; active: boolean; height: number }) {
+  const reduceMotion = useReducedMotion();
+  const [points, setPoints] = useState(OVERSCROLL_POINTS);
+
+  useEffect(() => {
+    if (!active || reduceMotion) return;
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = (now - start) / 1000;
+      const p = Math.max(0, -offset.value) / PULL_TO_READ;
+      setPoints(overscrollPoints(t, p));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [active, offset, reduceMotion]);
+
+  // Hardware-tone mesh blooms out of the dark top edge as the user pulls down past the top.
+  const overStyle = useAnimatedStyle(() => {
+    const pulled = Math.max(0, -offset.value);
+    return {
+      opacity: interpolate(pulled, [0, 10, PULL_TO_READ, PULL_TO_READ * 2], [0, 0.45, 0.95, 1], 'clamp'),
+      transform: [{ scaleY: interpolate(pulled, [0, PULL_TO_READ, PULL_TO_READ * 2], [0.5, 0.92, 1.28], 'clamp') }],
+    };
+  });
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: 'absolute', top: 0, left: 0, right: 0, height, transformOrigin: 'top' }, overStyle]}
+    >
+      <MeshGradientView
+        style={{ flex: 1 }}
+        columns={4}
+        rows={4}
+        points={points}
+        colors={OVERSCROLL_COLORS}
+        smoothsColors
+      />
+    </Animated.View>
+  );
+}
+
+/**
+ * Top backdrop of the Panel screen: darker obsidian above the OLED panel by default, blooming into an animated
  * SwiftUI mesh gradient of Take 5 hardware tones (LED crimson, OLED blue, Cutoff amber) as the panel is pulled down.
  */
 function TopMesh({ offset }: { offset: SharedValue<number> }) {
   const insets = useSafeAreaInsets();
   const restHeight = insets.top + MESH_BASE_HEIGHT;
   const overHeight = insets.top + MESH_OVER_HEIGHT;
+  const [overscrolling, setOverscrolling] = useState(false);
+
+  useAnimatedReaction(
+    () => offset.value < -2,
+    (next, prev) => {
+      if (next !== prev) scheduleOnRN(setOverscrolling, next);
+    },
+  );
 
   // The darker resting top bezel scrolls away smoothly with the panel when scrolling down,
   // and stretches down with the well when overscrolling.
@@ -198,15 +298,6 @@ function TopMesh({ offset }: { offset: SharedValue<number> }) {
     };
   });
 
-  // Hardware-tone mesh blooms out of the dark top edge as the user pulls down past the top.
-  const overStyle = useAnimatedStyle(() => {
-    const pulled = Math.max(0, -offset.value);
-    return {
-      opacity: interpolate(pulled, [0, 12, PULL_TO_READ, PULL_TO_READ * 2], [0, 0.35, 0.9, 1], 'clamp'),
-      transform: [{ scaleY: interpolate(pulled, [0, PULL_TO_READ, PULL_TO_READ * 2], [0.45, 0.85, 1.2], 'clamp') }],
-    };
-  });
-
   return (
     <>
       <Animated.View
@@ -222,19 +313,7 @@ function TopMesh({ offset }: { offset: SharedValue<number> }) {
           smoothsColors
         />
       </Animated.View>
-      <Animated.View
-        pointerEvents="none"
-        style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: overHeight, transformOrigin: 'top' }, overStyle]}
-      >
-        <MeshGradientView
-          style={{ flex: 1 }}
-          columns={3}
-          rows={3}
-          points={OVERSCROLL_POINTS}
-          colors={OVERSCROLL_COLORS}
-          smoothsColors
-        />
-      </Animated.View>
+      <OverscrollMesh offset={offset} active={overscrolling} height={overHeight} />
     </>
   );
 }
