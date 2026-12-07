@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type TextStyle } from 'react-native';
 import Animated, { FadeIn, interpolate, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -53,8 +53,8 @@ export function OledScreen({ width: space, pulled, readable = false }: { width: 
       </View>
     );
   }
-  // The glass's 1 pt border on each side.
-  const pages = current ? <Pager width={space - 2} captured={current} live={live} patchPage={<PatchPage page={0} paged progress={progress} />} /> : <PatchPage page={0} paged={false} progress={progress} />;
+  // The glass's 1 pt border on each side. Keep Pager mounted so loading a patch updates PatchPage in place without remounting.
+  const pages = <Pager width={space - 2} captured={current} live={live} patchPage={<PatchPage page={0} paged={!!current} progress={progress} />} />;
   if (isPhoneLandscape(width, height)) return <Glass width={space} pulled={pulled}>{pages}</Glass>;
   return <Metrics.Provider value={COMPACT}><Glass width={space} pulled={pulled}>{pages}</Glass></Metrics.Provider>;
 }
@@ -99,14 +99,21 @@ function Backlight({ width, height, pulled }: { width: number; height: number; p
 }
 
 /** Two pages, swiped or flipped by a tap. Selection feedback on each change. */
-function Pager({ width, captured, live, patchPage }: { width: number; captured: CapturedPatch; live: LiveState | null; patchPage: ReactNode }) {
+function Pager({ width, captured, live, patchPage }: { width: number; captured: CapturedPatch | null; live: LiveState | null; patchPage: ReactNode }) {
   const metrics = useContext(Metrics);
   const [page, setPage] = useState(0);
+  const [scopeReady, setScopeReady] = useState(false);
   const pageRef = useRef(0);
   const scroller = useRef<ScrollViewInstance>(null);
   useEffect(() => {
     if (width > 0) scroller.current?.scrollTo({ x: pageRef.current * width, animated: false });
   }, [width]);
+  // Page 2 (Scope) is offscreen when a patch first loads; mount it on the next frame so the empty → patch transition never waits on it.
+  useEffect(() => {
+    if (!captured || scopeReady) return;
+    const raf = requestAnimationFrame(() => startTransition(() => setScopeReady(true)));
+    return () => cancelAnimationFrame(raf);
+  }, [captured, scopeReady]);
   const show = (next: number) => {
     if (next === page) return;
     pageRef.current = next;
@@ -114,10 +121,14 @@ function Pager({ width, captured, live, patchPage }: { width: number; captured: 
     selectionHaptic();
   };
   const flip = () => {
+    if (!captured) return;
     const next = page === 0 ? 1 : 0;
     scroller.current?.scrollTo({ x: next * width, animated: true });
     show(next);
   };
+  const pages = captured && scopeReady
+    ? [patchPage, <ScopePage key="scope" captured={captured} live={live} page={1} paged />]
+    : [patchPage];
   return (
     <View style={{ flex: 1 }}>
       {width > 0 ? (
@@ -125,17 +136,18 @@ function Pager({ width, captured, live, patchPage }: { width: number; captured: 
           ref={scroller}
           horizontal
           pagingEnabled
+          scrollEnabled={!!captured}
           showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={e => show(Math.round(e.nativeEvent.contentOffset.x / width))}
         >
-          {[patchPage, <ScopePage key="scope" captured={captured} live={live} page={1} paged />].map((child, i) => (
+          {pages.map((child, i) => (
             <Pressable
               key={i}
-              onPress={flip}
-              accessibilityRole="adjustable"
-              accessibilityHint={i === 0 ? 'Shows the envelope scope' : 'Shows the patch'}
-              accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-              onAccessibilityAction={flip}
+              onPress={captured ? flip : undefined}
+              accessibilityRole={captured ? 'adjustable' : undefined}
+              accessibilityHint={captured ? (i === 0 ? 'Shows the envelope scope' : 'Shows the patch') : undefined}
+              accessibilityActions={captured ? [{ name: 'increment' }, { name: 'decrement' }] : undefined}
+              onAccessibilityAction={captured ? flip : undefined}
               style={{ width, height: metrics.height }}
             >
               {child}
