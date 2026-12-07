@@ -1,6 +1,6 @@
 import { RNHostView, Section, VStack } from '@expo/ui/swift-ui';
 import { listRowBackground, listRowInsets, listRowSeparator } from '@expo/ui/swift-ui/modifiers';
-import { createContext, memo, useContext, useEffect, useEffectEvent, useMemo, useReducer, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, memo, startTransition, useContext, useEffect, useEffectEvent, useMemo, useReducer, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Pressable, Text as RNText, TextInput, useWindowDimensions, View, type LayoutRectangle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedProps, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -87,6 +87,17 @@ export const PanelCards = memo(function PanelCards(props: Props) {
     .map(row => row.filter(id => !hiddenSections.has(id)))
     .filter(row => row.length > 0);
   const { patch, live, source, changesOnly, ghost } = props;
+  // While the empty-state backdrop is shown (scrolling disabled), only the above-the-fold rows are visible.
+  // Mount the remaining below-the-fold sections after the empty overlay finishes dissolving so the reveal stays 120fps.
+  const [belowFoldReady, setBelowFoldReady] = useState(!ghost);
+  useEffect(() => {
+    if (ghost || belowFoldReady) return;
+    const timer = setTimeout(() => {
+      startTransition(() => setBelowFoldReady(true));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [ghost, belowFoldReady]);
+  const visibleRows = belowFoldReady ? rows : rows.slice(0, layout === 'narrow' ? 3 : 4);
   const value = useMemo(() => ({
     patch, live, source, changesOnly, ghost, values, open: (id: string) => { tapHaptic(); router.push('help', { src: source, id }); },
   }), [patch, live, source, changesOnly, ghost, values, router]);
@@ -98,7 +109,7 @@ export const PanelCards = memo(function PanelCards(props: Props) {
             {`${movedControlCount(props.patch, raw)} controls away from 0, off or centre`}
           </RNText>
         ) : null}
-        {rows.map(row => (
+        {visibleRows.map(row => (
           <View key={row.join()} style={{ flexDirection: 'row', gap: 8 }}>
             {row.map(id => <View key={id} style={{ flexGrow: 1 }}><SectionCard id={id} wide={layout !== 'narrow'} /></View>)}
           </View>
@@ -250,14 +261,25 @@ const widest = new Map<string, number>();
 function widestValue(d: ParameterDefinition): number {
   let n = widest.get(d.id);
   if (n === undefined) {
-    const texts: string[] = [];
-    const add = (range: [number, number] | null, text: (raw: number) => string) => {
-      if (range) for (let raw = range[0]; raw <= range[1]; raw++) texts.push(text(raw));
-    };
-    add(d.storedRange, raw => formatValue(raw, d));
+    let maxLen = 1;
+    const consider = (s: string) => { if (s.length > maxLen) maxLen = s.length; };
+    const range = d.storedRange;
+    if (d.display.kind === 'enum') {
+      const e = bundledSchema.enums[d.display.enum ?? ''];
+      if (e) for (let raw = 0; raw < e.labels.length; raw++) consider(formatValue(raw, d));
+      if (range) { consider(formatValue(range[0], d)); consider(formatValue(range[1], d)); }
+    } else if (range) {
+      consider(formatValue(range[0], d));
+      consider(formatValue(range[1], d));
+      if (d.display.kind === 'noise') consider(formatValue(63, d));
+      if (d.display.kind === 'chordNote') { consider(formatValue(126, d)); consider(formatValue(127, d)); }
+    }
     // A live value is shown in the MIDI scale only when the scales differ (LiveChange.formatted).
-    if (!(d.nrpnRange && sameRange(d.nrpnRange, d.storedRange) && isMapped(d))) add(d.nrpnRange, raw => `NRPN ${raw}`);
-    n = Math.max(1, ...texts.map(t => t.length));
+    if (d.nrpnRange && !(sameRange(d.nrpnRange, d.storedRange) && isMapped(d))) {
+      consider(`NRPN ${d.nrpnRange[0]}`);
+      consider(`NRPN ${d.nrpnRange[1]}`);
+    }
+    n = maxLen;
     widest.set(d.id, n);
   }
   return n;

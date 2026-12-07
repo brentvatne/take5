@@ -66,9 +66,13 @@ export class SimulatedTake5 {
     return p.scope === 'patch' && p.nrpn !== null && p.nrpnRange !== null && sameRange(p.nrpnRange, p.storedRange) && (p.storage.encoding === 'u8' || p.storage.encoding === 'u16le');
   }
 
+  /** Cached decoded synthetic programs (ProgramDump is immutable; avoids base64 + 7-bit unpacking on every sample load). */
+  private static cachedSynthetic: ProgramDump[] | null = null;
+
   /** Synthetic programs written for this project and safe to redistribute. */
   static syntheticPrograms(): ProgramDump[] {
-    return parseSysExStream(base64Decode(SYNTHETIC_BANK_BASE64)).messages.map(m => ProgramDump.decode(m));
+    SimulatedTake5.cachedSynthetic ??= parseSysExStream(base64Decode(SYNTHETIC_BANK_BASE64)).messages.map(m => ProgramDump.decode(m));
+    return SimulatedTake5.cachedSynthetic;
   }
 }
 

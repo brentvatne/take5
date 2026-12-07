@@ -1,9 +1,9 @@
 import { MeshGradientView } from 'expo-mesh-gradient';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActionSheetIOS, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, {
-  Easing, FadeOut, interpolate, useAnimatedReaction, useAnimatedRef, useAnimatedStyle, useDerivedValue,
+  Easing, interpolate, useAnimatedReaction, useAnimatedRef, useAnimatedStyle, useDerivedValue,
   useReducedMotion, useScrollOffset, useSharedValue, withDelay, withSpring, withTiming, type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -74,6 +74,9 @@ export default function PatchScreen() {
   // Reset global pullGlow when switching tabs so other screens' LitButtons never inherit it.
   useFocusEffect(useCallback(() => () => { pullGlow.value = 0; }, []));
 
+  // Kept mounted across empty → loaded so loading a sample updates the panel in place with zero card/SVG remounts.
+  const placeholderPatch = useMemo(() => new Patch(SimulatedTake5.syntheticPrograms()[0]), []);
+
   const module = <PanelModule view={view} choose={choose} armed={armed} pulled={pulled} readable={canRead} />;
   // Room to scroll the last card clear of the floating tab bar.
   const bottom = insets.bottom + 72;
@@ -96,22 +99,23 @@ export default function PatchScreen() {
         >
           {module}
           <View style={{ paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }}>
-            {current ? (
-              <>
-                <View style={{ display: view === 'panel' ? 'flex' : 'none' }}>
-                  <PanelCards patch={current.patch} live={live} source="current" changesOnly={false} />
-                </View>
-                {allVisited ? (
-                  <View style={{ display: view === 'all' ? 'flex' : 'none', gap: 14 }}>
-                    <SearchField value={query} onChangeText={setQuery} />
-                    <AllParametersList patch={current.patch} live={live} source="current" query={query} />
-                  </View>
-                ) : null}
-              </>
-            ) : <GhostPanel />}
+            <View
+              pointerEvents={current ? 'auto' : 'none'}
+              accessibilityElementsHidden={!current}
+              importantForAccessibility={current ? 'auto' : 'no-hide-descendants'}
+              style={{ display: !current || view === 'panel' ? 'flex' : 'none' }}
+            >
+              <PanelCards patch={current?.patch ?? placeholderPatch} live={live} source="current" changesOnly={false} ghost={!current} />
+            </View>
+            {current && allVisited ? (
+              <View style={{ display: view === 'all' ? 'flex' : 'none', gap: 14 }}>
+                <SearchField value={query} onChangeText={setQuery} />
+                <AllParametersList patch={current.patch} live={live} source="current" query={query} />
+              </View>
+            ) : null}
           </View>
         </Animated.ScrollView>
-        {current ? null : <EmptyState />}
+        <EmptyState visible={!current} />
       </View>
     </>
   );
@@ -351,7 +355,7 @@ const KEY_WIDTH = 64;
 
 /**
  * The top of the Patch screen: the display and its keys, straight on the background. On a phone on its side they
- * share a row. The keys appear once there is a patch.
+ * share a row. The keys stay mounted behind the empty overlay so loading a patch lights them in place with no jump.
  */
 function PanelModule({ view, choose, armed = false, pulled, readable = false }: {
   view: PatchView; choose: (v: PatchView) => void; armed?: boolean; pulled?: SharedValue<number>; readable?: boolean;
@@ -359,17 +363,25 @@ function PanelModule({ view, choose, armed = false, pulled, readable = false }: 
   const current = useAppValue(a => a.session.current);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const keys = current ? <Keys view={view} choose={choose} readArmed={armed} /> : null;
+  const keys = (
+    <View
+      pointerEvents={current ? 'auto' : 'none'}
+      accessibilityElementsHidden={!current}
+      importantForAccessibility={current ? 'auto' : 'no-hide-descendants'}
+    >
+      <Keys view={view} choose={choose} readArmed={armed} />
+    </View>
+  );
   const side = 12;
   const landscape = isPhoneLandscape(width, height), wide = isWideLayout(width, height);
   // Full width, padded inside; in landscape the five keys and their gap share the row.
   const inner = width - insets.left - insets.right - 2 * side;
-  const screen = <OledScreen width={landscape && keys ? Math.max(200, inner - 5 * KEY_WIDTH - 16) : inner} pulled={pulled} readable={readable} />;
+  const screen = <OledScreen width={landscape ? Math.max(200, inner - 5 * KEY_WIDTH - 16) : inner} pulled={pulled} readable={readable} />;
   return (
     <View style={{
       gap: 14, paddingLeft: insets.left + side, paddingRight: insets.right + side,
       // Below the status bar (and on iPad the floating tab bar, which the top inset already includes).
-      paddingTop: insets.top + (wide ? side : 4), paddingBottom: keys ? 4 : 0,
+      paddingTop: insets.top + (wide ? side : 4), paddingBottom: 4,
     }}>
       {landscape ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>{screen}{keys}</View>
@@ -421,8 +433,8 @@ function Keys({ view, choose, readArmed }: { view: PatchView; choose: (v: PatchV
         onPress={() => { if (current && app.saveSnapshot(current)) showToast('Saved'); }}
       />
       <Key label="Export" spoken="Export patch" id="exportPatch" disabled={!current} onPress={openExport} />
-      <Key label="Panel" spoken="Panel view" id="panelView" lit={view === 'panel'} onPress={() => choose('panel')} />
-      <Key label="All" spoken="All parameters" id="listView" lit={view === 'all'} onPress={() => choose('all')} />
+      <Key label="Panel" spoken="Panel view" id="panelView" lit={!!current && view === 'panel'} disabled={!current} onPress={() => choose('panel')} />
+      <Key label="All" spoken="All parameters" id="listView" lit={!!current && view === 'all'} disabled={!current} onPress={() => choose('all')} />
     </View>
   );
 }
@@ -447,44 +459,80 @@ function Key({ label, spoken, id, lit = false, disabled = false, onPress }: {
   );
 }
 
-/** No patch yet: only the panel's layout is drawn, and the ghost cards show every value as unknown. */
-function GhostPanel() {
-  const layout = useMemo(() => new Patch(SimulatedTake5.syntheticPrograms()[0]), []);
-  return (
-    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <PanelCards patch={layout} live={null} source="current" changesOnly={false} ghost />
-    </View>
-  );
-}
-
 /**
- * No patch yet: an underlay gently dims the ghost panel while the welcome card settles in on shared values
- * (avoiding layout-animation flashes on initial mount), then fades away smoothly when a patch loads.
+ * No patch yet: an underlay gently dims the ghost panel while the welcome card settles in on shared values,
+ * then smoothly dissolves and shrinks away on the UI thread when a patch loads.
  */
-function EmptyState() {
+function EmptyState({ visible }: { visible: boolean }) {
   const connected = useAppValue(a => isConnected(a.session.connection));
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const veil = useSharedValue(reduceMotion ? 1 : 0.45);
-  const opacity = useSharedValue(reduceMotion ? 1 : 0);
+  const [rendered, setRendered] = useState(visible);
+  const dismissing = useRef(false);
+  const veil = useSharedValue(reduceMotion ? (visible ? 1 : 0) : visible ? 0.45 : 0);
+  const opacity = useSharedValue(reduceMotion && visible ? 1 : 0);
   const translateY = useSharedValue(reduceMotion ? 0 : 12);
   const scale = useSharedValue(reduceMotion ? 1 : 0.96);
 
-  useEffect(() => {
+  if (visible && !rendered) setRendered(true);
+
+  const startDismiss = () => {
+    if (dismissing.current) return;
+    dismissing.current = true;
     if (reduceMotion) {
-      veil.value = 1;
-      opacity.value = 1;
-      translateY.value = 0;
-      scale.value = 1;
+      veil.set(0);
+      opacity.set(0);
       return;
     }
-    const leadIn = 60;
-    const settle = { damping: 26, stiffness: 210, mass: 0.9 };
-    veil.value = withDelay(leadIn, withTiming(1, { duration: 360, easing: Easing.out(Easing.cubic) }));
-    opacity.value = withDelay(leadIn, withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) }));
-    translateY.value = withDelay(leadIn, withSpring(0, settle));
-    scale.value = withDelay(leadIn, withSpring(1, settle));
-  }, [opacity, reduceMotion, scale, translateY, veil]);
+    const out = { duration: 220, easing: Easing.out(Easing.cubic) };
+    veil.set(withTiming(0, out));
+    scale.set(withTiming(0.95, out));
+    translateY.set(withTiming(8, out));
+    opacity.set(withTiming(0, out, finished => {
+      if (finished) scheduleOnRN(setRendered, false);
+    }));
+  };
+
+  useEffect(() => {
+    if (visible) {
+      dismissing.current = false;
+      if (reduceMotion) {
+        veil.set(1);
+        opacity.set(1);
+        translateY.set(0);
+        scale.set(1);
+        return;
+      }
+      const leadIn = 60;
+      const settle = { damping: 26, stiffness: 210, mass: 0.9 };
+      veil.set(withDelay(leadIn, withTiming(1, { duration: 360, easing: Easing.out(Easing.cubic) })));
+      opacity.set(withDelay(leadIn, withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) })));
+      translateY.set(withDelay(leadIn, withSpring(0, settle)));
+      scale.set(withDelay(leadIn, withSpring(1, settle)));
+      return;
+    }
+    if (dismissing.current) return;
+    dismissing.current = true;
+    if (reduceMotion) {
+      veil.set(0);
+      opacity.set(0);
+      return;
+    }
+    const out = { duration: 220, easing: Easing.out(Easing.cubic) };
+    veil.set(withTiming(0, out));
+    scale.set(withTiming(0.95, out));
+    translateY.set(withTiming(8, out));
+    opacity.set(withTiming(0, out, finished => {
+      if (finished) scheduleOnRN(setRendered, false);
+    }));
+  }, [opacity, reduceMotion, scale, translateY, veil, visible]);
+
+  const loadSample = () => {
+    if (dismissing.current) return;
+    // Start the UI-thread dissolve on frame 0 so finger-up responds immediately while the visible cards light up on the next frame.
+    startDismiss();
+    requestAnimationFrame(() => startTransition(() => app.openSample()));
+  };
 
   const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value }));
   const cardStyle = useAnimatedStyle(() => ({
@@ -492,10 +540,12 @@ function EmptyState() {
     transform: [{ translateY: translateY.value }, { scale: scale.value }],
   }));
 
+  if (!rendered || (!visible && reduceMotion)) return null;
+
   return (
-    <Animated.View
-      exiting={reduceMotion ? undefined : FadeOut.duration(220)}
-      accessibilityViewIsModal
+    <View
+      pointerEvents={visible ? 'auto' : 'none'}
+      accessibilityViewIsModal={visible}
       style={{
         position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center',
         // Centred in the space above the floating tab bar.
@@ -521,9 +571,9 @@ function EmptyState() {
         ) : (
           <Pill primary label="Connect Take 5" id="emptyConnect" onPress={() => { void app.startHardware().then(found => { if (!found) router.navigate('/settings'); }); }} />
         )}
-        <Pill label="Load a sample patch" id="loadSample" onPress={() => app.openSample()} />
+        <Pill label="Load a sample patch" id="loadSample" onPress={loadSample} />
       </Animated.View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -533,7 +583,12 @@ function Pill({ label, id, primary = false, onPress }: { label: string; id: stri
       testID={id}
       accessibilityRole="button"
       onPress={() => { tapHaptic(); onPress(); }}
-      style={{ alignSelf: 'stretch', height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? panel.silkscreen : '#2E2F33' }}
+      style={({ pressed }) => ({
+        alignSelf: 'stretch', height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: primary ? panel.silkscreen : '#2E2F33',
+        opacity: pressed ? 0.82 : 1,
+        transform: [{ scale: pressed ? 0.985 : 1 }],
+      })}
     >
       <Text style={{ fontSize: 17, fontWeight: '600', color: primary ? colors.grouped : panel.silkscreen }}>{label}</Text>
     </Pressable>

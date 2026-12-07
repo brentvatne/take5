@@ -56,6 +56,35 @@ function Pointer({ size, fraction, live, follow, children }: {
  * Cutoff knob, drawn like the app icon. A null position draws a dashed outline with no pointer, so an unknown value never
  * looks like zero. Without `ticks` (list rows) only the knob itself is drawn.
  */
+/** Cached SVG path for the 11 standard knob ticks by knob size, avoiding repeated trig on every render. */
+const tickPathCache = new Map<number, string>();
+function standardTickPath(size: number): string {
+  let d = tickPathCache.get(size);
+  if (!d) {
+    const c = size / 2;
+    d = Array.from({ length: 11 }, (_, i) => {
+      const a = angleOf(i / 10), from = point(c, c - size * 0.1, a), to = point(c, c - 0.5, a);
+      return `M${from.x} ${from.y}L${to.x} ${to.y}`;
+    }).join('');
+    tickPathCache.set(size, d);
+  }
+  return d;
+}
+
+const cutoffTickCache = new Map<number, string>();
+function cutoffTickPath(size: number): string {
+  let d = cutoffTickCache.get(size);
+  if (!d) {
+    const c = size / 2;
+    d = Array.from({ length: 11 }, (_, i) => {
+      const a = angleOf(i / 10), from = point(c, c * 0.776, a), to = point(c, c * 0.963, a);
+      return `M${from.x} ${from.y}L${to.x} ${to.y}`;
+    }).join('');
+    cutoffTickCache.set(size, d);
+  }
+  return d;
+}
+
 export function Knob({ size, position, ghost, ring = false, ticks = true, follow }: {
   size: number; position: number | null; ghost?: number | null; ring?: boolean; ticks?: boolean; follow?: SharedValue<number>;
 }) {
@@ -64,10 +93,7 @@ export function Knob({ size, position, ghost, ring = false, ticks = true, follow
   const c = size / 2;
   const body = ticks ? c * 0.66 : c - 0.5, cap = body * 0.62;
   const tickColor = ring ? colors.cutoff : panel.tick;
-  const tickPath = Array.from({ length: 11 }, (_, i) => {
-    const a = angleOf(i / 10), from = point(c, c - size * 0.1, a), to = point(c, c - 0.5, a);
-    return `M${from.x} ${from.y}L${to.x} ${to.y}`;
-  }).join('');
+  const tickPath = ticks ? standardTickPath(size) : '';
   const pointer = (fraction: number) => {
     const a = angleOf(fraction);
     return { capFrom: point(c, cap * 0.15, a), capTo: point(c, cap * 0.92, a), from: point(c, cap * 1.12, a), to: point(c, body * 0.96, a) };
@@ -113,10 +139,7 @@ function CutoffKnob({ size, position, ghost, id, follow }: { size: number; posit
   const c = size / 2;
   // Proportions measured from assets/icon.png, scaled so the ticks' outer ends touch the edge.
   const body = c * 0.62, cap = c * 0.395, stroke = round(size * 0.037);
-  const ticks = Array.from({ length: 11 }, (_, i) => {
-    const a = angleOf(i / 10), from = point(c, c * 0.776, a), to = point(c, c * 0.963, a);
-    return `M${from.x} ${from.y}L${to.x} ${to.y}`;
-  }).join('');
+  const ticks = cutoffTickPath(size);
   const stub = (fraction: number) => {
     const a = angleOf(fraction);
     return { from: point(c, cap * 0.95, a), to: point(c, cap * 1.25, a) };
