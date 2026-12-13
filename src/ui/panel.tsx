@@ -528,28 +528,35 @@ const Column = ({ children }: { children: ReactNode }) => <View style={{ alignIt
 
 function Oscillators() {
   // Every control sits in a cell of the same height, bottom-aligned, so Octave, Pitch and Shape line up across each
-  // row; Sync sits in its own column, centred between the two rows, as on the panel. The column is only as wide as
-  // its label, and the width left over spreads Octave and Pitch, so Sync doesn't sit in a gap of its own. They grow
-  // into spare width, up to 240 pt so a wide card keeps them together, and never shrink below their content, which in
-  // a narrow card would slide them under Sync.
+  // row; Sync sits in its own column, centred between the two rows, as on the panel. Keeping Osc 1/2 in a fixed left
+  // column and spacing Octave, Pitch, Sync and Shape evenly beside it keeps Octave and Pitch snug while giving Shape's
+  // waveforms comfortable breathing room from the card's right edge.
   const cell = (child: ReactNode) => <View style={{ height: 100, justifyContent: 'flex-end' }}>{child}</View>;
-  const row = (n: number) => (
-    <View key={n} style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+  const oscLabel = (n: number) => (
+    <View style={{ width: 18, height: 100, justifyContent: 'flex-end' }}>
       <View style={{ width: 18, height: 80, alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ transform: [{ rotate: '-90deg' }], width: 60, alignItems: 'center' }}><Silk text={`Osc ${n}`} size={13} /></View>
       </View>
-      {cell(<Control control={find('oscillators', `osc${n}.octave`)} />)}
-      {cell(<Control control={find('oscillators', `osc${n}.fine`)} width={70} />)}
     </View>
   );
   return (
     <VoiceCard title="Oscillators">
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-        <View style={{ flexGrow: 1, maxWidth: 240, gap: 10 }}>{row(1)}{row(2)}</View>
-        <Control control={find('oscillators', 'osc.sync')} width={60} />
-        <View style={{ gap: 10 }}>
-          {cell(<Control control={find('oscillators', 'osc1.shape')} width={74} />)}
-          {cell(<Control control={find('oscillators', 'osc2.shape')} width={74} />)}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingRight: 12 }}>
+        <View style={{ gap: 10 }}>{oscLabel(1)}{oscLabel(2)}</View>
+        <View style={{ flexGrow: 1, maxWidth: 312, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ gap: 10 }}>
+            {cell(<Control control={find('oscillators', 'osc1.octave')} />)}
+            {cell(<Control control={find('oscillators', 'osc2.octave')} />)}
+          </View>
+          <View style={{ gap: 10 }}>
+            {cell(<Control control={find('oscillators', 'osc1.fine')} />)}
+            {cell(<Control control={find('oscillators', 'osc2.fine')} />)}
+          </View>
+          <Control control={find('oscillators', 'osc.sync')} width={60} />
+          <View style={{ gap: 10 }}>
+            {cell(<Control control={find('oscillators', 'osc1.shape')} width={74} />)}
+            {cell(<Control control={find('oscillators', 'osc2.shape')} width={74} />)}
+          </View>
         </View>
       </View>
     </VoiceCard>
